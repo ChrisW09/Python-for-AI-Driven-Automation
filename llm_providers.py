@@ -17,7 +17,7 @@ Pick the provider that fits your situation:
     MockLLM       — fully offline. Default for the course's notebooks. No internet, no keys.
     OpenAILLM     — gpt-5.4-mini (default) / gpt-5.5. Set OPENAI_API_KEY.
     AnthropicLLM  — claude-haiku-4-5 (default) / claude-sonnet-5 / claude-opus-4-8. Set ANTHROPIC_API_KEY.
-    GoogleLLM     — gemini-2.5-flash (default) / gemini-2.5-pro. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
+    GoogleLLM     — gemini-3.5-flash-lite (default) / gemini-3.8-flash. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
     OllamaLLM     — any model you've `ollama pull`ed locally. No key needed.
 
 Usage in any notebook:
@@ -28,7 +28,7 @@ Usage in any notebook:
     llm = MockLLM()                                    # default for the course
     # llm = OpenAILLM(model="gpt-5.4-mini")
     # llm = AnthropicLLM(model="claude-haiku-4-5")
-    # llm = GoogleLLM(model="gemini-2.5-flash")
+    # llm = GoogleLLM(model="gemini-3.5-flash-lite")
     # llm = OllamaLLM(model="llama3.2:3b")
     # ...or by name, e.g. from a config value: llm = get_llm("openai", model="gpt-5.4-mini")
 
@@ -339,7 +339,7 @@ class GoogleLLM:
 
     Parameters
     ----------
-    model : str, default "gemini-2.5-flash"
+    model : str, default "gemini-3.5-flash-lite"
         Gemini model id.
     api_key : str, optional
         Falls back to ``GOOGLE_API_KEY``, then ``GEMINI_API_KEY``.
@@ -354,7 +354,7 @@ class GoogleLLM:
     ``parts``) and the system message becomes ``config.system_instruction``.
     """
 
-    def __init__(self, model: str = "gemini-2.5-flash", api_key: str | None = None):
+    def __init__(self, model: str = "gemini-3.5-flash-lite", api_key: str | None = None):
         try:
             from google import genai
         except ImportError as e:
