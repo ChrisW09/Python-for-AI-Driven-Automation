@@ -1,7 +1,7 @@
 """Unified LLM-provider toolkit.
 
 This single module gives every AI notebook in the course a way to swap between
-four hosted providers and one local option *without changing application code*.
+three hosted providers and one local option *without changing application code*.
 
 Every provider implements the same minimal interface:
 
@@ -463,10 +463,10 @@ class OllamaLLM:
 
 
 # =========================================================================
-#  EMBEDDERS — same idea, for vector retrieval (NB 25)
+#  EMBEDDERS — same idea, for vector retrieval (NB 29)
 # =========================================================================
 class MockEmbedder:
-    """Deterministic offline embedder — same one used in NB 25.
+    """Deterministic offline embedder — same one used in NB 29.
 
     Uses a fast, sha256-keyed pseudo-random vector per token, averaged and
     L2-normalised. Replace with `OpenAIEmbedder` or `LocalEmbedder` for real
