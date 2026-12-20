@@ -53,6 +53,7 @@ import re
 import json
 import time
 import hashlib
+import inspect
 import random
 from typing import Any
 from textwrap import shorten
@@ -308,11 +309,13 @@ class AnthropicLLM:
         system = next((m["content"] for m in messages if m["role"] == "system"), "")
         user_assistant = [m for m in messages if m["role"] != "system"]
 
+        if temperature is not None and "temperature" in inspect.signature(
+                self._client.messages.create).parameters:
+            kwargs["temperature"] = temperature
         resp = self._client.messages.create(
             model=self.model,
             system=system,
             max_tokens=max_tokens,
-            temperature=temperature,
             messages=user_assistant,
             **kwargs,
         )
