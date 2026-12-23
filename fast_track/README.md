@@ -8,7 +8,7 @@ The first **14 notebooks** are the original linear essentials; notebooks **15–
 
 > 🚀 **Start here:** [`00_fast_track_onboarding.ipynb`](./00_fast_track_onboarding.ipynb)
 
-**~7 exercises per notebook, every one with a worked solution.** Every fast-track notebook keeps the canonical Practice exercises (3–5 each) *and* two of the harder Stretch exercises (C + D) — the same two-tier exercise design as the full course, just with the very-deep Stretch A/B and the Bonus mini-project trimmed out so the path stays focused.
+**~7 exercises per notebook, every one with a worked solution.** Every fast-track notebook keeps the canonical Practice exercises (4–6 each, 9 in the combined NB 7 and 9) *and* two of the harder Stretch exercises (C + D) — the same two-tier exercise design as the full course, just with the very-deep Stretch A/B and the Bonus mini-project trimmed out so the path stays focused.
 
 ---
 
@@ -22,7 +22,7 @@ The first **14 notebooks** are the original linear essentials; notebooks **15–
 | 3 | `03_lists_and_dicts.ipynb`          | Lists, tuples, sets, dicts, comprehensions, `Counter` | ~60 min |
 | 4 | `04_functions.ipynb`                | Functions, default args, `*args/**kwargs`, decorators | ~65 min |
 | 5 | `05_classes_basics.ipynb`           | Classes, `__init__`, `self`, methods | ~60 min |
-| 6 | `06_pandas_fundamentals.ipynb`      | DataFrames, groupby, merge, missing data | ~80 min |
+| 6 | `06_pandas_fundamentals.ipynb`      | DataFrames, filtering, groupby, CSV files, a first plot | ~80 min |
 | 7 | `07_visualization_and_stats.ipynb`  | charts in a few lines (pandas/seaborn); distributions, confidence intervals, hypothesis tests | ~80 min |
 | 8 | `08_sklearn_basics.ipynb`           | train/test split, fit/predict, evaluation, pipelines | ~85 min |
 | 9 | `09_apis_and_sql.ipynb`             | HTTP/REST APIs, status codes, JSON, SQL queries with pandas | ~85 min |
@@ -54,7 +54,7 @@ The fast track maps almost perfectly onto a **12-session course with 180-minute 
 |---|---|---|---|---|
 | **1** | Getting started with Python | 00 onboarding · 01 basics · 02 control structures | ~115 min | ~65 min — environment check in class, extra time on first-timers' setup issues |
 | **2** | Data structures & functions | 03 lists and dicts · 04 functions | ~125 min | ~55 min — comprehension drills; decorators only if time allows |
-| **3** | OOP & pandas | 05 classes · 06 pandas fundamentals | ~140 min | ~40 min — groupby/merge Practice exercises in pairs |
+| **3** | OOP & pandas | 05 classes · 06 pandas fundamentals | ~140 min | ~40 min — filtering and groupby Practice exercises in pairs |
 | **4** | Visualization, statistics & first models | 07 visualization and stats · 08 sklearn basics | ~165 min | ~15 min — **tightest session**: run checkpoints only, assign Practice exercises as homework |
 | **5** | Getting data: APIs & SQL, first LLM calls | 09 APIs and SQL · 10 AI workflows | ~150 min | ~30 min — live API demo; prompt-engineering experiments |
 | **6** | Embeddings, RAG & agents | 11 embeddings and RAG · 12 tools and agents | ~130 min | ~50 min — build-your-own-tool exercise; discuss RAG failure modes |
@@ -62,15 +62,15 @@ The fast track maps almost perfectly onto a **12-session course with 180-minute 
 | **8** | Forecasting & honest evaluation | 15 time series · 16 model evaluation and feature engineering | ~150 min | ~30 min — leakage hunt exercise; announce capstone (lecture 11) |
 | **9** | AI in the business | 17 industry applications · 18 document AI and observability | ~160 min | ~20 min — second-tightest session: checkpoints only, Stretch C/D as homework |
 | **10** | NLP & shipping to production | 19 NLP topic modeling and sentiment · 20 scheduling and deployment | ~150 min | ~30 min — Docker layer-cache demo; sentiment-ladder discussion |
-| **11** | Capstone | 21 capstone fast track | ~120 min guided | ~90 min — supervised project work: students extend the capstone with their own analysis |
+| **11** | Capstone | 21 capstone fast track | ~120 min guided | ~60 min — supervised project work: students extend the capstone with their own analysis |
 | **12** | Web scraping & wrap-up | 22 web scraping | ~65 min | ~115 min — capstone presentations, [module quizzes](../quizzes/) as a review round, where-to-go-next (full course, Stretch A/B) |
-| | **Total** | 22 notebooks + onboarding | **~26.5 h** | **~10 h** |
+| | **Total** | 22 notebooks + onboarding | **~26.5 h** | **~9.5 h** |
 
 A few notes for instructors:
 
 - **Lectures 4 and 9 are the tight ones** (~165 and ~160 min of material). Stick to the checkpoints in class and push the end-of-notebook Practice exercises to homework — every one ships with a worked solution, so they self-correct.
 - **Homework cadence:** assign the Practice exercises of each session's notebooks between lectures; offer Stretch C/D to stronger students. That adds ~2–3 h/week of self-study and keeps contact time for the interactive parts.
-- **Quizzes:** the [module quizzes](../quizzes/) make good 5-minute openers — quiz the previous session's topics before starting new material.
+- **Quizzes:** the [module quizzes](../quizzes/) make good 10-minute openers — quiz the previous session's topics before starting new material.
 - **Fewer sessions?** With 10 lectures, merge 7+8 into one session (drop the midpoint recap, trim NB 15's backtesting section) and fold NB 22 into the capstone session as homework.
 
 ---
@@ -83,7 +83,7 @@ The breadth extensions (NB 15–22) now mirror most of the full course's applied
 - **🎁 Bonus mini-project** at the end of every notebook.
 - **Full depth in every lesson** — each fast-track notebook is trimmed; the combined ones (NB 7, 9, 16, 18) and the module-condensing ones (NB 17, 19, 21, 22) keep the essential throughline and link back to the canonical chapters for the rest.
 - **A standalone NumPy notebook** (`08_numpy_fundamentals.ipynb`) and **`04_dictionaries_advanced.ipynb`** — folded into pandas (NB 6) and the lists + dicts notebook (NB 3) respectively.
-- **The optional appendices** (classical → deep-learning → foundation-model forecasting, PyTorch, TabPFN/conformal prediction, vector-store & RAG/agent-framework surveys, the pricing / A/B-testing / credit-risk / causal-uplift industry deep dives, the Module 7 business-function tour — HR, finance, sales, procurement — its growth & operations set — marketing mix, service operations, routing, insurance, product analytics, bandits — and the DuckDB/Polars big-data tour), **Module 12 (DeepTab)**, **Module 16 (Business AI)** as a standalone lesson, and **Module 17 (Django)**.
+- **The optional appendices** (classical → deep-learning → foundation-model forecasting, TabPFN/conformal prediction, vector-store & RAG/agent-framework surveys, the pricing / A/B-testing / credit-risk / causal-uplift industry deep dives, the Module 7 business-function tour — HR, finance, sales, procurement — its growth & operations set — marketing mix, service operations, routing, insurance, product analytics, bandits — and the DuckDB/Polars big-data tour), **Module 6 (Deep Learning with PyTorch)**, **Module 9 (Building AI POCs)**, **Module 12 (DeepTab)**, **Module 16 (Business AI)**, **Module 17 (Django)**, **Module 18 (Compound AI Evaluation)** and **Module 19 (Containers & Docker)**.
 
 The full course is at the parent level — entry point: `../00_onboarding/00_master_onboarding.ipynb`.
 
@@ -93,8 +93,8 @@ The full course is at the parent level — entry point: `../00_onboarding/00_mas
 
 Three good signals:
 
-1. **You want interview prep.** The full course has 140+ Stretch exercises (A–D in every notebook) that are deliberately interview-grade. The fast track keeps only C and D.
-2. **You want to ship code.** The fast track covers the packaging basics (NB 13); the full course's Module 13 goes further into scheduling, orchestration, and config & secrets.
+1. **You want interview prep.** The full course has more than 200 Stretch exercises (A–D in most lessons) that are deliberately interview-grade. The fast track keeps only C and D.
+2. **You want to ship code.** The fast track covers the packaging basics (NB 13); the full course's Module 13 goes further into scheduling, retries, alerts and orchestration.
 3. **You're curious about a specific topic.** The full course has dedicated notebooks on NumPy, time-series forecasting, model evaluation, feature engineering, document processing, and AI observability. Pick the one that matters for your work.
 
 ---
@@ -107,7 +107,7 @@ Same dependencies as the full course:
 pip install -r ../requirements.txt
 ```
 
-You don't need anything extra — the `llm_providers.py` shim at the repo root means the AI notebooks (NB 10, 11, 12, and 14) run offline by default with the built-in `MockLLM`.
+You don't need anything extra — the `llm_providers.py` shim at the repo root means the AI notebooks (NB 10, 11, 12, 18 and 21) run offline by default with the built-in `MockLLM`.
 
 ---
 
