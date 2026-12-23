@@ -93,14 +93,13 @@
   \begin{tikzpicture}[node distance=2pt]
     \node[font=\footnotesize] (l1) at (-3.0,0.55) {\texttt{ChatGPT}};
     \node[tok, right=0.6cm of l1] (t1) {Chat};
-    \node[tok, right of=t1] (t2) {G};
-    \node[tok, right of=t2] (t3) {PT};
-    \node[font=\scriptsize, right=0.4cm of t3] {= 3 tokens};
+    \node[tok, right=of t1] (t2) {GPT};
+    \node[font=\scriptsize, right=0.4cm of t2] {= 2 tokens};
     \node[font=\footnotesize] (l2) at (-3.0,-0.55) {\texttt{The cat sat.}};
     \node[tok, right=0.6cm of l2] (u1) {The};
-    \node[tok, right of=u1] (u2) {\_cat};
-    \node[tok, right of=u2] (u3) {\_sat};
-    \node[tok, right of=u3] (u4) {.};
+    \node[tok, right=of u1] (u2) {\_cat};
+    \node[tok, right=of u2] (u3) {\_sat};
+    \node[tok, right=of u3] (u4) {.};
     \node[font=\scriptsize, right=0.4cm of u4] {= 4 tokens};
   \end{tikzpicture}
   \end{center}
@@ -111,7 +110,7 @@
   \end{itemize}
   \note{%
     \textbf{$\sim$10 min.} Point: tokens are the unit of \emph{cost}, \emph{context} and \emph{blindness}.\\[2pt]
-    The strawberry example is the one they'll remember --- the model can't count letters it never sees separately. Ask it live if you have a provider configured; it fails convincingly.\\[2pt]
+    The strawberry example is the one they'll remember --- the model can't count letters it never sees separately. Most current models answer this one correctly, because they reason step by step; a small local model may still fail. The point is the blindness inside a token, not the famous word.\\[2pt]
     \textbf{Ask the room:} ``Your prompt is 2{,}000 words. Roughly how many tokens, and does it fit?'' ($\approx$2{,}700 --- fits anywhere today.) The arithmetic matters because they'll be paying per token in Module 8.\\[2pt]
     \textbf{Non-English matters here:} German compounds tokenize badly, so the same text costs noticeably more than in English. Worth naming for a German-speaking cohort.
   }
@@ -125,8 +124,8 @@
     \textbf{Model} & \textbf{Parameters} & \textbf{Year} \\
     \midrule
     GPT-2                              & 1.5 billion                  & 2019 \\
-    Llama-3 (open-weights)             & 8B / 70B / 405B              & 2024 \\
-    Frontier (GPT-5.x, Claude, Gemini) & hundreds of billions (est.)  & 2023+ \\
+    Llama 3.1 (open weights)           & 8B / 70B / 405B              & 2024 \\
+    Frontier (GPT, Claude, Gemini)     & not published                & 2023+ \\
     \bottomrule
   \end{tabular}
   \end{center}
@@ -179,7 +178,7 @@
   \note{%
     \textbf{$\sim$8 min.} Point: the output is a \emph{distribution}, not an answer. This is the slide that explains non-determinism.\\[2pt]
     \textbf{Ask the room:} ``You send the same prompt twice and get different answers. Bug or expected?'' Expected --- and controllable. temperature 0 takes the top token every time; higher temperature samples further down this bar chart.\\[2pt]
-    Tie it to practice: \textbf{temperature 0 for extraction and classification} (you want the same answer twice), higher only when you want variety. They will set this parameter constantly from NB 28 onward.\\[2pt]
+    Tie it to practice: \textbf{low temperature for extraction and classification}, higher only when you want variety. They will see the parameter from NB 28 onward, but most current hosted models reject it; there, a fixed output schema plus validation does the job.\\[2pt]
     Note that even at temperature 0 providers aren't perfectly reproducible --- batching and hardware introduce jitter. Mention only if asked; it's a rabbit hole.
   }
 \end{frame}
