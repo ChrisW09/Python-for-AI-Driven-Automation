@@ -108,14 +108,14 @@ Flagged 📍 **do this early**: the Git + GitHub + Copilot workflow pays off acr
 - Decide when *not* to use the AI assistant
 
 **Sections:**
-1. The modern IDE landscape (2026) — completion vs chat
+1. The modern IDE landscape (2026) — completion, chat, agent
 2. Git basics — what 90% of professional work looks like (the 9 everyday commands, 🔬 commits-as-snapshots, pull requests)
 3. Prompt engineering for code — what works in 2026 (five patterns)
 4. Critical review of AI-generated artefacts — the four failure modes + the 60-second review checklist
 5. When *not* to use the AI assistant
 6. How this course is set up to teach this workflow
 
-**Frameworks covered:** completion vs chat interaction modes (VS Code + Copilot, Cursor, PyCharm + JetBrains AI, Jupyter AI) · the 9-command Git core + pull-request workflow · five prompt patterns for code (give the AI what it can't see; ask for one thing; be specific about constraints; ask for tests; ask for alternatives) · the four failure modes (hallucinated APIs, plausible-but-wrong, architectural drift, silent over-confidence) · the 60-second review checklist · the "confident junior" delegation rule.
+**Frameworks covered:** completion, chat and agent modes (VS Code + Copilot, Cursor, PyCharm + JetBrains AI, Claude Code / Codex, Jupyter AI) · the 9-command Git core + pull-request workflow · five prompt patterns for code (give the AI what it can't see; ask for one thing; be specific about constraints; ask for tests; ask for alternatives) · the four failure modes (hallucinated APIs, plausible-but-wrong, architectural drift, silent over-confidence) · the 60-second review checklist · the "confident junior" delegation rule.
 
 **Practice:** 5 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. a review-style "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐, e.g. compare two assistants, write a team prompt-style guide) · 🎁 bonus mini-project: set up your AI-assisted workflow for *this* course.
 

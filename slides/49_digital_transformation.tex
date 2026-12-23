@@ -159,7 +159,7 @@
     \foreach \i/\name in {0/Unaware, 1/Experimenting, 2/Operationalising, 3/Industrialising, 4/AI-native}{
       \node[stair] at (\i*2.35, \i*0.82) {\textbf{Stage \i}\\ \name};
     }
-    \draw[arr, draw=cgreen, line width=1.4pt] (-0.2,-0.3) -- (10.0,3.6);
+    \draw[arr, draw=cgreen, line width=1.4pt] (1.8,-0.55) -- (10.9,2.63);
   \end{tikzpicture}
   \end{center}
   \vspace{2pt}
@@ -256,11 +256,11 @@
     \item Frame the change as augmentation, and give people a one-click override.
   \end{itemize}
   \begin{block}{The cheapest trust intervention}
-    Publish the AI's \textbf{confidence score} next to every output. Users quickly learn when to trust it and when to double-check.
+    Show \textbf{how reliable each output is}: a calibrated classifier score, or the source behind an LLM answer. Users learn when to double-check.
   \end{block}
   \note{%
     \textbf{$\sim$8 min.} Point: adoption is a people problem, and it starts the day you ship --- not later.\\[2pt]
-    The confidence-score tip is cheap and genuinely effective: it lets users build a calibrated mental model of when the system is reliable, instead of swinging between blind trust and blanket rejection. Pair it with the \textbf{one-click override} --- people accept a system far more readily when they can overrule it, even if they rarely do.\\[2pt]
+    The tip is cheap: it lets users learn when the system is reliable, instead of swinging between blind trust and blanket rejection. Don't show a confidence number the LLM reports about itself; LLMs tend to be overconfident. Pair it with the \textbf{one-click override} --- people accept a system far more readily when they can overrule it, even if they rarely do.\\[2pt]
     This connects forward to NB 52's invoice case, where trust grew from \emph{observation} over weeks. You cannot argue people into trusting a model.\\[2pt]
     \textbf{If the cohort is technical}, this is the slide they will underrate. Say so.
   }
