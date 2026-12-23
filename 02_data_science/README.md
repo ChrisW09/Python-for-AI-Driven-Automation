@@ -179,7 +179,7 @@ When you have lots of related series, rich covariates, or long horizons with str
 
 In 2024 forecasting had its *ChatGPT moment*: pretrained foundation models that **zero-shot a forecast** on a series they've never seen, often matching well-tuned classical models out of the box. This appendix surveys the three you'll hear about most — **Google TimesFM** (decoder-only patch transformer), **Amazon Chronos** (first a T5 that reads values as tokens, today a patch model) and **PriorLabs TabPFN-TS** — shows each API on the same demand series as A1–A3, and finishes with an honest discussion of when foundation models beat classical and when they don't.
 
-**Demos:** `timesfm`, `chronos-forecasting`, `tabpfn-time-series` — each shown as ready-to-uncomment API recipes. Runs offline via §6's stand-in: a strong classical baseline compared against an "ensemble of priors" proxy that mimics the pretrained-then-condition behaviour, plus a tiny offline "history in, forecast out, no fitting" analogy. **Practice:** 3 ✋ checkpoints · 2 🧪 exercises (a "cold-start" sweep; a hybrid foundation-forecast + residual-GBM model).
+**Demos:** `timesfm`, `chronos-forecasting`, `tabpfn-time-series` — each shown as ready-to-uncomment API recipes. Runs offline via §6's stand-in: three classical baselines and their average, which only holds the place of a foundation model, plus a tiny offline "history in, forecast out, no fitting" analogy. **Practice:** 3 ✋ checkpoints · 2 🧪 exercises (a "cold-start" sweep; a hybrid foundation-forecast + residual-GBM model).
 
 ### A5 · Regression Analysis: From Correlation to Explanation — `A5_regression_analysis.ipynb`
 
