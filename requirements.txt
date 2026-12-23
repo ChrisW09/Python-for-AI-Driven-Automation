@@ -59,11 +59,11 @@ beautifulsoup4>=4.12,<5
 
 # --- Optional vector stores & RAG/agent frameworks (Module 8 appendices A2-A3) ---
 # faiss-cpu>=1.7
-# chromadb>=0.5
-# qdrant-client>=1.9
-# langchain>=0.2
-# llama-index>=0.10
-# haystack-ai>=2.0
+# chromadb>=1.0
+# qdrant-client>=1.10
+# langchain>=1.0                    # plus langchain-openai and langchain-chroma for the snippets
+# llama-index>=0.14
+# haystack-ai>=3.0
 
 # --- Optional deep learning (Module 6 + Module 5 appendices A1-A3) ---
 # Module 6 runs 100% offline once torch is installed (Colab ships it preinstalled).
