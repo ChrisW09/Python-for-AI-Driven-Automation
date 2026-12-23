@@ -27,7 +27,7 @@
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll build |
 |---|---|---|---|---|
-| 38 | `44_deeptab_tabular_deep_learning.ipynb` | ~60–90 min | Intermediate → Advanced | One customer-churn table, many tools through one socket: a churn **classifier** benchmarked against a `HistGradientBoosting` baseline, a revenue **regressor**, a **distributional (LSS)** model with an uncertainty band, row **embeddings** via `.encode()`, and two ways to **tune** — all through DeepTab's sklearn-style API |
+| 44 | `44_deeptab_tabular_deep_learning.ipynb` | ~60–90 min | Intermediate → Advanced | One customer-churn table, many tools through one socket: a churn **classifier** benchmarked against a `HistGradientBoosting` baseline, a revenue **regressor**, a **distributional (LSS)** model with an uncertainty band, row **embeddings** via `.encode()`, and two ways to **tune** — all through DeepTab's sklearn-style API |
 
 ## Notebook guide
 

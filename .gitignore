@@ -35,10 +35,12 @@ ENV/
 env/
 env.bak/
 envs/
-.python-version       # pyenv
-.tool-versions        # asdf
-poetry.lock           # optional — usually committed, uncomment to ignore
-Pipfile.lock          # optional — usually committed, uncomment to ignore
+# pyenv, asdf
+.python-version
+.tool-versions
+# lock files are usually committed; uncomment to ignore them
+# poetry.lock
+# Pipfile.lock
 
 # -----------------------------------------------------------------------------
 #  Test / coverage / type-check caches
@@ -137,7 +139,8 @@ missfont.log
 .DS_Store
 .AppleDouble
 .LSOverride
-._*               # resource-fork doubles
+# resource-fork doubles
+._*
 Icon?
 .Spotlight-V100
 .Trashes

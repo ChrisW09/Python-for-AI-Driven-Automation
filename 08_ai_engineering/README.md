@@ -32,12 +32,12 @@
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll build |
 |---|---|---|---|---|
-| 21 | `27_llm_fundamentals.ipynb` | ~75 min | Intermediate | The theory floor: tokens, next-token prediction, the Transformer & attention, prompting techniques, hallucinations & knowledge cutoff — told through "Helpa" |
-| 22 | `28_ai_workflows.ipynb` | 60–90 min | Intermediate | Helpa's first real code: prompt patterns, safe JSON output, inbox batch classification, keyword RAG (offline MockLLM) |
-| 23 | `29_embeddings_retrieval.ipynb` | 70–90 min | Intermediate | A semantic retriever: TF-IDF + dense embeddings, retrieval@k / MRR benchmark, end-to-end RAG + a Ragas answer-quality eval |
-| 24 | `30_tools_and_agents.ipynb` | 60–80 min | Intermediate | A multi-tool support-ops data assistant (call → execute → return loop, safety budget, trace log) |
-| 25 | `31_document_processing.ipynb` | 60–75 min | Intermediate | An invoice-extraction pipeline: extract → chunk → LLM-extract → validate → DataFrame |
-| 26 | `32_ai_evaluation_observability.ipynb` | 55–70 min | Intermediate | An eval harness: golden set, LLM-as-judge, tracing, cost dashboard, A/B test, regression detection |
+| 27 | `27_llm_fundamentals.ipynb` | ~75 min | Intermediate | The theory floor: tokens, next-token prediction, the Transformer & attention, prompting techniques, hallucinations & knowledge cutoff — told through "Helpa" |
+| 28 | `28_ai_workflows.ipynb` | 60–90 min | Intermediate | Helpa's first real code: prompt patterns, safe JSON output, inbox batch classification, keyword RAG (offline MockLLM) |
+| 29 | `29_embeddings_retrieval.ipynb` | 70–90 min | Intermediate | A semantic retriever: TF-IDF + dense embeddings, retrieval@k / MRR benchmark, end-to-end RAG + a Ragas answer-quality eval |
+| 30 | `30_tools_and_agents.ipynb` | 60–80 min | Intermediate | A multi-tool support-ops data assistant (call → execute → return loop, safety budget, trace log) |
+| 31 | `31_document_processing.ipynb` | 60–75 min | Intermediate | An invoice-extraction pipeline: extract → chunk → LLM-extract → validate → DataFrame |
+| 32 | `32_ai_evaluation_observability.ipynb` | 55–70 min | Intermediate | An eval harness: golden set, LLM-as-judge, tracing, cost dashboard, A/B test, regression detection |
 
 ## Optional appendices at a glance
 

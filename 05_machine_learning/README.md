@@ -32,9 +32,9 @@
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll learn / build |
 |---|---|---|---|---|
-| 14 | `17_sklearn_basics.ipynb` | ~70–90 min | Intermediate | The full split → fit → predict → evaluate → iterate loop, run twice on one synthetic SaaS company: a churn classifier (four models compared, decision boundaries visualised) and an NPS regression, tuned with cross-validation and `GridSearchCV` |
-| 15 | `18_model_evaluation.ipynb` | ~60–75 min | Intermediate | An honest evaluation toolkit for the same churn models: confusion matrix in cost units, threshold trade-offs, ROC/PR curves, calibration, k-fold CV (proved by hand), learning curves |
-| 16 | `19_feature_engineering.ipynb` | ~55–70 min | Intermediate | Encoding, scaling, datetime, interaction and ratio features on the churn table — plus target-leakage hunting and feature selection, assembled into one leak-free `Pipeline` |
+| 17 | `17_sklearn_basics.ipynb` | ~70–90 min | Intermediate | The full split → fit → predict → evaluate → iterate loop, run twice on one synthetic SaaS company: a churn classifier (four models compared, decision boundaries visualised) and an NPS regression, tuned with cross-validation and `GridSearchCV` |
+| 18 | `18_model_evaluation.ipynb` | ~60–75 min | Intermediate | An honest evaluation toolkit for the same churn models: confusion matrix in cost units, threshold trade-offs, ROC/PR curves, calibration, k-fold CV (proved by hand), learning curves |
+| 19 | `19_feature_engineering.ipynb` | ~55–70 min | Intermediate | Encoding, scaling, datetime, interaction and ratio features on the churn table — plus target-leakage hunting and feature selection, assembled into one leak-free `Pipeline` |
 
 ## Optional appendices at a glance
 

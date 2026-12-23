@@ -29,10 +29,10 @@ One running example carries the whole module: an **AI support copilot** for a Sa
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll build |
 |---|---|---|---|---|
-| 31 | `37_agent_architectures.ipynb` | 70–90 min | Intermediate → Advanced | A ReAct agent with planning, reflection & memory — plus the failure-mode guardrails |
-| 32 | `38_designing_robust_tools.ipynb` | 70–90 min | Intermediate → Advanced | A `ToolRegistry` with JSON-Schema validation, structured errors, an approval gate & parallel calls |
-| 33 | `39_model_context_protocol.ipynb` | 80–100 min | Advanced | A working MCP server **and** client from scratch (JSON-RPC 2.0; tools, resources, prompts) |
-| 34 | `40_multi_agent_systems.ipynb` | 80–100 min | Advanced | An orchestrator + specialist agents, evaluated end-to-end — the MCP-backed support copilot capstone |
+| 37 | `37_agent_architectures.ipynb` | 70–90 min | Intermediate → Advanced | A ReAct agent with planning, reflection & memory — plus the failure-mode guardrails |
+| 38 | `38_designing_robust_tools.ipynb` | 70–90 min | Intermediate → Advanced | A `ToolRegistry` with JSON-Schema validation, structured errors, an approval gate & parallel calls |
+| 39 | `39_model_context_protocol.ipynb` | 80–100 min | Advanced | A working MCP server **and** client from scratch (JSON-RPC 2.0; tools, resources, prompts) |
+| 40 | `40_multi_agent_systems.ipynb` | 80–100 min | Advanced | An orchestrator + specialist agents, evaluated end-to-end — the MCP-backed support copilot capstone |
 
 ## Notebook guides
 

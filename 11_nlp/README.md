@@ -32,9 +32,9 @@
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll learn / build |
 |---|---|---|---|---|
-| 35 | `41_topic_modeling_bertopic.ipynb` | ~45–75 min | Intermediate | **BERTopic** — embedding-based topic modeling (embed → UMAP → HDBSCAN → c-TF-IDF); read `get_topic_info()`, embrace outlier topic `-1`, merge topics, swap custom components |
-| 36 | `42_topic_modeling_stream.ipynb` | ~45–75 min | Intermediate | **STREAM** (`stream-topic`) — one `fit`/`get_topics` API over classical, neural *and* clustering topic models, plus a proper evaluation suite (coherence/diversity), `optimize_and_fit`, and downstream prediction |
-| 37 | `43_sentiment_analysis.ipynb` | ~45–75 min | Beginner → Intermediate | The **sentiment ladder** — lexicon/rule-based (VADER) → TF-IDF + LogReg workhorse → transformer `pipeline`; aspect-based sentiment & pitfalls |
+| 41 | `41_topic_modeling_bertopic.ipynb` | ~45–75 min | Intermediate | **BERTopic** — embedding-based topic modeling (embed → UMAP → HDBSCAN → c-TF-IDF); read `get_topic_info()`, embrace outlier topic `-1`, merge topics, swap custom components |
+| 42 | `42_topic_modeling_stream.ipynb` | ~45–75 min | Intermediate | **STREAM** (`stream-topic`) — one `fit`/`get_topics` API over classical, neural *and* clustering topic models, plus a proper evaluation suite (coherence/diversity), `optimize_and_fit`, and downstream prediction |
+| 43 | `43_sentiment_analysis.ipynb` | ~45–75 min | Beginner → Intermediate | The **sentiment ladder** — lexicon/rule-based (VADER) → TF-IDF + LogReg workhorse → transformer `pipeline`; aspect-based sentiment & pitfalls |
 
 ## Notebook guides
 
