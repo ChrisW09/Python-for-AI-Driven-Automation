@@ -5,7 +5,7 @@
 **Goal:** Open the black box under every model in the second half of this course. You'll write the training loop that scikit-learn hides, train neural networks *honestly* (validation curves, regularisation, early stopping), give categorical data learned **embeddings**, race your network against gradient boosting with no thumb on the scale — and wrap the result behind a scikit-learn API, ready to serve.
 
 **Estimated time:** ~3.5–4.5 hours (three lessons of ~65–80 min each, plus exercises).
-**Prerequisites:** Module 5 is essential — NB 8 (NumPy shapes), NB 17–18 (sklearn workflow, ROC-AUC, the "never tune on test" discipline), NB 19 (encoding & the golden rule). NB 6 (classes) for `nn.Module`. Nothing later than Module 5 is assumed.
+**Prerequisites:** Module 2 NB 8 (NumPy shapes). Module 5 is essential — NB 17–18 (sklearn workflow, ROC-AUC, the "never tune on test" discipline), NB 19 (encoding & the golden rule). NB 6 (classes) for `nn.Module`. Nothing later than Module 5 is assumed.
 
 ```
         scikit-learn gave you  model.fit(X, y)  — this module hands you the inside:
@@ -88,7 +88,7 @@ The business lesson. First, deep learning's genuinely new gift to tabular data: 
 1. **The loop is the whole game.** Forward → loss → backward → step → zero trains everything from a 2-parameter line to an LLM; every framework is packaging around it.
 2. **Validation curves over vibes.** Capacity is a loan; every dial (epochs, width, dropout, lr) is set against data the model hasn't seen — and the test set is opened once.
 3. **Baselines are brutal, on purpose.** Both bake-offs in this module end with the humble model tying or winning on small tabular data. Deep learning's rent comes from embeddings, modalities, transfer and scale — reasons, or no network.
-4. **Models are artifacts.** `state_dict` + fitted scaler + vocab travel together; reload and verify before anything ships. A PyTorch model in production is a file plus a function, subject to Module 13/12 discipline like everything else.
+4. **Models are artifacts.** `state_dict` + fitted scaler + vocab travel together; reload and verify before anything ships. A PyTorch model in production is a file plus a function, subject to the discipline of Modules 13 and 14 like everything else.
 
 ## How these notebooks work
 
