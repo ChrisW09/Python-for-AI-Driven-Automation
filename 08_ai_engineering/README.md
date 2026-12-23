@@ -93,7 +93,7 @@ You write prompts that are *reliable, not just clever*: the four core prompt pat
 
 NB 28's keyword RAG has a glaring weakness: *"how do I end my plan?"* won't match a document about *"cancelling your subscription"* — so Helpa shrugs, or invents an answer. This notebook fixes that with a **semantic** retriever, under the mental model **meaning becomes geometry**: embeddings turn texts into arrows, and retrieval is "which stored arrow points most like my query arrow?". One query pair runs through everything: *"How do I cancel my subscription?"* vs. its evil twin *"How can I end my plan?"*.
 
-You build TF-IDF and dense-embedding retrievers, run a head-to-head evaluation of keyword vs TF-IDF vs dense on the same test set, and finish with an upgraded end-to-end RAG plus a [Ragas](https://www.ragas.io)-style evaluation of the *whole* pipeline — faithfulness, answer relevancy, context precision/recall, taught with an offline mock judge and real `ragas` reference code. Every piece of a production-grade RAG system except the vector database (which A2 covers).
+You build TF-IDF and dense-embedding retrievers, run a head-to-head evaluation of keyword vs TF-IDF vs dense on the same test set (including recorded scores of a real embedding model), merge two rankings with Reciprocal Rank Fusion, and finish with an upgraded end-to-end RAG plus a [Ragas](https://www.ragas.io)-style evaluation of the *whole* pipeline — faithfulness, answer relevancy, context precision/recall, taught with an offline mock judge and real `ragas` reference code. Every piece of a production-grade RAG system except the vector database (which A2 covers).
 
 **Learning objectives:**
 - Explain what an embedding is and what cosine similarity measures.
@@ -101,6 +101,7 @@ You build TF-IDF and dense-embedding retrievers, run a head-to-head evaluation o
 - Build an embedding-based retriever with a deterministic offline fallback.
 - Compute retrieval@k and MRR to evaluate retrievers.
 - Compare keyword vs TF-IDF vs dense retrieval on the same test set.
+- Merge a keyword and a dense ranking into a hybrid one (Reciprocal Rank Fusion).
 - Combine retrieval with an LLM — and recognise the failure modes (synonyms, paraphrase, domain jargon).
 - Evaluate the whole RAG pipeline with Ragas metrics — faithfulness, answer relevancy, context precision/recall.
 

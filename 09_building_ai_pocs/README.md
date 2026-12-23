@@ -83,7 +83,7 @@ The notebook also introduces the *other* axis of growing complexity — LLM call
 
 The applied deep-dive companion to NB 29 (Embeddings & Retrieval): where NB 29 introduces vectors and similarity, this notebook walks the full production RAG pipeline, names every trade-off knob, and ends with a runnable Streamlit POC that lets you **chat with a PDF**. The running scenario: ChurnScope can *score* at-risk customers (NB 34), but the retention team's follow-up — "what do we actually do about it?" — lives in a 40-page retention-playbook PDF the LLM has never seen. RAG turns the closed-book exam into an open-book one, with a **librarian** (the retriever) finding the right page before the model writes a word.
 
-The pipeline is dissected step by step — ingestion, chunking strategies, embeddings, vector storage, ANN under the hood (HNSW, IVF, IVF-PQ), cosine similarity worked by hand, prompt augmentation, generation — and a complete **mini-RAG in ~40 lines runs fully offline** inside the notebook with deterministic hard-coded vectors. It closes with the five production tuning knobs, a customer-service-bot example, and the RAG-vs-fine-tuning decision.
+The pipeline is dissected step by step — ingestion, chunking strategies, embeddings, vector storage, ANN under the hood (HNSW, IVF, IVF-PQ), cosine similarity worked by hand, prompt augmentation, generation — and a complete **mini-RAG in ~40 lines runs fully offline** inside the notebook with deterministic hard-coded vectors. It then covers the five production tuning knobs and what good RAG systems add in 2026 — contextual chunks, re-ranking, agentic RAG, access rights and prompt-injection defence, with small offline demos — and closes with a customer-service-bot example and the RAG-vs-fine-tuning decision.
 
 **Learning objectives:**
 - Explain RAG to a non-technical stakeholder using the *open-book exam* analogy.
@@ -91,6 +91,7 @@ The pipeline is dissected step by step — ingestion, chunking strategies, embed
 - Choose chunking parameters based on document type and use case.
 - Reason about ANN algorithms (HNSW, IVF, IVF-PQ) and when each is right.
 - Tune the 5 production knobs (chunk size, top-k, embedding dim, re-ranker, hybrid search).
+- Explain four upgrades of modern RAG: contextual chunks, re-ranking, agentic RAG, access rights.
 - Build a RAG-over-PDF POC in 30 minutes using one Copilot Agent prompt.
 
 **Sections:**
