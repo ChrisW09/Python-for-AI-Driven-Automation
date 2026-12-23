@@ -102,7 +102,7 @@ Start with lab 1. Each embeds ✋ checkpoints, 🧪 practice exercises, and a �
 
 ## Where this fits
 
-Flask/FastAPI (Modules 9 & 12) are perfect for a thin model-serving API. Reach for **Django** when the thing around the model grows — users, an admin back-office, many pages, a real schema. Same model, a bigger house to put it in.
+Flask/FastAPI (Modules 9 & 14) are perfect for a thin model-serving API. Reach for **Django** when the thing around the model grows — users, an admin back-office, many pages, a real schema. Same model, a bigger house to put it in.
 
 → Deploy what you build here with **[Module 14 — CI/CD & Deployment](../14_cicd/)** (Docker, GitHub Actions, HTTPS).
 
