@@ -53,7 +53,7 @@ The notebook also plants the course's single most important mental model — a v
 
 Notebook 1 stored values; now Python learns to **act on** them — make decisions, repeat work, and survive messy real-world data without crashing. The running example is an **AI support-bot triage system**: code that decides, for each incoming customer message, whether the bot should *auto-respond*, *draft a reply for a human agent*, or *route straight to a person*. You start with a single `if` (§2), loop over a whole batch of tickets (§3), make the loop survive bad data (§7), and assemble the full triage pipeline in §8.
 
-The guiding mental model is an **assembly line**: `if/elif/else` is a fork in the belt, `for` is the conveyor itself, `while` keeps the line running until a stop signal, and `try/except` is the safety net for jammed items. Along the way, "🔬 What actually happens" deep dives cover truthiness (the complete falsy list) and how a `for` loop desugars to `while True` + `next`.
+The guiding mental model is an **assembly line**: `if/elif/else` is a fork in the belt, `for` is the conveyor itself, `while` keeps the line running until a stop signal, and `try/except` is the safety net for jammed items. Along the way, "🔬 What actually happens" deep dives cover truthiness (which values are falsy) and how a `for` loop desugars to `while True` + `next`.
 
 **Learning objectives:**
 - Read and write Python's indentation-based block syntax confidently
