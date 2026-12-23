@@ -4,7 +4,7 @@
 
 **Goal:** Bridge the gap between *knowing how to build* AI systems (Modules 1–15) and *knowing how to land them inside a real organisation*. By the end of this module you will be able to walk a stakeholder through the architecture choices, the governance model, and the POC → MVP → Production path for any AI-automation initiative.
 
-**Estimated time:** 5–7 hours.
+**Estimated time:** about 7.5 hours.
 
 **Prerequisites:** Modules 1 (foundations) and at least one of Modules 5 (ML) or 8 (AI Engineering). NB 50 additionally leans on Module 13 (packaging & scheduling, NB 45–46); NB 49 and NB 51 are flagged "recommended early" and are essentially prerequisite-free. Strong background reading: the NB 47–48 capstones — they make the business cases here much more vivid.
 
@@ -71,7 +71,7 @@ Flagged 📍 **recommended early**: it is prerequisite-free, and the onboarding 
 
 Once you know *what* to automate (NB 49), the next question is *how to structure it*. This notebook walks four canonical architectures in order of growing complexity, plus the dedicated end-to-end ML pipeline pattern — each with the specific moment in an organisation's life when it's the right answer, and the specific failure mode when it's the wrong one. Meridian's lone engineer is at the whiteboard asking the notebook's driving question: *what's the simplest architecture that does the job — and how will I know when we've outgrown it?* The mental model: **architecture is the answer to a traffic question, not a fashion question** — user count, volume, and team size pick the pattern, never what sounds modern.
 
-It isn't all prose: a 🔬 runnable, stdlib-only simulation demonstrates **failure isolation**, contrasting a monolith (one failing capability kills the whole request) with a service-oriented gateway that degrades gracefully behind per-service boundaries.
+It isn't all prose: a 🔬 runnable, stdlib-only simulation demonstrates **failure isolation**: a `try/except` with a fallback keeps a request alive when one capability fails, in a monolith as well as behind a gateway, and the split into services adds network hops and protects against a dying process.
 
 **Learning objectives:**
 - Draw and label the five canonical architectures (single-tier, 3-tier, service-oriented, microservices, ML pipeline)
@@ -92,13 +92,13 @@ It isn't all prose: a 🔬 runnable, stdlib-only simulation demonstrates **failu
 
 **Frameworks covered:** single-tier script · three-tier client-server · service-oriented · microservices · end-to-end ML/AI pipeline (cross-cutting) · the traffic-question heuristic and decision table, with the rule *"pick the architecture you'll have outgrown in 12 months, not the one you'll need in 36"* · failure isolation & graceful degradation.
 
-**Practice:** 5 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. an architecture-review "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐, e.g. cost a microservices migration, review a real-ish ADR).
+**Practice:** 4 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. an architecture-review "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐, e.g. cost a microservices migration, review a real-ish ADR).
 
 ### 51 · AI-Assisted Software Development — `51_ai_assisted_software_development.ipynb`
 
 In 2024–2026, *how* code gets written changed more than in the previous twenty years: a working professional now spends a significant fraction of the day directing an AI assistant rather than typing. This notebook is that workflow — the tools, the habits, and above all the **critical-review discipline** that separates *AI-assisted productivity* from *AI-assisted bug-introduction*. In the running example, Meridian's one engineer builds the 3-tier triage app from NB 50 with an assistant doing much of the typing. The mental model: the assistant is **a fast, confident junior who never says "I don't know"** — so (1) only delegate what you could review, and (2) review every diff before you trust it.
 
-Flagged 📍 **do this early**: the Git + GitHub + Copilot workflow pays off across *every* notebook, and the onboarding recommends it right after the Python basics. Two 🔬 runnable demos show what a commit really is (a content-addressed snapshot, rebuilt with `hashlib` in ~10 lines) and how `git diff` is computed on demand with `difflib`.
+Flagged 📍 **do this early**: the Git + GitHub + Copilot workflow pays off across *every* notebook, and the onboarding recommends it right after the Python basics. Two 🔬 runnable demos show how Git stores file content (addressed by its hash, rebuilt with `hashlib` in ~10 lines) and how `git diff` is computed on demand with `difflib`.
 
 **Learning objectives:**
 - Pick an IDE and AI-assistant combination that matches your work style
@@ -108,16 +108,16 @@ Flagged 📍 **do this early**: the Git + GitHub + Copilot workflow pays off acr
 - Decide when *not* to use the AI assistant
 
 **Sections:**
-1. The modern IDE landscape (2026) — completion vs chat
+1. The modern IDE landscape (2026) — completion, chat, agent
 2. Git basics — what 90% of professional work looks like (the 9 everyday commands, 🔬 commits-as-snapshots, pull requests)
 3. Prompt engineering for code — what works in 2026 (five patterns)
 4. Critical review of AI-generated artefacts — the four failure modes + the 60-second review checklist
 5. When *not* to use the AI assistant
 6. How this course is set up to teach this workflow
 
-**Frameworks covered:** completion vs chat interaction modes (VS Code + Copilot, Cursor, PyCharm + JetBrains AI, Jupyter AI) · the 9-command Git core + pull-request workflow · five prompt patterns for code (give the AI what it can't see; ask for one thing; be specific about constraints; ask for tests; ask for alternatives) · the four failure modes (hallucinated APIs, plausible-but-wrong, architectural drift, silent over-confidence) · the 60-second review checklist · the "confident junior" delegation rule.
+**Frameworks covered:** completion, chat and agent modes (VS Code + Copilot, Cursor, PyCharm + JetBrains AI, Claude Code / Codex, Jupyter AI) · the 9-command Git core + pull-request workflow · five prompt patterns for code (give the AI what it can't see; ask for one thing; be specific about constraints; ask for tests; ask for alternatives) · the four failure modes (hallucinated APIs, plausible-but-wrong, architectural drift, silent over-confidence) · the 60-second review checklist · the "confident junior" delegation rule.
 
-**Practice:** 5 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. a review-style "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐, e.g. compare two assistants, write a team prompt-style guide) · 🎁 bonus mini-project: set up your AI-assisted workflow for *this* course.
+**Practice:** 4 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. a review-style "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐, e.g. compare two assistants, write a team prompt-style guide) · 🎁 bonus mini-project: set up your AI-assisted workflow for *this* course.
 
 ### 52 · BPM Integration, Governance, POC → MVP → Production — `52_bpm_governance_poc_mvp.ipynb`
 
@@ -152,9 +152,9 @@ The earlier modules teach *technique*; this one teaches *judgement* — Modules 
 
 ## Where next
 
-→ **Module 8 — AI Engineering** (`../08_ai_engineering/27_llm_fundamentals.ipynb`) — the hands-on deep-dive companion to this module. After that, **Module 7 — Industry Applications** (`../07_industry_applications/`, NB 23–26) and **Module 10 — Agents, Tools & MCP** (`../10_agents_tools_mcp/`, NB 37–40) complete the course.
+→ Module 16 is the **last core module**. The optional ones are **Module 14** (`../14_cicd/`), **Module 17 — Django** (`../17_django/`), **Module 18 — Compound AI Evaluation** (`../18_compound_ai_evaluation/`) and **Module 19 — Containers & Docker** (`../19_containers_docker/`).
 
-→ **Module 15 — Capstones** (`../15_capstones/47_capstone_analytics.ipynb` or `48_capstone_ai_assistant.ipynb`), if you haven't done them yet. The capstones make many of the Module 16 ideas concrete.
+→ If you read this module early, go on with **Module 8 — AI Engineering** (`../08_ai_engineering/27_llm_fundamentals.ipynb`) and **Module 15 — Capstones** (`../15_capstones/`). The capstones make many of the Module 16 ideas concrete.
 
 ---
 
