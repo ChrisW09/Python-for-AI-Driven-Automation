@@ -153,7 +153,7 @@
   where $y_i = 1$ for the one true next token and $0$ otherwise (a \emph{one-hot} target), and $\hat{p}_i$ is the model's predicted probability for token $i$. Grammar, facts, and reasoning emerge as \emph{side-effects}.
 
   \vspace{2pt}
-  {\footnotesize You write this exact loop --- loss $\to$ backward $\to$ step --- yourself in \textbf{Module 6 (PyTorch)}; an LLM trains with the same five moves, just with more parameters and more data.}
+  {\footnotesize You write this loop yourself in \textbf{Module 6 (PyTorch)}. A second, smaller step (\textbf{post-training} on example dialogues and human ratings) then turns the text predictor into an assistant.}
   \note{%
     \textbf{$\sim$10 min.} Point: the objective is embarrassingly simple, and everything impressive is a \emph{side-effect} of doing it at scale.\\[2pt]
     Don't derive the cross-entropy. Read it in words: ``the loss is small when the probability assigned to the token that actually came next is large.'' That sentence is the whole equation.\\[2pt]
@@ -216,12 +216,12 @@
   \end{tabular}
   \end{center}
   \vspace{2pt}
-  {\footnotesize $d_k$ is the length of each Key/Query vector; dividing by $\sqrt{d_k}$ keeps scores from blowing up. \textbf{Intuition:} for each word, look at every other word and decide how much to listen to it.}
+  {\footnotesize $d_k$ is the length of each Key/Query vector; dividing by $\sqrt{d_k}$ keeps scores from blowing up. \textbf{Intuition:} for each word, look at the words so far and decide how much to listen to each. (A chat model never looks ahead: \emph{causal mask}.)}
   \note{%
     \textbf{$\sim$12 min --- the most technical slide in the deck. Optional; cut it first if you are short on time.}\\[2pt]
     Lead with the intuition line at the bottom, \emph{then} the table --- not the other way round.\\[2pt]
     The analogy that works: Query = ``what am I looking for?'', Key = ``what do I offer?'', Value = ``what I actually contribute.'' Scoring Q against K is a relevance match; the softmax turns relevance into a weighting; the mix is a weighted average.\\[2pt]
-    \textbf{Worked example on the board:} in ``The animal didn't cross the street because \emph{it} was too tired'', ask what ``it'' should attend to. Attention is what resolves that --- and the answer flips to ``street'' if you change ``tired'' to ``wide''.\\[2pt]
+    \textbf{Worked example on the board:} in ``The animal didn't cross the street because \emph{it} was too tired'', ask what ``it'' should attend to. Attention is what resolves that --- and the answer flips to ``street'' if you change ``tired'' to ``wide''. If someone asks: the example comes from a translation model that sees the whole sentence. In a chat model ``it'' cannot see the later word; the link is made when the model reaches ``tired'' and looks \emph{back} (NB 27).\\[2pt]
     Don't defend the $\sqrt{d_k}$; it's numerical hygiene, not insight.
   }
 \end{frame}
@@ -287,7 +287,7 @@
   \end{exampleblock}
   \note{%
     \textbf{$\sim$10 min + close.} Point: both limitations are \emph{structural}, not bugs awaiting a patch --- they fall straight out of ``predicts plausible continuations.'' Close the loop with slide 1 explicitly.\\[2pt]
-    Frame hallucination precisely: the model is not lying and does not know it is wrong. Nothing in the objective ever rewarded truth --- only plausibility.\\[2pt]
+    Frame hallucination precisely: the model is not lying and does not know it is wrong. Pre-training never rewarded truth, only plausibility. Post-training with human ratings helps, but it does not remove the problem.\\[2pt]
     \textbf{The professional habit to leave them with:} never ask ``is it accurate?'' --- ask ``\emph{how would I measure} how often it's wrong, and what happens when it is?'' That reframing is the bridge to NB 32 and to Module 18.\\[2pt]
     \textbf{Send them to Notebook 27} --- it runs entirely offline against the MockLLM, so nobody needs an API key to start.
   }
