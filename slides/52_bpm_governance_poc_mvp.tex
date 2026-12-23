@@ -61,7 +61,7 @@
 \subtitle{Module 16 --- Business AI in Practice $\cdot$ Notebook 52}
 \author{Prof.\ Dr.\ Christoph Weisser}
 \institute{HSBI}
-\date{Summer Semester 2026}
+\date{}
 
 \begin{document}
 
@@ -106,7 +106,7 @@
   \begin{itemize}
     \item The AI is \textbf{R} for an \emph{individual} decision --- but a human is always \textbf{A}. The AI cannot be blamed.
     \item \textbf{Compliance is A} for the provider choice --- anything touching customer data has a veto.
-    \item \textbf{Rollback is owned by the platform team}: ML decides \emph{whether} to revert; platform can actually \emph{do} it.
+    \item \textbf{Rollback needs two names}: the business owner decides \emph{whether} to revert (A); the platform team can actually \emph{do} it (R).
   \end{itemize}
   \note{%
     \textbf{$\sim$10 min.} Point: governance is about naming \emph{who is accountable when the model is wrong} --- before it is wrong.\\[2pt]
@@ -114,6 +114,32 @@
     \textbf{Ask the room:} ``Your model declines a customer's loan. Who does the customer complain to?'' Let them argue --- the useful answer is that if nobody in the org can name that person, the system isn't ready to ship.\\[2pt]
     \textbf{Why rollback is split:} the team that can judge whether to revert is rarely the team with production access. If those two aren't wired together in advance, a bad deploy stays live through the argument.\\[2pt]
     Full RACI table is in Notebook 52 --- don't rebuild it on the board.
+  }
+\end{frame}
+
+\begin{frame}{The EU AI Act --- what applies when}
+  \small
+  \begin{center}
+  \begin{tabular}{lp{8.8cm}}
+    \toprule
+    \textbf{From} & \textbf{What applies} \\
+    \midrule
+    2 Feb 2025 & prohibited practices; AI-literacy measures (Art.\ 4) \\
+    2 Aug 2025 & duties for providers of general-purpose models \\
+    2 Aug 2026 & most other rules, e.g.\ transparency for chatbots (Art.\ 50) \\
+    2 Dec 2027 & high-risk uses (Annex III), e.g.\ hiring and credit scoring \\
+    2 Aug 2028 & high-risk AI built into regulated products (Annex I) \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{alertblock}{Risk belongs to the use, not to the technology}
+    The same classifier is minimal-risk on customer churn and high-risk when it ranks job applicants.
+  \end{alertblock}
+  \note{%
+    \textbf{$\sim$5 min.} Point: governance is no longer only a choice. If the system is used in the EU, the Act applies, wherever the company sits.\\[2pt]
+    The two high-risk dates were moved back by the 2026 Digital Omnibus (Regulation (EU) 2026/1744); older material still says August 2026 and August 2027.\\[2pt]
+    \textbf{Ask the room:} ``Meridian's ticket triage --- which tier?'' Minimal, plus transparency if customers talk to the AI directly. Then change the use: the same model scores employees, and it is high-risk.\\[2pt]
+    Details and the provider / deployer distinction are in NB 52, section 5. Not legal advice.
   }
 \end{frame}
 
@@ -153,7 +179,7 @@
   \note{%
     \textbf{$\sim$12 min.} Point: the pattern across all three is that \emph{the model was never the hard part}.\\[2pt]
     Now pay off the previous slide's question with the invoice number: the AI was \textbf{30\,\%} of the project; ingestion, ERP integration and the review UI were the other 70\,\%.\\[2pt]
-    \textbf{Spend real time on the third case.} A project that correctly did \emph{not} ship is a success story, and students almost never hear one. The failure wasn't technical --- nobody could name a specific user with a specific task. That is the same test as question 1 and 2 on the next slide.\\[2pt]
+    \textbf{Spend real time on the third case.} Students rarely hear about projects that did \emph{not} ship. This one was cancelled in week 18; the discovery review in week 4 could already have said ``don't build it''. The failure wasn't technical --- nobody could name a specific user with a specific task. That is the same test as question 1 and 2 on the next slide.\\[2pt]
     \textbf{Ask the room:} ``Who here has been on a project that should have been stopped and wasn't? What would have had to be true to stop it?'' --- good discussion if the cohort has industry experience; skip if they're pre-career.\\[2pt]
     \textbf{Trust point worth stating:} in the invoice case trust grew from \emph{observation} --- users watched it be right for weeks before relying on it. You cannot argue people into trusting a model.
   }
