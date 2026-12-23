@@ -6,7 +6,7 @@
 
 **Estimated time:** 8–10 hours.
 
-**Prerequisites:** Modules 1–2 (functions, JSON, HTTP). Module 5 is helpful for the evaluation chapter.
+**Prerequisites:** Modules 1–3 (functions, JSON, HTTP). Module 5 is helpful for the evaluation chapter.
 
 ```
                   ┌────────────────────────────────────┐
@@ -176,7 +176,7 @@ Appendices are **reference-style**: demo/survey notebooks without the full exerc
 
 ### A1 · LLM Providers Guide — `A1_llm_providers_guide.ipynb`
 
-The reference for swapping the course's `MockLLM` for real intelligence. Surveys the four providers wired into the repo-root `llm_providers.py` — 🟢 OpenAI, 🟠 Anthropic (Claude), 🔵 Google (Gemini), 🟣 Ollama (fully local) — all sharing the same `chat()` interface, so swapping providers in NB 27–32 (and the NB 48 capstone) is a one-line change. Covers install/auth for each, common model lists, a side-by-side comparison on the same task, back-of-envelope cost estimation, the embedding equivalents for NB 29 (hosted vs `sentence-transformers` vs `MockEmbedder`), and production patterns (retries, caching, fallbacks).
+The reference for swapping the course's `MockLLM` for real intelligence. Surveys the four providers wired into the repo-root `llm_providers.py` — 🟢 OpenAI, 🟠 Anthropic (Claude), 🔵 Google (Gemini), 🟣 Ollama (fully local) — all sharing the same `chat()` interface, so swapping providers in NB 28, 29, 31 and 32 (and the NB 48 capstone) is a one-line change. Covers install/auth for each, common model lists, a side-by-side comparison on the same task, back-of-envelope cost estimation, the embedding equivalents for NB 29 (hosted vs `sentence-transformers` vs `MockEmbedder`), and production patterns (retries, caching, fallbacks).
 
 **Decision guidance:** a provider decision table over cost, latency, quality, and data-privacy constraints — plus how to size a local Ollama model to your RAM. 3 ✋ quick checkpoints and 3 exercises (provider-swap drill, cost estimate for your own workload, a local-first dev workflow).
 
@@ -206,7 +206,8 @@ Every notebook runs **100% offline** — a deterministic `MockLLM` (and `MockEmb
 
 ## Where next
 
-→ **Module 13 — Production** (`../13_production/45_from_notebook_to_project.ipynb`)
+→ **Module 9 — Building AI POCs** (`../09_building_ai_pocs/33_from_setup_to_first_poc.ipynb`), or
+→ **Module 13 — Production** (`../13_production/45_from_notebook_to_project.ipynb`) if you want to package and schedule what you have built first
 
 ---
 

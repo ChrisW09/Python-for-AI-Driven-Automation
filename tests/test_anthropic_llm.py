@@ -17,16 +17,25 @@ MESSAGES = [{"role": "system", "content": "Be brief."},
             {"role": "user", "content": "Hi"}]
 
 
+def _text(s):
+    return SimpleNamespace(type="text", text=s)
+
+
+# Like the SDK's ThinkingBlock: it has no ``text`` attribute.
+THINKING = SimpleNamespace(type="thinking", thinking="", signature="sig")
+
+
 class _FakeMessages:
     def __init__(self):
         self.calls = []
+        self.content, self.output_tokens = [_text("hello")], 2
 
     def create(self, **kwargs):
         self.calls.append(kwargs)
         return SimpleNamespace(
             model=kwargs["model"] + "-20260101",
-            content=[SimpleNamespace(text="hello")],
-            usage=SimpleNamespace(input_tokens=7, output_tokens=2),
+            content=self.content,
+            usage=SimpleNamespace(input_tokens=7, output_tokens=self.output_tokens),
         )
 
 
@@ -63,11 +72,36 @@ def test_temperature_is_not_sent_to_current_sdks(fake_anthropic):
     assert "temperature" not in fake_anthropic.calls[-1]  # TypeError in anthropic>=1.0
 
 
-def test_older_sdks_still_get_temperature(fake_old_anthropic):
-    AnthropicLLM().chat(MESSAGES)
+def test_older_sdks_still_get_temperature_for_older_models(fake_old_anthropic):
+    AnthropicLLM(model="claude-haiku-4-5").chat(MESSAGES)
     assert fake_old_anthropic.calls[-1]["temperature"] == 0.0
-    AnthropicLLM().chat(MESSAGES, temperature=None)
+    AnthropicLLM(model="claude-haiku-4-5").chat(MESSAGES, temperature=None)
     assert "temperature" not in fake_old_anthropic.calls[-1]
+    AnthropicLLM(model="claude-sonnet-5-6").chat(MESSAGES)  # rejects any temperature
+    assert "temperature" not in fake_old_anthropic.calls[-1]
+
+
+def test_reply_is_read_from_the_text_blocks(fake_anthropic):
+    fake_anthropic.content = [THINKING, _text("hel"), _text("lo")]
+    assert AnthropicLLM(model="claude-sonnet-5-6").chat(MESSAGES)["text"] == "hello"
+
+
+def test_empty_reply_at_the_token_limit_warns(fake_anthropic):
+    fake_anthropic.content, fake_anthropic.output_tokens = [THINKING], 64
+    with pytest.warns(UserWarning, match="Raise max_tokens"):
+        r = AnthropicLLM(model="claude-sonnet-5-6").chat(MESSAGES, max_tokens=64)
+    assert r["text"] == ""
+
+
+def test_thinking_is_off_only_for_the_default_model_and_can_be_turned_on(fake_anthropic):
+    AnthropicLLM().chat(MESSAGES)
+    assert fake_anthropic.calls[-1]["thinking"] == {"type": "disabled"}
+    AnthropicLLM().chat(MESSAGES, thinking={"type": "adaptive"})
+    assert fake_anthropic.calls[-1]["thinking"] == {"type": "adaptive"}
+    AnthropicLLM().chat(MESSAGES, output_config={"effort": "xhigh"})
+    assert "thinking" not in fake_anthropic.calls[-1]
+    AnthropicLLM(model="claude-opus-5-6").chat(MESSAGES)  # rejects "disabled"
+    assert "thinking" not in fake_anthropic.calls[-1]
 
 
 def test_defaults_keep_the_shared_contract(fake_anthropic):
