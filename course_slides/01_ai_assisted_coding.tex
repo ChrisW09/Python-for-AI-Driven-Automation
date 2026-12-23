@@ -259,7 +259,7 @@
 \subtitle{VS Code, GitHub Copilot and three POCs with Streamlit, FastAPI, SQLite \& XGBoost}
 \author{Prof.\ Dr.\ Christoph Weisser}
 \institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
-\date{Winter Semester 2026/27}
+\date{}
 
 \begin{document}
 % ==================================================================
@@ -526,7 +526,7 @@
     \end{column}
   \end{columns}
   \note{Debrief the demo with this diagram. The orange boxes are the moments where a human decides; the blue boxes are the agent's work. The agent is not magic: it is a language model that can use tools -- reading and writing files and running terminal commands -- in a loop until the task looks done. The LLM deck explains this mechanism in detail.\par
-  Now test the rules together: open the flagged table, find a hotel claim above 180 euros, check a Saturday date, search for a duplicate. Ask the students: ``How would you know if the duplicate rule is wrong?'' This is exactly the review habit we want.\par
+  Now test the rules together: open the flagged table, find a hotel claim above 180 euros (is it one night or three? The limit is per night, but our prompt asked for no column with the nights -- a gap in \emph{our} specification, not a bug of the agent), check a Saturday date, search for a duplicate. Ask the students: ``How would you know if the duplicate rule is wrong?'' This is exactly the review habit we want.\par
   Mention that the agent asked before running commands because the permission level was set to Manual -- we will keep it that way in class.}
 \end{frame}
 
@@ -804,7 +804,7 @@
     Every account can use \textbf{Copilot Free} at once. After approval, activate Copilot Student yourself (Education benefits $\rightarrow$ \emph{Learn more}) -- never pay.
   \end{warnbox}
   \takeaway{Do both today -- verification takes days, and Copilot Free bridges the gap.}
-  \note{This slide is meant to be sent out in advance (email or learning platform). The student verification by GitHub is the only step in the setup that students cannot speed up: GitHub's docs state that approval and Copilot activation are separate steps and that the student benefit ``can take several days to finish applying after verification''; eligibility is re-evaluated every month (as of Sep 2026).\par
+  \note{This slide is meant to be sent out in advance (email or learning platform). The student verification by GitHub is the only step in the setup that students cannot speed up: GitHub's docs state that approval and Copilot activation are separate steps and that the student benefit ``can take several days to finish applying after verification''; eligibility is re-evaluated every month (as of Dec 2026).\par
   Background: in spring 2026 GitHub paused new sign-ups for individual Copilot plans for some weeks and reopened them gradually from June 2026 -- another reason to apply early.\par
   Reassure students that nobody is blocked: Copilot Free works immediately after signing in and is sufficient to follow the first session. Important (GitHub docs ``Access GitHub Copilot for free as a student''): after approval, students open their Education benefits, click \emph{Learn more} under the free developer resources and follow the prompts; while the benefit is still being applied, the Copilot settings page is the documented fallback. If only paid options appear, they should not buy anything but wait or ask.}
 \end{frame}
@@ -871,7 +871,7 @@
   \end{columns}
   \takeaway{Your GitHub profile is part of your professional identity -- treat it like LinkedIn.}
   \note{Most students will need about five minutes. Encourage a neutral, professional username: recruiters in data and IT roles do look at GitHub profiles, and the POCs of this course are a nice first portfolio.\par
-  Two-factor authentication: GitHub's student-benefit application requires 2FA to be enabled (as of Sep 2026). An authenticator app (e.g. Microsoft Authenticator, Google Authenticator) is the easiest option; students should also store the recovery codes safely.\par
+  Two-factor authentication: GitHub's student-benefit application requires 2FA to be enabled (as of Dec 2026). An authenticator app (e.g. Microsoft Authenticator, Google Authenticator) is the easiest option; students should also store the recovery codes safely.\par
   If a student already has a GitHub account with a private email address, they can simply add the HSBI address under Settings $\rightarrow$ Emails -- no second account needed.}
 \end{frame}
 
@@ -889,7 +889,7 @@
       \end{enumerate}
     \end{column}
     \begin{column}{0.46\textwidth}
-      \begin{keybox}[What you get (as of Sep 2026)]
+      \begin{keybox}[What you get (as of Dec 2026)]
         unlimited code completions \textbullet\ monthly allowance of AI credits for chat and agent \textbullet\ automatic model selection
       \end{keybox}
       \vskip3pt % gap between stacked boxes: 6pt
@@ -899,7 +899,7 @@
     \end{column}
   \end{columns}
   \takeaway{Until approval arrives, simply use Copilot Free.}
-  \note{As of Sep 2026 (plans change -- check the docs): since March 2026 verified students get \textbf{GitHub Copilot Student} instead of Copilot Pro -- agent mode, 200 AI credits per month (from 1 June 2026, replacing ``premium requests'') and automatic model choice (``Auto'').\par
+  \note{As of Dec 2026 (plans change -- check the docs): since March 2026 verified students get \textbf{GitHub Copilot Student} instead of Copilot Pro -- agent mode, 200 AI credits per month (from 1 June 2026, replacing ``premium requests'') and automatic model choice (``Auto'').\par
   Requirements in GitHub's docs: currently enrolled, dated proof of enrolment and, if your school's applicants usually verify that way, an academic email address. The verification flow additionally checks location and camera access, no VPN, two-factor authentication, and that the full name in your GitHub billing information matches the document.\par
   Credits are token-based and reset on the 1st of each month without carry-over; agent sessions use them fastest. When they run out, chat and agent pause until the next month (unless someone sets a paid budget -- don't); code completions stay unlimited. Usage is shown via the Copilot icon in the Status Bar. Sources: docs.github.com (Copilot plans; usage-based billing for individuals), GitHub's Community announcement on Copilot for Students (the 200 credits) and the GitHub changelog of 13 March 2026.}
 \end{frame}
@@ -952,7 +952,7 @@ py install 3.13
     \end{column}
     \begin{column}{0.47\textwidth}
       \begin{card}[cGray]{\faApple\ \ macOS}[equal height group=d1aPy]
-        Download the macOS installer for \textbf{Python 3.13.x} from \href{https://www.python.org/downloads/}{\texttt{python.org/downloads}} and run it.\par\vspace{2pt}
+        Download the macOS installer for \textbf{Python 3.13.17} (last 3.13 with an installer) from \href{https://www.python.org/downloads/release/python-31317/}{\texttt{python.org/downloads}} and run it.\par\vspace{2pt}
         \muted{\scriptsize On macOS the command is usually \texttt{python3}.}
       \end{card}
     \end{column}
@@ -968,13 +968,13 @@ Python 3.13.x
     \end{column}
     \begin{column}{0.47\textwidth}
       \begin{warnbox}[Why not 3.14 or 3.15?]
-        Brand-new versions such as 3.15 often lack ready-made packages (e.g.\ PyTorch). Python 3.13 works with everything we use.
+        Brand-new versions such as 3.15 often lack ready-made packages (e.g.\ onnxruntime). Python 3.13 works with everything we use.
       \end{warnbox}
     \end{column}
   \end{columns}
-  \note{As of early October 2026 the newest stable release is Python 3.14 (3.14.8, 30 September 2026); 3.15.0 has slipped to 9 October 2026. We deliberately use 3.13: it is still supported (security fixes until October 2029; 3.13.16 of 30 September 2026 is the last 3.13 release with Windows/macOS installers), and all our packages -- including xgboost, numpy, faiss-cpu, chromadb and PyTorch (needed by sentence-transformers in the LLM deck) -- provide ready-made wheels for it. For 3.15, PyTorch and onnxruntime had no wheels yet.\par
+  \note{As of late December 2026 the newest stable release is Python 3.15 (3.15.0 on 9 October 2026, 3.15.3 on 8 December 2026). We deliberately use 3.13: it is still supported (security fixes until October 2029; 3.13.17 of 21 October 2026 is the last 3.13 release with Windows/macOS installers; 3.13.18 is source-only, so do not pick that one on the download page), and all our packages -- including xgboost, numpy, faiss-cpu, chromadb and PyTorch (needed by sentence-transformers in the LLM deck) -- provide ready-made wheels for it. For 3.15, PyTorch now has wheels, but onnxruntime, which chromadb needs, does not (PyPI, 23 December 2026).\par
   Windows: python.org recommends the new \emph{Python install manager} (\texttt{py install}, \texttt{python}); the classic installer has been deprecated since 3.14 but is still available -- if used, tick ``Add python.exe to PATH''.\par
-  Careful on Windows: with the install manager, plain \texttt{python} starts the \emph{newest} installed version (and installs the latest one if none exists -- that will be 3.15 once it is released). So create environments explicitly with \texttt{py -V:3.13 -m venv .venv} (Python docs, ``Using Python on Windows''). Check with \texttt{py list}. Inside an activated venv, \texttt{python} is always the right version.}
+  Careful on Windows: with the install manager, plain \texttt{python} starts the \emph{newest} installed version (and installs the latest one if none exists -- that is now 3.15). So create environments explicitly with \texttt{py -V:3.13 -m venv .venv} (Python docs, ``Using Python on Windows''). Check with \texttt{py list}. Inside an activated venv, \texttt{python} is always the right version.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -1002,7 +1002,7 @@ Python 3.13.x
   \takeaway{VS Code is your cockpit: files on the left, code in the middle,\\terminal below, chat on the right.}
   \note{VS Code is free and available for Windows, macOS and Linux. The Python extension from Microsoft adds syntax highlighting, code completion via Pylance, running and debugging, and the selection of virtual environments.\par
   Copilot: since early 2026 the former ``GitHub Copilot'' extension has been deprecated, and all AI features run through the built-in, open-source Copilot Chat integration of VS Code. Students therefore only need to sign in (next step). Older tutorials that tell you to install two Copilot extensions are outdated.\par
-  VS Code now ships updates weekly (as of Sep 2026), so menus and labels change often -- if a student's screen looks slightly different from yours, that is normal.}
+  VS Code now ships updates weekly (as of Dec 2026), so menus and labels change often -- if a student's screen looks slightly different from yours, that is normal.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -1011,9 +1011,9 @@ Python 3.13.x
   \begin{columns}[T]
     \begin{column}{0.53\textwidth}
       \begin{enumerate}\setlength{\itemsep}{4pt}
-        \item Hover over the \textbf{Copilot icon} in the \mbox{Status Bar} (bottom right)
-        \item Choose \textbf{Use AI Features}
-        \item Sign in with your \textbf{GitHub account} in the browser and allow VS Code
+        \item Click \textbf{Sign In} in the title bar (or the \textbf{Copilot icon} in the \mbox{Status Bar})
+        \item Choose \textbf{GitHub} as the sign-in method
+        \item Sign in with your \textbf{account} in the browser and allow VS Code
         \item Back in VS Code: open the chat with \mbox{\kbd{Ctrl+Alt+I}\,/\,\kbd{Ctrl+Cmd+I}}
       \end{enumerate}
     \end{column}
@@ -1028,8 +1028,8 @@ Python 3.13.x
     \end{column}
   \end{columns}
   \takeaway{No subscription yet? Signing in enrols you in Copilot Free automatically.}
-  \note{The sign-in path as of September 2026 (VS Code docs ``Set up GitHub Copilot''): hover over the Copilot icon in the Status Bar, choose ``Use AI Features'', pick the sign-in method and authenticate in the browser. Alternatives: the Accounts menu or the command ``GitHub Copilot: Sign in''. Accounts without a paid or student plan are signed up for Copilot Free.\par
-  Mention data protection: prompts and code snippets are sent to GitHub's service for processing. For our synthetic demo data this is unproblematic; for real customer or employee data it would require a company agreement. VS Code also states that telemetry is enabled in the free version and can be switched off in the settings.\par
+  \note{The sign-in path as of December 2026 (VS Code docs ``Set up GitHub Copilot''): click \emph{Sign In} in the title bar, pick the sign-in method and authenticate in the browser. Alternatives: the Accounts menu or the Copilot icon in the Status Bar. Accounts without a paid or student plan are signed up for Copilot Free.\par
+  Mention data protection: prompts and code snippets are sent to GitHub's service for processing. For our synthetic demo data this is unproblematic; for real customer or employee data it would require a company agreement. On Copilot Free, the use of your data for product improvement is switched on by default; students can change this in the Copilot settings on github.com. VS Code telemetry is a separate setting (\texttt{telemetry.telemetryLevel}).\par
   If the Copilot icon is missing, check that AI features have not been disabled in the settings.}
 \end{frame}
 
@@ -1068,7 +1068,7 @@ python hello.py
   \end{columns}
   \note{This is the definition-of-done test. Walk through it slowly on the projector. The virtual environment (\texttt{.venv}) is a project-specific Python installation -- Part 3 explains the concept; for now it is enough that each project gets its own.\par
   Windows PowerShell may refuse to run the activation script (``running scripts is disabled''). Fix, once per user: \texttt{Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser}. Alternatively use \texttt{.venv\textbackslash Scripts\textbackslash activate.bat} in cmd. We avoid \texttt{\&\&} chains because Windows PowerShell 5.1 does not support them, and we open folders via the menu because the \texttt{code} command needs extra setup on macOS.\par
-  Let students try both: an inline suggestion (generation 1) and a chat question in Ask (generation 2). Ask is offered in the Local session target; in the Copilot target students write ``Only explain -- do not change any files'' in front of the question (see the next slides). Say where to create \texttt{hello-poc} (e.g.\ in Documents) -- it is the first question in every room. Congratulate everyone who gets here -- the rest of the course builds on it.}
+  Let students try both: an inline suggestion (generation 1) and a chat question in Ask (generation 2). For the question they select \emph{Ask} in the agent picker (see the next slides). Say where to create \texttt{hello-poc} (e.g.\ in Documents) -- it is the first question in every room. Congratulate everyone who gets here -- the rest of the course builds on it.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -1080,17 +1080,17 @@ python hello.py
     \node[draw=cLine,fill=white,rounded corners=3pt,minimum width=13.8cm,minimum height=0.8cm,anchor=north west,align=left,text width=13.4cm,font=\footnotesize,text=cGray] at (0.3,-0.25)
       {Describe what you want to build \ldots};
     \node[pick,anchor=west] (p1) at (0.3,-1.65) {\faLaptop\ \ Session target: \textbf{Copilot}\ \faAngleDown};
-    \node[pick,right=8.8pt of p1] (p2) {\faRobot\ \ Agent: \textbf{Agent}\ \faAngleDown};
-    \node[pick,right=8.8pt of p2] (p3) {\faBrain\ \ Model: \textbf{Auto}\ \faAngleDown};
-    \node[pick,right=8.8pt of p3] (p4) {\faShield*\ \ \textbf{Manual permissions}\ \faAngleDown};
+    \node[pick,right=3.5pt of p1] (p2) {\faRobot\ \ Agent: \textbf{Agent}\ \faAngleDown};
+    \node[pick,right=3.5pt of p2] (p3) {\faBrain\ \ Model: \textbf{Auto}\ \faAngleDown};
+    \node[pick,right=3.5pt of p3] (p4) {\faShield*\ \ \textbf{Manual permissions}\ \faAngleDown};
         % explanations (left-aligned with their control; pills evenly spaced)
     \node[font={\scriptsize\hyphenpenalty=10000},text width=3.8cm,align=flush left,anchor=north west] at (p1.west |- 0,-2.65) {\textbf{Where it runs.}\\Start with \emph{Copilot}.};
-    \node[font={\scriptsize\hyphenpenalty=10000},text width=2.6cm,align=flush left,anchor=north west] at (p2.west |- 0,-2.65) {\textbf{Which mode.}\\\emph{Agent} or \emph{Plan} (\texttt{/plan}).};
-    \node[font={\scriptsize\hyphenpenalty=10000},text width=2.5cm,align=flush left,anchor=north west] at (p3.west |- 0,-2.65) {\textbf{Which LLM.}\\\emph{Auto} for students.};
+    \node[font={\scriptsize\hyphenpenalty=10000},text width=2.6cm,align=flush left,anchor=north west] at (p2.west |- 0,-2.65) {\textbf{Which mode.}\\\emph{Agent}, \emph{Plan} or \emph{Ask}.};
+    \node[font={\scriptsize\hyphenpenalty=10000},text width=2.5cm,align=flush left,anchor=north west] at (p3.west |- 0,-2.65) {\textbf{Which LLM.}\\\emph{Auto} or \emph{Fusion}.};
     \node[font={\scriptsize\hyphenpenalty=10000},text width=3.6cm,align=flush left,anchor=north west] at (p4.west |- 0,-2.65) {\textbf{What needs your OK.}\\Always \emph{Manual} in class.};
   \end{tikzpicture}
-  \takeaway{Beginner settings: Copilot \textbullet\ Agent (or Plan) \textbullet\ Auto \textbullet\ Manual permissions.}
-  \note{This is a simplified mock-up of the chat input as of September 2026 (VS Code docs ``Agent harnesses'' and ``Approvals''). The four pickers: \textbf{Session target} -- which harness runs the session and where its tools operate; the docs recommend starting with \emph{Copilot}. \textbf{Agent} -- the mode with its instructions and tools: in Copilot sessions the default mode (the docs call it \emph{Agent} or \emph{Interactive}), \emph{Plan} (\texttt{/plan} switches to it) and \emph{Autopilot} (not in class) -- Copilot sessions offer no Ask; only the Local target lists Ask, Plan and Agent (plus custom agents). \textbf{Model} -- which LLM; on the Free and Student plans only \emph{Auto} is available. \textbf{Permissions} -- which actions need your confirmation; start with \emph{Manual permissions}.\par
+  \takeaway{Beginner settings: Copilot \textbullet\ Agent (or Plan) \textbullet\ Auto or Fusion \textbullet\ Manual permissions.}
+  \note{This is a simplified mock-up of the chat input as of December 2026 (VS Code docs ``Choose an agent harness'', ``Use the Chat view'' and ``Manage approvals and permissions''). The four pickers: \textbf{Session target} -- which harness runs the session and where its tools operate; the docs recommend starting with \emph{Copilot}. \textbf{Agent} -- the mode with its instructions and tools: Copilot sessions offer \emph{Agent}, \emph{Plan} (\texttt{/plan} switches to it) and \emph{Ask}, plus custom agents; \emph{Autopilot} is a separate mode (not in class). Older tutorials use the session target \emph{Local}: it is deprecated and will be removed by February 2027. \textbf{Model} -- which LLM; on the Free and Student plans the model is always chosen automatically. The picker shows this as \emph{Copilot Fusion} or, where Fusion is not available, as \emph{Auto}. Leave Fusion at \emph{Standard}: the higher levels can use several models for one task and cost more AI credits. \textbf{Permissions} -- which actions need your confirmation; start with \emph{Manual permissions}.\par
   Because VS Code updates weekly, labels may differ slightly on the students' screens; the concepts stay the same. Ask students to set exactly these four values now and to check them at the start of every session.}
 \end{frame}
 
@@ -1103,14 +1103,14 @@ python hello.py
     \toprule
     \textbf{Mode} & \textbf{What it does (VS Code docs)} & \textbf{Use it for \ldots}\\
     \midrule
-    \pill[cBlue]{ASK} & ``asks questions and provides guidance without making changes to the code'' & understanding code and errors (in the \emph{Local} target)\\
-    \pill[cPurple]{PLAN} & ``researches a task and creates a structured implementation plan before code changes'' & bigger steps: review the plan first\\
-    \pill[cTeal]{AGENT} & ``autonomously plans and performs complex coding tasks, edits files, runs commands, and iterates on results'' & building and changing the POCs\\
+    \pill[cBlue]{ASK} & ``answers questions and researches your codebase without making changes'' & understanding code and errors\\
+    \pill[cPurple]{PLAN} & ``researches a task and creates an implementation plan for you to review'' & bigger steps: review the plan first\\
+    \pill[cTeal]{AGENT} & ``implements changes and validates the result'' & building and changing the POCs\\
     \bottomrule
   \end{tabularx}}
   \takeaway{\emph{Ask} for questions, \emph{Plan} before big changes, \emph{Agent} for tasks.\\After the plan: \emph{Implement Plan}.}
-  \source{VS Code documentation (Sep 2026)}
-  \note{The quotes are the official descriptions from the VS Code documentation (Sep 2026, section on Local sessions). In the recommended \emph{Copilot} session target, you switch to planning with the mode selector or \texttt{/plan}; the plan appears as a ``Review Plan'' card with \emph{Implement Plan}, \emph{Approve Plan Only} and \emph{Implement with Autopilot} (never use the latter in class). In Local sessions the button is called \emph{Start Implementation}. If Ask is not offered in your session, simply write ``Only explain -- do not change any files.'' The former ``Edit'' mode was deprecated in March 2026 and removed in June 2026.\par
+  \source{VS Code documentation (Dec 2026)}
+  \note{The quotes are the official descriptions from the VS Code documentation (page ``Choose an agent harness'', Dec 2026). You switch with the agent picker or, for planning, with \texttt{/plan}; the plan appears as a ``Review Plan'' card with \emph{Implement Plan}, \emph{Approve Plan Only} and \emph{Implement with Autopilot} (never use the latter in class). If Ask is not offered in your session, simply write ``Only explain -- do not change any files.'' The former ``Edit'' mode was deprecated in March 2026 and removed in June 2026.\par
   Recommended habit for students: when you do not understand something, switch to Ask -- it cannot change your files, so exploring is safe. For every POC step that touches several files, start in Plan: read the proposed plan, correct it in plain language, then let the Agent implement it.\par
   Question for the audience: ``Which mode would you use to find out why your app crashes?'' (Ask -- or Agent if you want it to fix the bug, but then review the fix.)}
 \end{frame}
@@ -1137,13 +1137,13 @@ python hello.py
   \end{columns}
   \vspace{4pt}
   \begin{badbox}[Not in this course: ``Allow all'' and ``Autopilot'']
-    They skip all confirmations -- including file edits, terminal commands and external tools.
+    \emph{Allow all} skips the confirmations, even for destructive actions. \emph{Autopilot} keeps working without waiting for you.
   \end{badbox}
   \takeaway{The agent is fast; you are responsible. Approve consciously, commit often.}
-  \source{VS Code documentation: Approvals; Review code edits (Sep 2026)}
-  \note{Facts as of September 2026 (VS Code docs): there are three permission levels -- Manual (default), Assisted (experimental: an LLM judge assesses tool calls) and Allow all. Common read-only terminal commands are auto-approved; risky ones such as \texttt{rm} or \texttt{del} require approval. The docs warn that ``Allow all'' and ``Autopilot'' skip confirmation for potentially destructive actions, and that terminal auto-approval is ``a best-effort convenience, not a security boundary''.\par
+  \source{VS Code documentation: Approvals; Review code edits (Dec 2026)}
+  \note{Facts as of December 2026 (VS Code docs): there are three permission levels -- Manual (default), Assisted (a model decides which actions need your review) and Allow all. \emph{Autopilot} is not a permission level but a mode: the agent continues across turns until it considers the request complete. Common read-only terminal commands are auto-approved; risky ones such as \texttt{rm} or \texttt{del} require approval. The docs warn that ``Allow all'' skips confirmations ``including for destructive actions'', and that a terminal command matching an approval rule ``isn't proof that its effects are safe''.\par
   Restore Checkpoint resets the files and chat history to an earlier request, but it cannot reverse terminal commands or changes to external services. In Copilot sessions, edits are saved directly -- so students must look at the diff. That is why Git commits are the dependable safety net.\par
-  Tell students: if the agent wants to delete files or install something unexpected, click Skip and ask why. In the Agents window, \emph{New Worktree} sessions always run with Allow all -- in class, choose \emph{Folder}.}
+  Tell students: if the agent wants to delete files or install something unexpected, click Skip and ask why. In the Agents window, choose \emph{Branch} (work in the current folder), not \emph{New Worktree}: otherwise the changes are not in the folder the students have open.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -1392,7 +1392,7 @@ LLM_API_KEY=
       \begin{warnbox}[If it happened anyway]
         \begin{enumerate}\setlength{\itemsep}{1pt}
           \item \textbf{revoke or rotate the key at once} (course key: tell the lecturer) -- deleting the file is not enough
-          \item then clean the history \mbox{(\texttt{git filter-repo})} or ask for help
+          \item the old key is then useless; rewriting the Git history is usually not necessary
         \end{enumerate}
       \end{warnbox}
       \vskip3pt % gap between stacked boxes: 6pt
@@ -1402,7 +1402,7 @@ LLM_API_KEY=
     \end{column}
   \end{columns}
   \note{The POCs of this deck need no secrets, but the prototypes in the LLM deck do -- for example the course API key that students receive by email. Establish the habit now.\par
-  GitHub's documentation (as of Sep 2026) is explicit: if a secret was committed, ``as a first step you need to revoke and/or rotate that secret'' -- that may even be sufficient. Students cannot rotate the course API key themselves: if it leaks, they tell the lecturer at once so that it can be replaced for everyone. Rewriting history is the second step; GitHub now recommends \texttt{git-filter-repo} (a separate install, version 2.47 or later) with the \texttt{--sensitive-data-removal} option. Bots scan public GitHub repositories for keys within minutes, so rotating is urgent.\par
+  GitHub's documentation (as of Dec 2026) is explicit: ``first revoke or rotate the secret''; after that, ``you generally don't need to rewrite repository history''. Students cannot rotate the course API key themselves: if it leaks, they tell the lecturer at once so that it can be replaced for everyone. GitHub recommends rewriting the history only for data that cannot be revoked, such as personal data -- with \texttt{git-filter-repo} (a separate install, version 2.47 or later) and its \texttt{--sensitive-data-removal} option. Bots scan public GitHub repositories for keys within minutes, so rotating is urgent.\par
   Secret scanning runs automatically on public repositories, and push protection for users is on by default -- it blocks pushes containing recognised secrets to public repos. It does not cover every format and typically not private student repositories, so it is a safety net, not a strategy.}
 \end{frame}
 
@@ -1520,13 +1520,13 @@ pip install -r requirements.txt
       \end{keybox}
       \vskip3pt % gap between stacked boxes: 6pt
       \begin{infobox}[Alternatives]
-        \file{AGENTS.md} in the repo root works too. The chat command \texttt{/init} drafts a starter file for you.
+        \file{AGENTS.md} in the repo root works too. The agent can draft the file for you -- just ask.
       \end{infobox}
     \end{column}
   \end{columns}
   \takeaway{Create this file in your repository now --\\short, concrete house rules the agent reads in every POC.}
-  \note{Custom instructions are supported in VS Code for the Copilot harness (docs, Sep 2026): \texttt{.github/copilot-instructions.md} for the whole repository, \texttt{.github/instructions/*.instructions.md} for rules that apply only to certain files (\texttt{applyTo} patterns), and \texttt{AGENTS.md}, an open format that several coding agents understand. The chat command \texttt{/init} generates a starter file from the existing project.\par
-  Have students create the file now -- copy the example or run \texttt{/init} and trim the result -- and commit it; the POC steps assume it exists. Good instruction files are short: coding conventions, environment, what to ask before doing, how to report changes. Long, vague instructions are ignored or cause confusion.\par
+  \note{Custom instructions are supported in VS Code for the Copilot harness (docs, Dec 2026): \texttt{.github/copilot-instructions.md} for the whole repository, \texttt{.github/instructions/*.instructions.md} for rules that apply only to certain files (\texttt{applyTo} patterns), and \texttt{AGENTS.md}, an open format that several coding agents understand. To check that VS Code has found the file, run ``Chat: Open Customizations'' from the Command Palette and select Instructions.\par
+  Have students create the file now -- copy the example, or ask the agent to draft one and trim the result -- and commit it; the POC steps assume it exists. Good instruction files are short: coding conventions, environment, what to ask before doing, how to report changes. Long, vague instructions are ignored or cause confusion.\par
   Older tutorials also mention reusable ``prompt files'' (\texttt{.prompt.md}); these are deprecated for Copilot sessions and replaced by ``agent skills'' -- not needed in this course.}
 \end{frame}
 
@@ -1558,7 +1558,7 @@ pip install -r requirements.txt
     \end{column}
   \end{columns}
   \takeaway{Correcting a plan costs one sentence; correcting finished code costs an afternoon.}
-  \note{The Plan mode researches the task and proposes a structured implementation plan before any file is changed (VS Code docs). In Copilot sessions: \texttt{/plan} or the mode selector; the plan card offers \emph{Implement Plan} (in Local sessions: \emph{Start Implementation}). Students review it like a project manager reviews a work plan: are the files and technologies right, is anything unexpected included, can I test the result?\par
+  \note{The Plan mode researches the task and proposes a structured implementation plan before any file is changed (VS Code docs). In Copilot sessions: \texttt{/plan} or the mode selector; the plan card offers \emph{Implement Plan}. Students review it like a project manager reviews a work plan: are the files and technologies right, is anything unexpected included, can I test the result?\par
   Orange boxes again mark human decisions. Steps 2 and 4 are where students learn most -- insist that they read the plan and the diff (VS Code's side-by-side view of old and new lines for every file the agent changed), even if it feels slow at first.\par
   For very small changes (``rename the button'', ``add a title'') going directly to Agent is fine. Rule of thumb: more than one file or a new dependency $\rightarrow$ plan first.}
 \end{frame}
@@ -1579,7 +1579,7 @@ pip install -r requirements.txt
     \end{column}
     \begin{column}{0.315\textwidth}
       \begin{card}[cOrange]{\numdot[cNavy]{3}\ \ Hallucination check}[equal height group=rev]
-        Do the packages exist? Does \texttt{pip install} work? Are paths, ports and parameters consistent?
+        \emph{Before} \texttt{pip install}: are the packages real and well known? Are paths, ports and parameters consistent?
       \end{card}
     \end{column}
   \end{columns}
@@ -1606,7 +1606,7 @@ pip install -r requirements.txt
     \end{column}
     \begin{column}{0.41\textwidth}
       \begin{badbox}[A security angle]
-        Don't install a package just because the AI named it -- attackers register look-alike names. Check \texttt{pypi.org} first.
+        Don't install a package just because the AI named it -- attackers register names that AI tools invent. Check its \texttt{pypi.org} page first.
       \end{badbox}
       \vskip3pt % gap between stacked boxes: 6pt
       \begin{keybox}[Countermeasure]
@@ -1614,7 +1614,7 @@ pip install -r requirements.txt
       \end{keybox}
     \end{column}
   \end{columns}
-  \takeaway{If the code sounds too good -- install and run it first, \emph{then} believe it.}
+  \takeaway{If the code sounds too good -- check the packages, run it, \emph{then} believe it.}
   \note{Why hallucinations happen: the model generates the most plausible continuation, not a verified one (the LLM deck explains why in Parts 1 and 3). Package and function names that ``sound right'' are especially risky, because they often existed in older versions or in similar libraries.\par
   The security point: if a model repeatedly suggests a package that does not exist, an attacker can register exactly that name on PyPI with malicious code. This supply-chain risk is sometimes called ``slopsquatting''. Checking the package page (maintainer, downloads, documentation) before installing is a cheap defence.\par
   Good news for the POCs: we use only very popular libraries (pandas, Streamlit, FastAPI, SQLAlchemy, XGBoost), so hallucinated packages are rare -- but outdated API usage still happens, e.g. deprecated FastAPI start-up events or old SQLAlchemy syntax.}
@@ -2076,7 +2076,7 @@ if file is not None:
   \end{columns}
   \note{Show that ten lines of Python produce a complete web app: title, upload widget, a KPI, a table and an interactive chart. Every \texttt{st.} function adds an element to the page.\par
   The three ideas are what beginners need to understand the generated code. (1) Streamlit reruns the whole script from top to bottom on every interaction (Streamlit docs) -- that is why the code reads like a simple script. (2) Normal variables are reset on each rerun; values that must survive, such as an \texttt{upload\_id} in POC 2, go into \texttt{st.session\_state}. (3) \texttt{st.cache\_data} caches results of functions that return data (e.g. loading a CSV); \texttt{st.cache\_resource} is for shared objects such as ML models or database connections.\par
-  The snippet has been tested with Streamlit 1.64 (Sep 2026).}
+  The snippet has been tested with Streamlit 1.69 (Dec 2026).}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -2212,7 +2212,7 @@ if file is not None:
       \end{keybox}
       \addvspace{5pt}
       \begin{infobox}
-        Ask (Local target) cannot change files~-- explore without risk.
+        Ask cannot change files~-- explore without risk.
       \end{infobox}
     \end{column}
   \end{columns}
@@ -2353,7 +2353,7 @@ uvicorn main:app --reload
 \end{lstlisting}
     \end{column}
   \end{columns}
-  \note{This minimal example (tested with FastAPI 0.141, Sep 2026) contains everything students need to read the generated backend: a decorator (\texttt{@app.get}, \texttt{@app.post}) connects a URL and an HTTP method to a Python function; the function's return value becomes the JSON response.\par
+  \note{This minimal example (tested with FastAPI 0.168, Dec 2026) contains everything students need to read the generated backend: a decorator (\texttt{@app.get}, \texttt{@app.post}) connects a URL and an HTTP method to a Python function; the function's return value becomes the JSON response.\par
   The Pydantic class \texttt{Customer} is the contract: FastAPI parses the request body into it and rejects wrong input automatically with status 422 and an explanation of the offending field. The prediction logic here is a placeholder -- in POC 3 it will be replaced by the XGBoost model.\par
   Start the server with Uvicorn (default \texttt{127.0.0.1:8000}); \texttt{--reload} restarts it on every code change. Alternatively, the FastAPI CLI: \texttt{fastapi dev main.py}. Then open \texttt{http://localhost:8000/docs} and try the endpoints in the browser.}
 \end{frame}
@@ -2848,7 +2848,7 @@ model.save_model("backend/model.json")        # persist
       \end{infobox}
     \end{column}
   \end{columns}
-  \note{This is supervised learning in one slide (code tested with pandas, scikit-learn and xgboost in Sep 2026). \texttt{get\_dummies} turns categorical columns such as \texttt{contract\_type} into 0/1 columns (one-hot encoding). The stratified split keeps the churn rate equal in training and test data. ROC-AUC in the print line is explained two slides on -- for now: 1.0 is perfect, 0.5 is a coin toss. The model learns on 80\% and is evaluated on the 20\% it has never seen -- otherwise we would measure memorisation, not prediction.\par
+  \note{This is supervised learning in one slide (code tested with pandas, scikit-learn and xgboost in Dec 2026). \texttt{get\_dummies} turns categorical columns such as \texttt{contract\_type} into 0/1 columns (one-hot encoding). The stratified split keeps the churn rate equal in training and test data. ROC-AUC in the print line is explained two slides on -- for now: 1.0 is perfect, 0.5 is a coin toss. The model learns on 80\% and is evaluated on the 20\% it has never seen -- otherwise we would measure memorisation, not prediction.\par
   \texttt{predict\_proba} returns a probability for each class; column 1 is the churn probability. \texttt{save\_model} writes the model to JSON, the format recommended by the XGBoost documentation for storing models (pickle files may not load in later versions).\par
   Important for serving: the backend must build exactly the same one-hot columns as in training -- that is why we also save the column list (\texttt{model\_meta.json}).}
 \end{frame}
@@ -2887,7 +2887,7 @@ model.save_model("backend/model.json")        # persist
   \end{columns}
   \source{Chen \& Guestrin (2016); Grinsztajn et al.\ (2022)}
   \note{XGBoost (Chen \& Guestrin, KDD 2016) is an efficient implementation of gradient boosting: an ensemble of shallow decision trees, built sequentially so that each tree fits the remaining errors. Its ``sparsity-aware split finding'' learns a default direction for missing values -- no imputation needed.\par
-  Grinsztajn, Oyallon and Varoquaux (NeurIPS 2022) showed on a large benchmark that tree-based models still outperform deep learning on typical tabular data -- which is exactly what most business data looks like (tables from ERP, CRM, finance).\par
+  Grinsztajn, Oyallon and Varoquaux (NeurIPS 2022) showed on a large benchmark that tree-based models outperformed the deep-learning models of that time on typical tabular data -- which is exactly what most business data looks like (tables from ERP, CRM, finance). Since then, pre-trained models for tables such as TabPFN (Hollmann et al., Nature 2025) have become strong competitors on small tables, up to about 10,000 rows -- see Module 5, notebook A4.\par
   Feature importance (e.g. \texttt{model.feature\_importances\_}) gives a first, rough explanation of what drives predictions; it is not a causal statement. For individual explanations, methods like SHAP are used -- an extension for interested students. We do not derive the mathematics in this course.}
 \end{frame}
 
@@ -3041,7 +3041,7 @@ poc3_xgboost_churn/
     \end{column}
     \begin{column}{0.41\textwidth}
       \begin{keybox}[Checkpoint after step 2]
-        Does the model beat the ``always no churn'' baseline? If not, fix the data before building an API.
+        Is ROC-AUC clearly above 0.5 and recall above 0? If not, fix the data before building an API.
       \end{keybox}
       \vspace{2pt}
       \begin{infobox}[Reuse]
@@ -3050,7 +3050,7 @@ poc3_xgboost_churn/
     \end{column}
   \end{columns}
   \note{Three prompts, three commits. The order data $\rightarrow$ model $\rightarrow$ API $\rightarrow$ UI is the natural order of every ML application; each stage is tested before the next one is built.\par
-  The checkpoint after step 2 is a professional habit: there is no point in building an API for a model that is not better than a trivial rule. Students should look at the printed metrics and compare ROC-AUC and recall with the baseline.\par
+  The checkpoint after step 2 is a professional habit: there is no point in building an API for a model that is not better than a trivial rule. Students should look at the printed metrics and compare ROC-AUC and recall with the baseline (0.5 and 0). Accuracy is not the test: with 20\% churn, a useful model with a ROC-AUC of about 0.7 can have the same accuracy as ``always no churn''.\par
   The reuse tip is powerful with coding agents: pointing to an existing folder gives the agent a concrete template for structure and style -- the result is more consistent than a description from scratch.}
 \end{frame}
 
@@ -3060,7 +3060,7 @@ poc3_xgboost_churn/
   \begin{promptbox}
     Work only inside \texttt{poc3\_xgboost\_churn/} and use its existing \texttt{.venv}. Create \texttt{backend/generate\_data.py}: generate a realistic synthetic churn dataset with numpy (about 5,000 rows; fields \texttt{id, age, tenure\_months, monthly\_charges, contract\_type, payment\_method, support\_calls, churn}; churn rate about 20\,\%, plausibly related to the features) and save it as \texttt{data/customers.csv}.
     Create \texttt{backend/train\_model.py}: run the generator if the CSV is missing; one-hot encode the categorical columns with pandas; stratified 80/20 split; train an \texttt{XGBClassifier}; print accuracy, ROC-AUC, precision, recall and the baseline of always predicting ``no churn''.
-    Save the model with \texttt{save\_model("backend/model.json")} and the feature columns plus metrics to \texttt{backend/model\_meta.json}. Use package imports (\texttt{backend.generate\_data}). Create \texttt{requirements.txt} (numpy, pandas, scikit-learn, xgboost), install it and run \mbox{\texttt{python -m backend.train\_model}}. Done when the metrics are printed and \texttt{model.json} exists.
+    Save the model with \texttt{save\_model("backend/model.json")} and the feature columns, metrics, training time and number of rows to \texttt{backend/model\_meta.json}. Use package imports (\texttt{backend.generate\_data}). Create \texttt{requirements.txt} (numpy, pandas, scikit-learn, xgboost), install it and run \mbox{\texttt{python -m backend.train\_model}}. Done when the metrics are printed and \texttt{model.json} exists.
   \end{promptbox}
   \note{The prompt fixes the data schema, the churn rate and the relationship between features and target, so that the model has something to learn. Asking for ``plausibly related'' features typically yields rules like: short tenure, monthly contracts and many support calls increase the churn probability.\par
   The evaluation line implements the previous slide: several metrics plus the baseline. Saving the column list and metrics to \texttt{model\_meta.json} prepares the backend (column alignment) and the \texttt{/api/model/info} endpoint.\par
@@ -3106,8 +3106,8 @@ poc3_xgboost_churn/
     \begin{column}{0.50\textwidth}
       {\small\bfseries\color{cNavy}Model}\par\vspace{3pt}
       {\small
-      \checkline{ROC-AUC clearly above 0.5; recall reported}
-      \checkline{model beats the ``always no churn'' baseline}
+      \checkline{ROC-AUC clearly above 0.5}
+      \checkline{recall above 0 (``always no churn'' has 0)}
       \checkline{\texttt{/api/model/info} shows the metrics}}
       \par\vspace{4pt}
       {\small\bfseries\color{cNavy}Behaviour}\par\vspace{3pt}
@@ -3331,7 +3331,7 @@ poc3_xgboost_churn/
   \refitem{Peng, S., Kalliamvakou, E., Cihon, P., \& Demirer, M.\ (2023). The impact of AI on developer productivity: Evidence from GitHub Copilot. arXiv:2302.06590.}
   \refitem{Willison, S.\ (2025, 19 Mar). Not all AI-assisted programming is vibe coding (but vibe coding rocks). \url{https://simonwillison.net/2025/Mar/19/vibe-coding/}}}
   \note{All references were checked against the primary sources in September 2026. Note on Dell'Acqua et al.: the study circulated as Harvard Business School Working Paper 24-013 (2023) and was published in Organization Science in 2026; the published version reports a quality improvement of about 32\% inside the frontier, lower than the ``more than 40\%'' often quoted from the working paper.\par
-  Product documentation used for facts about GitHub Copilot, VS Code, Python, Streamlit, FastAPI, SQLite, SQLAlchemy and XGBoost is listed on the resources slide; these facts reflect the state of September 2026.}
+  Product documentation used for facts about GitHub Copilot, VS Code, Python, Streamlit, FastAPI, SQLite, SQLAlchemy and XGBoost is listed on the resources slide; these facts reflect the state of December 2026.}
 \end{frame}
 
 % ------------------------------------------------------------------
