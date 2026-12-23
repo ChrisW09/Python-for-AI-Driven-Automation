@@ -69,10 +69,11 @@ TLS is built on **asymmetric (public-key) cryptography**, which uses a matched
 - A **public key** the server can share freely (it's embedded in the certificate).
 
 Their magic property: data encrypted with one key can only be decrypted with the
-other. So a browser can encrypt a secret with the server's **public** key, and
-**only** the holder of the matching **private** key (the real server) can decrypt
-it. This is how both sides establish a shared secret without ever transmitting it
-in the clear.
+other. The server uses its **private** key to **sign** the start of the
+conversation, and the browser checks the signature with the **public** key. This
+proves that it talks to the real owner of the certificate. The secret for the
+actual encryption comes from a fresh **Diffie–Hellman exchange**: both sides
+compute the same value, and it is never sent over the network.
 
 ### The chain of trust
 
@@ -111,7 +112,7 @@ sequenceDiagram
     C->>S: ClientHello (TLS versions, cipher list)
     S->>C: ServerHello (chosen cipher) + certificate chain
     Note over C: Verify chain to a trusted root,<br/>check name = example.com, check expiry
-    C->>S: Key exchange (using server's public key)
+    Note over C,S: Diffie-Hellman key shares exchanged,<br/>signed with the server's private key
     Note over C,S: Both derive the same shared session key
     C->>S: Finished (encrypted)
     S->>C: Finished (encrypted)
@@ -140,10 +141,11 @@ Authority**. Its key properties:
   your client a token, the client serves it at a special URL on your domain, and
   the CA fetches it to confirm you control `example.com`. (This is why
   [DNS](dns.md) must be correct **first** — the CA reaches your domain to verify.)
-- **Short-lived, 90-day certificates.** Short lifetimes limit the damage if a key
+- **Short-lived certificates.** 90 days today, 64 from February 2027 and 45 from
+  2028. Short lifetimes limit the damage if a key
   leaks and *force* automation.
-- **Auto-renew.** Because they expire every 90 days, you set up automatic renewal
-  (typically renewing around day 60) so it never lapses.
+- **Auto-renew.** Because they expire within weeks, you set up automatic renewal
+  (Certbot renews when a third of the lifetime is left) so it never lapses.
 
 > 💡 **Intuition:** Let's Encrypt is a trusted ID office that issues your ID card
 > for free, in seconds, by a robot — on the condition that the card expires
@@ -180,9 +182,9 @@ flowchart LR
 
 This is standard and safe: the internal traffic never leaves the host or crosses
 the public internet — it stays on Docker's private `appnet`. We manage **one**
-certificate, at one place, instead of one per service. The backend still learns
-the request was originally HTTPS thanks to the **`X-Forwarded-Proto`** header set
-by the proxy (see [reverse-proxies.md](reverse-proxies.md)).
+certificate, at one place, instead of one per service. The backend can still learn
+that the request was originally HTTPS from the **`X-Forwarded-Proto`** header set
+by the proxy, if Uvicorn trusts the proxy (see [reverse-proxies.md](reverse-proxies.md)).
 
 ---
 
@@ -190,6 +192,12 @@ by the proxy (see [reverse-proxies.md](reverse-proxies.md)).
 
 **Certbot** is the official Let's Encrypt client. Run on the Ubuntu host where
 Nginx lives, it can obtain a certificate **and** edit the Nginx config for you.
+
+> 📌 This path assumes that Nginx is installed **on the host**. In our example app
+> Nginx runs in a container, which `certbot --nginx` cannot see. There, use
+> `certbot certonly` with the two hooks from the [tutorial, §5.5](tutorial.md).
+> The complete config below is written for this container setup: the names
+> `frontend` and `backend` exist only on the Docker network.
 
 ### Install and run
 
@@ -223,7 +231,7 @@ When it succeeds, Certbot:
 
 ### The resulting Nginx TLS config
 
-This is the §5.10 [`default.conf`](example-app/nginx/default.conf) extended for
+This is the shipped [`default.conf`](example-app/nginx/default.conf) extended for
 TLS. The `upstream` blocks are unchanged; the single `server` block becomes two —
 one redirecting HTTP, one serving HTTPS:
 
@@ -293,12 +301,14 @@ Explaining the new lines (the `location`/`proxy_*` lines are identical to
 - **`add_header Strict-Transport-Security ... always;`** — **HSTS (HTTP Strict
   Transport Security)** tells browsers to use HTTPS for this domain for the given
   duration, even if a user types `http://` — closing a downgrade-attack window.
+  You cannot take this back: browsers remember it until the time is over. Start with
+  `max-age=300` and raise the value when HTTPS and the renewal work reliably.
 - **`server_name example.com www.example.com;`** — now pinned to our real names
   (we replaced the catch-all `_`), so the right certificate is selected.
 
 ### Auto-renewal
 
-Let's Encrypt certs last **90 days**, so renewal must be automatic. The Certbot
+Let's Encrypt certs last **90 days or less**, so renewal must be automatic. The Certbot
 package installs a **systemd timer** (or cron job) that runs twice daily and
 renews anything close to expiry. You can test it manually:
 
@@ -307,7 +317,7 @@ sudo certbot renew --dry-run   # simulate renewal without changing anything
 systemctl list-timers | grep certbot   # confirm the timer is active
 ```
 
-`certbot renew` only acts on certs within ~30 days of expiry and reloads Nginx
+`certbot renew` only acts on certs in the last third of their lifetime and reloads Nginx
 when it renews one, so there's nothing to do day to day once the timer exists.
 
 ---
@@ -322,9 +332,10 @@ each route into it with a label.
 ```yaml
 services:
   traefik:
-    image: traefik:v3.1
+    image: traefik:v3.8
     command:
       - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"   # only containers with traefik.enable=true
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
       # Define a Let's Encrypt resolver named "le" using the HTTP-01 challenge
@@ -360,7 +371,8 @@ networks:
 - The **`certificatesresolvers.le.acme...`** command flags define a resolver named
   `le` that uses the **HTTP-01 challenge** on the `web` (`:80`) entrypoint and
   stores certs in `acme.json`.
-- The **`--...acme.email`** is where Let's Encrypt sends expiry notices.
+- The **`--...acme.email`** is your account contact. Let's Encrypt stopped sending
+  expiry e-mails in June 2025, so monitor the expiry date yourself.
 - Persisting **`/letsencrypt`** in a volume means certs survive restarts (and you
   don't re-request them and hit rate limits).
 - On the backend, **`tls.certresolver=le`** is the whole opt-in: Traefik sees the
@@ -382,7 +394,7 @@ containers stays plain HTTP on `appnet`.
 >   blocked by browsers. Always reference resources with `https://` or
 >   protocol-relative/same-origin paths.
 > - **Forgetting renewal.** Without an active timer (Certbot) or persisted
->   `acme.json` (Traefik), the cert silently expires after 90 days and every
+>   `acme.json` (Traefik), the cert silently expires within weeks and every
 >   visitor sees a scary warning. Verify renewal works.
 > - **Wrong DNS before issuance.** If `example.com` doesn't yet resolve to
 >   `203.0.113.10`, the HTTP-01 challenge can't reach your server and issuance

@@ -158,7 +158,7 @@ Before reaching for fancy tools, note that the app already monitors itself with
 **health checks** — a command Docker runs periodically to ask a container "are
 you alive?"
 
-Recall the backend's `HEALTHCHECK` from the [Dockerfile](docker.md) (§5.6):
+Recall the backend's `HEALTHCHECK` from the [Dockerfile](docker.md) (§10):
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
@@ -171,8 +171,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
 - After **3** consecutive failures (`--retries`), the container is marked
   `unhealthy`.
 
-And the database's healthcheck from the [compose file](example-app/docker-compose.yml)
-(§5.12):
+And the database's healthcheck from the [compose file](example-app/docker-compose.yml):
 
 ```yaml
     healthcheck:
@@ -278,7 +277,7 @@ stack. They join the same `appnet` network so Prometheus can scrape the
   grafana:
     image: grafana/grafana:latest
     ports:
-      - "3000:3000"            # Grafana UI; restrict via firewall in prod
+      - "127.0.0.1:3000:3000"  # Grafana UI, reachable only from the server itself
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
     volumes:
@@ -301,9 +300,10 @@ Line notes:
   Prometheus expects its config.
 - `prom_data` and `grafana_data` are named **volumes** — the *pantry/fridge* —
   so your stored metrics and dashboards survive container restarts.
-- Grafana publishes port `3000`. In production, restrict who can reach it (do
-  **not** open 3000 in `ufw`; use an SSH tunnel or put it behind authenticated
-  Nginx).
+- Grafana's port `3000` is bound to `127.0.0.1`, so only the server itself can reach
+  it. Do not rely on `ufw` here: Docker writes its own firewall rules, and a port
+  published as `3000:3000` is reachable from the internet even when `ufw` blocks it.
+  Use an SSH tunnel, or put Grafana behind authenticated Nginx.
 - `GF_SECURITY_ADMIN_PASSWORD` sets the admin password from a secret rather than
   the insecure default `admin`.
 
@@ -342,11 +342,12 @@ Line by line:
 > is *Prometheus's own* container, where nothing listens) instead of
 > `backend:8000`. Inside the Compose network you address other services by their
 > **service name**, never `localhost`. Verify in the Prometheus UI under
-> **Status → Targets** that `backend` shows `UP`.
+> **Status → Target health** that `backend` shows `UP`.
 
 ### 5.4 Seeing it in Grafana
 
-Open Grafana at `http://203.0.113.10:3000` (or via an SSH tunnel), log in, add
+Open a tunnel with `ssh -L 3000:localhost:3000 deploy@203.0.113.10`, browse to
+`http://localhost:3000`, log in, add
 Prometheus as a **data source** (URL `http://prometheus:9090`, again by service
 name), and build a dashboard. You can import community dashboards by ID for
 FastAPI, node_exporter, and cAdvisor to get useful graphs in minutes.
@@ -392,12 +393,16 @@ A typical incident flow:
 1. A Grafana alert fires: backend 5xx error rate jumped to 8%.
 2. You glance at the latency graph — p95 also spiked at the same moment.
 3. You drop to logs: `docker compose logs -f backend` shows
-   `database unavailable` errors (our `/api/visits` returns that gracefully).
+   `database unavailable` errors.
 4. You check `docker compose ps` — `db` is `unhealthy`.
 5. You read `docker compose logs db` and find Postgres ran out of disk.
 
 Metrics pointed you to the problem in seconds; logs and health status told you
 the root cause. That is the payoff of observability.
+
+> ⚠️ **Our demo app would hide this incident.** `/api/visits` answers a database
+> failure with status **200** and writes no log line, so neither the 5xx alert nor
+> the log shows it. In a real app, log the exception and return a 503.
 
 ---
 
@@ -427,7 +432,7 @@ the oldest), so the ceiling is 3 × 10 MB ≈ 30 MB.
 
 **Exercise 2 — Fix the scrape target.**
 A teammate's `prometheus.yml` has `targets: ["localhost:8000"]` and the
-**Status → Targets** page shows the backend as `DOWN`. What is wrong and what is
+**Status → Target health** page shows the backend as `DOWN`. What is wrong and what is
 the correct line? Why?
 
 <details>

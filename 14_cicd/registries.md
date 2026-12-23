@@ -162,7 +162,8 @@ docker pull myusername/example-app-backend:latest
 GHCR lives at `ghcr.io` and is tightly integrated with GitHub: images ("packages") attach to your GitHub account or organization and reuse GitHub's permissions. **This is the registry this entire module uses.**
 
 ```bash
-# 1. Log in to GHCR with a Personal Access Token (PAT)
+# 1. Log in to GHCR with a classic Personal Access Token (PAT)
+read -rs GHCR_TOKEN     # run this line alone, paste the token, press Enter (nothing is shown)
 echo "$GHCR_TOKEN" | docker login ghcr.io -u ChrisW09 --password-stdin
 
 # 2. Build (or already have) the image, tagged for GHCR
@@ -177,7 +178,7 @@ docker pull ghcr.io/chrisw09/example-app-backend:latest
 
 Line by line:
 
-- `echo "$GHCR_TOKEN" | docker login ghcr.io -u ChrisW09 --password-stdin` — log into `ghcr.io`. We pipe the token via `--password-stdin` so the secret **never appears in your shell history or process list** — a small but important security habit. The token here is a **Personal Access Token (PAT)** with the `write:packages` scope (created at GitHub → Settings → Developer settings → Personal access tokens).
+- `echo "$GHCR_TOKEN" | docker login ghcr.io -u ChrisW09 --password-stdin` — log into `ghcr.io`. We pipe the token via `--password-stdin` so the secret **never appears in your shell history or process list** — a small but important security habit. The token here is a **Personal Access Token (classic)** with the `write:packages` scope (created at GitHub → Settings → Developer settings → Personal access tokens).
 - `docker tag … ghcr.io/chrisw09/example-app-backend:latest` — note the lowercase owner `chrisw09`. GHCR rejects uppercase owners, so even though the GitHub account is `ChrisW09`, the image path must be lowercase.
 - `docker push …` — upload to GHCR.
 - `docker pull …` — what the server runs (indirectly, via `docker compose pull`) to fetch the image.
@@ -219,7 +220,7 @@ Registries gate access at the image level:
 **Tokens, not passwords.** Every registry prefers a scoped token over your account password:
 
 - **Docker Hub** — Account Settings → Security → Access Tokens, with read/write/delete scopes.
-- **GHCR** — a Personal Access Token (classic) with `read:packages` / `write:packages`, *or* a fine-grained token. In CI, the automatic `GITHUB_TOKEN` replaces all of this.
+- **GHCR** — a Personal Access Token (**classic**) with `read:packages` / `write:packages`. Fine-grained tokens do not work with GHCR. In CI, the automatic `GITHUB_TOKEN` replaces all of this.
 - **ACR** — your Azure identity via `az acr login`, or a service principal for machines.
 
 > ✅ Give each token the **narrowest scope** that works. A token that can only *read* packages is all your server needs to pull; reserve *write* for the CI job that pushes.
@@ -228,9 +229,9 @@ Registries gate access at the image level:
 
 ## 6. ⚠️ Common mistakes
 
-> ⚠️ **Common mistake — Relying on `:latest` in production.** Two servers pulling `:latest` at different moments may run different code. Worse, `docker compose pull` will only fetch a new `:latest` if it changed — and Docker may keep a stale cached one. Pin to immutable tags (SHA or version) when you need certainty, and keep the SHA tag around for rollbacks.
+> ⚠️ **Common mistake — Relying on `:latest` in production.** Two servers pulling `:latest` at different moments may run different code. And `docker compose up -d` alone does not look for a newer `:latest`: it keeps using the copy on the server until somebody runs `docker compose pull`. Pin to immutable tags (SHA or version) when you need certainty, and keep the SHA tag around for rollbacks.
 
-> ⚠️ **Common mistake — Uppercase owner on GHCR.** `ghcr.io/ChrisW09/…` is rejected. GHCR demands a **lowercase** owner: `ghcr.io/chrisw09/…`. The workflow's `${{ github.repository_owner }}` already lowercases this for you; doing it by hand is where people slip.
+> ⚠️ **Common mistake — Uppercase owner on GHCR.** `ghcr.io/ChrisW09/…` is rejected. GHCR demands a **lowercase** owner: `ghcr.io/chrisw09/…`. The expression `${{ github.repository_owner }}` does **not** lowercase it for you, which is why our workflow spells the owner out in lowercase.
 
 > ⚠️ **Common mistake — Pushing to the wrong registry.** Forget the hostname and `docker push myimage:latest` targets **Docker Hub by default** — possibly publishing something you meant to keep private on GHCR. Always include the full `registry/owner/name:tag`.
 
@@ -244,7 +245,7 @@ Registries gate access at the image level:
 
 > ✅ **Best practice — Scan images for vulnerabilities.** Registries (GHCR, Docker Hub, ACR) and tools like Trivy or `docker scout` can scan pushed images for known CVEs. Wire a scan into CI so a vulnerable base image fails the build before it ships.
 
-> ✅ **Best practice — Set retention / cleanup policies.** Pushing a SHA tag on every commit means images pile up fast and consume storage. Configure retention rules (GHCR package retention, ACR purge tasks) to delete old untagged or stale images automatically. Our deploy step also runs `docker image prune -f` on the server to reclaim local disk.
+> ✅ **Best practice — Set retention / cleanup policies.** Pushing a SHA tag on every commit means images pile up fast and consume storage. Clean up regularly (GHCR: a scheduled workflow with `actions/delete-package-versions`; ACR: purge tasks) to delete old untagged or stale images automatically. Our deploy step also runs `docker image prune -f` on the server to reclaim local disk.
 
 > ✅ **Best practice — Least-privilege tokens.** The CI push job gets `packages: write` and nothing else; the server only needs read access to pull. Never reuse one all-powerful token everywhere. Rotate tokens periodically and immediately if one is exposed.
 
@@ -261,7 +262,7 @@ What does each part of `ghcr.io/chrisw09/example-app-frontend:9f3a1c7` mean? Whi
 - `ghcr.io` — registry (GitHub Container Registry).
 - `chrisw09` — owner (lowercased GitHub owner).
 - `example-app-frontend` — image name.
-- `9f3a1c7` — tag, here a Git commit SHA.
+- `9f3a1c7` — tag, here a Git commit SHA (shortened; our workflow uses the full 40 characters).
 
 The **SHA tag** is effectively immutable: it was set once to the image built from that commit and won't be reassigned. Any tag *can* technically be re-pushed, but by convention a SHA tag is never moved — unlike `:latest`, which is reassigned on every build.
 </details>
@@ -297,7 +298,7 @@ Your GHCR package `example-app-backend` is **private**. The Ubuntu server runs `
 <details>
 <summary>Answer</summary>
 
-The server isn't authenticated to GHCR, and a private package can't be pulled anonymously. On the server, run `docker login ghcr.io` with a token that has **only** `read:packages` scope (a read-only PAT or deploy token) — never a write-capable one. After login, `docker compose pull` succeeds. Alternatively, make the package public if it contains nothing sensitive.
+The server isn't authenticated to GHCR, and a private package can't be pulled anonymously. On the server, run `docker login ghcr.io` with a token that has **only** `read:packages` scope (a classic PAT) — never a write-capable one. After login, `docker compose pull` succeeds. Alternatively, make the package public if it contains nothing sensitive.
 </details>
 
 ---

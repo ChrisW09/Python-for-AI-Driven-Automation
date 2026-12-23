@@ -168,7 +168,7 @@ Real apps are rarely a single container. Our example app has **four** services t
 
 **Docker Compose** lets you declare all of these — plus how they connect, what data persists, and what order they start in — in one file, [`docker-compose.yml`](example-app/docker-compose.yml). Then `docker compose up` starts the entire stack with a single command. We dig into every line in [the Docker Compose chapter](docker-compose.md).
 
-> Note: we always write `docker compose` (two words, the modern v2 command), never the old hyphenated `docker-compose`.
+> Note: we always write `docker compose` (two words, the modern plugin command), never the old hyphenated `docker-compose`.
 
 ### Container registry — the warehouse for images
 
@@ -192,7 +192,7 @@ The generic form is `ghcr.io/<owner>/example-app-backend`, where `<owner>` is yo
 
 **GitHub Actions** is GitHub's built-in automation system. You write a **workflow** — a YAML file describing jobs and steps — and GitHub runs it automatically when an event happens (like a push to `main`). Our workflow lives at [`example-app/.github/workflows/ci-cd.yml`](example-app/.github/workflows/ci-cd.yml) and has three jobs that mirror the pipeline diagram: **test**, **build-and-push**, and **deploy**.
 
-> ⚠️ **Common mistake:** GitHub only runs workflows stored at the **repository root** in `.github/workflows/`. We keep ours under `example-app/.github/workflows/` so the lesson and the code stay together, but to make it actually run you must copy or move it to the repo-root `.github/workflows/`. The `APP_DIR` variable inside the file already points at the module path, so it works once relocated. The [GitHub Actions chapter](github-actions.md) explains this thoroughly.
+> ⚠️ **Common mistake:** GitHub only runs workflows stored at the **repository root** in `.github/workflows/`. We keep ours under `example-app/.github/workflows/` so the lesson and the code stay together, but to make it actually run you must copy or move it to the repo-root `.github/workflows/`. The `APP_DIR` variable inside the file already points at the module path, so after the move you only put your own owner into `IMAGE_PREFIX`. The [GitHub Actions chapter](github-actions.md) explains this thoroughly.
 
 ### Ubuntu server — the always-on kitchen
 
@@ -247,7 +247,7 @@ The [example app](example-app/) is deliberately tiny so the *infrastructure* is 
 To run the whole stack on your own machine:
 
 ```bash
-# 1. Clone the repository and enter the example app
+# 1. In your clone of the course repository, enter the example app
 cd 14_cicd/example-app
 
 # 2. Build the images and start all four containers

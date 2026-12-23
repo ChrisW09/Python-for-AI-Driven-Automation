@@ -70,7 +70,7 @@ docker build -t test-backend ./backend --progress=plain --no-cache
 - `--no-cache` rules out a stale cached layer hiding the problem.
 
 Read the **last** failing step. For `COPY` errors, check the path is relative to
-the context directory (`./backend`), and that `.dockerignore` (§5.7) is not
+the context directory (`./backend`), and that `.dockerignore` is not
 excluding it — note our `.dockerignore` excludes `tests/`, which is correct
 because tests are not needed in the runtime image.
 
@@ -105,11 +105,11 @@ The logs almost always contain the Python traceback or the missing-variable
 message. The exit code helps too: `0` = clean exit (maybe the command finished
 instead of staying up), non-zero = an error.
 
-**Fix.** Address the crash reason from the logs. For our app, a common one is
-that `backend` started before `db` — but our compose already guards this with
-`depends_on: db: condition: service_healthy`, so confirm that block is present.
-If you removed it, the backend may race the database. Restart cleanly after
-fixing:
+**Fix.** Address the crash reason from the logs. Many apps crash because they
+start before the database; `depends_on: db: condition: service_healthy` prevents
+this. Our backend does not crash in that case. It prints `[startup] DB init
+skipped`, never creates its table, and `/api/visits` keeps failing until the
+backend starts again. Restart cleanly after fixing:
 
 ```bash
 docker compose up -d --force-recreate backend
@@ -191,9 +191,10 @@ flowchart TD
 **Fix.**
 - If `backend` is down → fix it (Issue 2) and `docker compose up -d`.
 - If the upstream name/port is wrong → the config must say `server backend:8000;`
-  and `server frontend:80;` exactly (service names on `appnet`), as in §5.10.
+  and `server frontend:80;` exactly (service names on `appnet`).
 - If the `wget` from inside nginx works but the browser still 502s → the running
-  nginx config is stale; `docker compose restart nginx`.
+  nginx config is stale, or nginx still holds the old IP of a recreated container;
+  `docker compose restart nginx`.
 
 > ⚠️ **Common mistake:** Pointing an upstream at `localhost:8000`. Inside the
 > nginx container, `localhost` is nginx itself, not the backend. Use the Docker
@@ -254,7 +255,7 @@ answer. You want `example.com` to return `203.0.113.10`.
 sudo ufw status                          # are 80 and 443 allowed?
 dig +short example.com                   # does the domain point here? (Issue 5)
 curl -vI https://example.com 2>&1 | head -n 30   # see the TLS handshake + cert
-sudo nginx -t                            # is the nginx config valid?
+docker compose exec nginx nginx -t        # is the nginx config valid?
 ```
 
 - `curl -v` shows the full TLS handshake, including the certificate's issuer and
@@ -266,8 +267,9 @@ sudo nginx -t                            # is the nginx config valid?
   challenge needs port 80 reachable.
 - Ensure DNS resolves to `203.0.113.10` *first* (Issue 5) — issuance fails
   otherwise.
-- (Re)issue and reload: run your `certbot` flow, then `sudo nginx -t &&
-  sudo systemctl reload nginx`. Let's Encrypt certs last 90 days; ensure
+- (Re)issue and reload: run your `certbot` flow, then
+  `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`.
+  Let's Encrypt certs last 90 days at most; ensure
   auto-renewal is enabled. Full setup is in [https.md](https.md).
 
 > 💡 **Intuition:** A **TLS certificate** is a *tamper-proof ID card* issued by a
@@ -300,7 +302,7 @@ GitHub Actions failures fall into four sub-categories. Open the failed run in th
 - *Symptom:* `denied: permission_denied` or `unauthorized` when pushing.
 - *Diagnosis:* Confirm the job has `permissions: packages: write` and logs in
   with `username: ${{ github.actor }}` / `password: ${{ secrets.GITHUB_TOKEN }}`
-  (see §5.13). Confirm the image name owner is lowercase (`chrisw09`).
+  (see [github-actions.md](github-actions.md) §5.3). Confirm the image name owner is lowercase (`chrisw09`).
 - *Fix:* Add the `permissions:` block; ensure the package's visibility/access
   settings allow the repo to push.
 
@@ -313,12 +315,11 @@ GitHub Actions failures fall into four sub-categories. Open the failed run in th
   denied (publickey)` means the key does not match `authorized_keys`.
 - *Fix:* Re-paste the full private key (BEGIN/END lines included), confirm its
   public half is in `/home/deploy/.ssh/authorized_keys`, and confirm port 22 is
-  open. **Remember the repo-root caveat** (§5.13): the workflow only runs if it
+  open. **Remember the repo-root caveat**: the workflow only runs if it
   lives at the repository-root `.github/workflows/`, not inside `example-app/`.
 
 > ⚠️ **Common mistake:** Putting the *public* key in `SERVER_SSH_KEY`, or using a
-> passphrase-protected key (CI cannot type a passphrase, so the step hangs then
-> fails). Use a dedicated passphrase-less deploy key.
+> passphrase-protected key (CI cannot type a passphrase, so the login fails). Use a dedicated passphrase-less deploy key.
 
 ---
 
@@ -346,7 +347,7 @@ The correct URL for our app is exactly
 `postgresql://app:app@db:5432/app` — host `db` (the service name), port `5432`,
 user/password/dbname all `app`.
 
-**Fix.** Make `DATABASE_URL` match §5.12 / §6 exactly. The host must be the
+**Fix.** Make `DATABASE_URL` match this value exactly. The host must be the
 service name `db`, **not** `localhost` (inside the backend container, `localhost`
 is the backend itself). Ensure both services are on `appnet`. If the db is just
 slow to start, the `depends_on: condition: service_healthy` guard already handles
@@ -399,7 +400,7 @@ accumulated old/dangling images, stopped containers, and unused volumes.
 ```bash
 df -h                       # which filesystem is full?
 docker system df            # how much disk is Docker using, by category?
-du -sh /var/lib/docker/*    # break it down further
+sudo sh -c 'du -sh /var/lib/docker/*'   # break it down further (needs root)
 ```
 
 **Fix.**
@@ -412,9 +413,10 @@ docker system prune -a          # remove ALL unused images/containers (careful!)
 Then prevent recurrence by adding log rotation (`max-size`/`max-file`) per
 service, as covered in [monitoring.md](monitoring.md).
 
-> ⚠️ **Common mistake:** Running `docker system prune -a --volumes` in a panic —
-> that can delete the `db_data` volume and **your database with it**. Never prune
-> volumes unless you are certain they are unused.
+> ⚠️ **Common mistake:** Running `docker compose down -v` or `docker volume
+> prune -a` in a panic — that deletes the named `db_data` volume and **your database
+> with it**. (`docker system prune --volumes` removes only *anonymous* volumes on
+> current Docker.) Never prune volumes unless you are certain they are unused.
 
 ---
 
@@ -449,7 +451,7 @@ different host/port (the cause)?
   (`fetch("/api/message")`, exactly as our [index.html](example-app/frontend/index.html)
   does), so CORS never applies.
 - If you genuinely need cross-origin access, the backend already enables a
-  permissive CORS middleware (§5.2 sets `allow_origins=["*"]`); for production you
+  permissive CORS middleware (`app/main.py` sets `allow_origins=["*"]`); for production you
   should restrict that to your real domain rather than `*`.
 
 > ✅ **Best practice:** Same-origin via the reverse proxy is the cleanest design —
@@ -503,8 +505,8 @@ root cause and fix it without losing the database.
 Run `df -h` and `docker system df` to confirm the disk is full and see what
 Docker is consuming. The usual culprit is unbounded container logs. Reclaim space
 safely with `docker image prune -f` (dangling images) and clean rotated logs;
-avoid `docker system prune -a --volumes`, which would delete `db_data` and the
-database. Prevent recurrence by adding `logging:` with `max-size`/`max-file` to
+avoid `docker volume prune -a` and `docker compose down -v`, which would delete
+`db_data` and the database. Prevent recurrence by adding `logging:` with `max-size`/`max-file` to
 every service (see monitoring.md §3.4).
 
 </details>

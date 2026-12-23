@@ -287,7 +287,7 @@ You can query any record type the same way:
 
 ```bash
 dig +short example.com AAAA     # IPv6 address
-dig +short www.example.com      # follows the CNAME to the apex A record
+dig +short www.example.com      # prints the CNAME target, then its IP
 dig +short example.com MX       # mail servers
 dig example.com NS              # authoritative nameservers
 ```
@@ -343,18 +343,18 @@ After saving, verify from a couple of resolvers:
 
 ```bash
 dig +short example.com A          # expect 203.0.113.10
-dig +short www.example.com        # expect 203.0.113.10 (resolved via the CNAME)
+dig +short www.example.com        # expect two lines: example.com. and 203.0.113.10
 ```
 
-Once both return `203.0.113.10`, the name half of the journey is done. The next
+Once both end in `203.0.113.10`, the name half of the journey is done. The next
 step is making sure the server answers correctly for that hostname (reverse proxy)
 and securely (HTTPS).
 
-> ⚠️ **Common mistake:** Forgetting the **AAAA** record. If your provider gives
-> you an IPv6 address and you only set the A record, IPv6-preferring clients may
-> try IPv6, find nothing, and feel "slow" or intermittently broken. Either
-> publish a correct AAAA record **or** publish none at all — never publish a wrong
-> one.
+> ⚠️ **Common mistake:** Publishing a wrong **AAAA** record. If it points to an
+> address your server does not listen on, clients that prefer IPv6 try it first and
+> wait, and your site feels "slow" or intermittently broken. A *missing* AAAA
+> record is harmless: clients then use IPv4. Either publish a correct AAAA record
+> **or** publish none at all.
 
 > ⚠️ **Common mistake:** **Duplicate or stale records.** Leaving an old A record
 > pointing at a decommissioned server (or two A records with different IPs) means

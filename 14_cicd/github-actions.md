@@ -17,7 +17,7 @@ GitHub Actions can do both. By the end of this chapter you will fully understand
 
 ## 1. The vocabulary, from the outside in
 
-GitHub Actions has a small set of nested concepts. Learn these five words and the rest is detail. We will go from the biggest box to the smallest.
+GitHub Actions has a small set of nested concepts. Learn these six words and the rest is detail. We will go from the biggest box to the smallest.
 
 | Term | Factory analogy | What it is |
 |---|---|---|
@@ -94,8 +94,8 @@ jobs:                            # 3. WHAT to run
   test:                          # 4. Job id (you choose this name)
     runs-on: ubuntu-latest       # 5. Which runner machine
     steps:                       # 6. The ordered list of tasks
-      - uses: actions/checkout@v4        # 7. Pull the repo onto the runner
-      - uses: actions/setup-python@v5    # 8. Install Python on the runner
+      - uses: actions/checkout@v7        # 7. Pull the repo onto the runner
+      - uses: actions/setup-python@v7    # 8. Install Python on the runner
         with:
           python-version: "3.12"         # 9. Input to the action above
       - run: pip install -r requirements.txt   # 10. Run a shell command
@@ -110,8 +110,8 @@ Line by line:
 4. `test:` — the **job id**. You invent this name. It is how other jobs refer to this one (via `needs: test`).
 5. `runs-on:` — the runner. `ubuntu-latest` asks GitHub for a fresh, current Ubuntu VM.
 6. `steps:` — an ordered list. Each `- ` is one step.
-7. `uses: actions/checkout@v4` — invoke the `checkout` action. **A fresh runner does not have your code on it** — it is a blank machine. This action git-clones your repository onto it. The `@v4` pins the major version (more on pinning in best practices).
-8. `uses: actions/setup-python@v5` — install a specific Python onto the runner.
+7. `uses: actions/checkout@v7` — invoke the `checkout` action. **A fresh runner does not have your code on it** — it is a blank machine. This action git-clones your repository onto it. The `@v7` selects the major version (more on pinning in best practices).
+8. `uses: actions/setup-python@v7` — install a specific Python onto the runner.
 9. `with:` — inputs for the action immediately above. `python-version: "3.12"` tells `setup-python` which interpreter to install. (We pin **3.12** everywhere — see [the example app](example-app/backend/Dockerfile).)
 10. `run:` — execute a shell command directly on the runner. This is the other way (besides `uses:`) to do work in a step.
 11. A second `run:` step. Steps execute top to bottom; if `pip install` fails, `pytest` never runs and the job is marked failed.
@@ -209,7 +209,7 @@ sequenceDiagram
 
 Below is the exact workflow we ship for the example app. It is reproduced **verbatim** from the module's source of truth. After it, we explain every field.
 
-> ⚠️ **Path caveat (read this!):** GitHub only runs workflows located at the **repository root** in `.github/workflows/`. This module keeps the file at `example-app/.github/workflows/ci-cd.yml` so it lives *next to* the app it builds, which is great for teaching. **To actually run it, copy or move it to the repo-root `.github/workflows/` directory.** The `APP_DIR` environment variable already points at the module path, so the workflow keeps working once relocated — nothing else needs to change.
+> ⚠️ **Path caveat (read this!):** GitHub only runs workflows located at the **repository root** in `.github/workflows/`. This module keeps the file at `example-app/.github/workflows/ci-cd.yml` so it lives *next to* the app it builds, which is great for teaching. **To actually run it, copy or move it to the repo-root `.github/workflows/` directory.** The `APP_DIR` environment variable already points at the module path, so after the move only one line of the workflow needs your attention: the owner in `IMAGE_PREFIX`. Use the same owner in the `image:` lines of `docker-compose.yml`, because the server pulls the names written there.
 
 ```yaml
 name: CI/CD
@@ -222,15 +222,15 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/example-app
+  IMAGE_PREFIX: ghcr.io/chrisw09/example-app   # lowercase! put your own GitHub owner here
   APP_DIR: 14_cicd/example-app
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install dependencies
@@ -250,16 +250,16 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build & push backend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/backend
           push: true
@@ -267,7 +267,7 @@ jobs:
             ${{ env.IMAGE_PREFIX }}-backend:latest
             ${{ env.IMAGE_PREFIX }}-backend:${{ github.sha }}
       - name: Build & push frontend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/frontend
           push: true
@@ -275,7 +275,7 @@ jobs:
             ${{ env.IMAGE_PREFIX }}-frontend:latest
             ${{ env.IMAGE_PREFIX }}-frontend:${{ github.sha }}
       - name: Build & push nginx
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/nginx
           push: true
@@ -295,6 +295,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            set -e
             cd /opt/example-app
             docker compose pull
             docker compose up -d
@@ -320,13 +321,13 @@ Two triggers. **Push to `main`** drives the real pipeline (test → build → de
 ```yaml
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/example-app
+  IMAGE_PREFIX: ghcr.io/chrisw09/example-app   # lowercase! put your own GitHub owner here
   APP_DIR: 14_cicd/example-app
 ```
 `env:` at the top level defines **environment variables visible to every job and step**. Defining them once here avoids repeating long strings and keeps the file DRY (Don't Repeat Yourself).
 
 - `REGISTRY` — the registry hostname, `ghcr.io`.
-- `IMAGE_PREFIX` — the common stem of every image name. `${{ github.repository_owner }}` is a built-in **context expression**: GitHub substitutes the repo owner at runtime. For owner `ChrisW09` this resolves to `ghcr.io/chrisw09/example-app` (GHCR lowercases owners). The three images then become `…-backend`, `…-frontend`, `…-nginx`, exactly matching the names in [docker-compose.yml](example-app/docker-compose.yml).
+- `IMAGE_PREFIX` — the common stem of every image name. We write the owner by hand and in **lowercase**. The built-in expression `${{ github.repository_owner }}` would return `ChrisW09` exactly as the account is spelled, and image names must not contain capitals. The three images then become `…-backend`, `…-frontend`, `…-nginx`, exactly matching the names in [docker-compose.yml](example-app/docker-compose.yml).
 - `APP_DIR` — the path from the repo root to the app. This is the variable that lets the workflow live at the repo root while still finding the app inside the module. The `${{ env.APP_DIR }}` syntax reads it back later.
 
 > 💡 **What is `${{ … }}`?** That double-brace syntax is **expression interpolation**. GitHub evaluates whatever is inside before the command runs, substituting values from *contexts* like `github` (info about the event/repo), `env` (your variables), `secrets` (encrypted secrets), and `job`/`steps` (results). It is GitHub Actions' templating language.
@@ -337,12 +338,12 @@ env:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 ```
-A fresh Ubuntu runner. `checkout@v4` clones the repo onto it. `setup-python@v5` installs Python 3.12 (the `with:` block passes the version as an input).
+A fresh Ubuntu runner. `checkout@v7` clones the repo onto it. `setup-python@v7` installs Python 3.12 (the `with:` block passes the version as an input).
 
 ```yaml
       - name: Install dependencies
@@ -381,14 +382,14 @@ Three critical lines:
 
 ```yaml
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
 ```
 Check out the code again (remember: a *new, clean* VM, so we must re-clone). `setup-buildx-action` installs **Buildx**, Docker's modern, faster image builder, which `build-push-action` relies on.
 
 ```yaml
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -401,7 +402,7 @@ Authenticate to the registry before pushing.
 
 ```yaml
       - name: Build & push backend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/backend
           push: true
@@ -409,7 +410,7 @@ Authenticate to the registry before pushing.
             ${{ env.IMAGE_PREFIX }}-backend:latest
             ${{ env.IMAGE_PREFIX }}-backend:${{ github.sha }}
 ```
-The workhorse. `docker/build-push-action@v6` builds an image and pushes it in one step.
+The workhorse. `docker/build-push-action@v7` builds an image and pushes it in one step.
 - `context:` — the build directory (where the [Dockerfile](example-app/backend/Dockerfile) lives), here the backend folder.
 - `push: true` — after building, push to the registry. (Set `false` and it would only build, e.g. to test the build on a PR.)
 - `tags: |` — a multi-line list of tags to apply. **Two tags per image:**
@@ -433,6 +434,7 @@ The `frontend` and `nginx` steps are identical in shape, just pointing at their 
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            set -e
             cd /opt/example-app
             docker compose pull
             docker compose up -d
@@ -442,7 +444,7 @@ The `frontend` and `nginx` steps are identical in shape, just pointing at their 
 - `if: github.ref == 'refs/heads/main'` — again, **never deploy from a pull request.** Only a real merge to `main` ships to production.
 - `appleboy/ssh-action@v1` — a community action that opens an SSH connection to a server and runs a script there.
 - `host` / `username` / `key` come from `secrets.SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`. These are **repository secrets you create** in Settings → Secrets and variables → Actions. They are encrypted and never printed in logs. The key is the private SSH key authorized to log into the [Ubuntu server](deployment.md) at `203.0.113.10`.
-- The `script:` runs *on the server*: change into `/opt/example-app`, `docker compose pull` to download the freshly-pushed `:latest` images, `docker compose up -d` to recreate containers with the new images in the background, and `docker image prune -f` to delete the now-unused old image layers and reclaim disk.
+- The `script:` runs *on the server*. `set -e` stops at the first failing command. Without it a failed `pull` would go unnoticed: the old containers keep running and the job is still green. Then: change into `/opt/example-app`, `docker compose pull` to download the freshly-pushed `:latest` images, `docker compose up -d` to recreate containers with the new images in the background, and `docker image prune -f` to delete the now-unused old image layers and reclaim disk.
 
 That is the full **CI → CD** journey: quality-control line (`test`) → packaging (`build-and-push`) → delivery truck (`deploy`).
 
@@ -456,7 +458,7 @@ That is the full **CI → CD** journey: quality-control line (`test`) → packag
 
 > ⚠️ **Common mistake — No `needs:` ordering.** Jobs run in **parallel by default**. Omit `needs: test` on the build job and you may build and push images *before the tests finish* — shipping code you haven't validated. Always make `deploy` need `build-and-push`, and `build-and-push` need `test`.
 
-> ⚠️ **Common mistake — Running deploy on pull requests.** Without `if: github.ref == 'refs/heads/main'`, the deploy job fires on *every* PR. Since anyone can open a PR against a public repo, this could let an outsider trigger a production deployment — or just thrash your server. Test on PRs; build and deploy only from `main`.
+> ⚠️ **Common mistake — Running deploy on pull requests.** Without `if: github.ref == 'refs/heads/main'`, the deploy job fires on *every* PR. A PR from a branch of your own repository has access to the secrets, so unreviewed code would go to production. (GitHub does not pass secrets to PRs from forks, so there the job only fails.) Test on PRs; build and deploy only from `main`.
 
 > ⚠️ **Common mistake — Putting the workflow in the wrong folder.** A workflow under `example-app/.github/workflows/` will **never run**, because GitHub only reads `.github/workflows/` at the **repository root**. See the caveat in §5.
 
@@ -466,11 +468,13 @@ That is the full **CI → CD** journey: quality-control line (`test`) → packag
 
 > ✅ **Best practice — Least-privilege permissions.** Add an explicit `permissions:` block. Start from `contents: read` and add only what each job genuinely needs (`packages: write` for the registry push). The narrower the token, the smaller the blast radius if something goes wrong.
 
-> ✅ **Best practice — Pin action versions.** Use `@v4`, `@v6`, etc. (or, for maximum safety, a full commit SHA like `actions/checkout@<sha>`). Never depend on a floating `@main` of someone else's action — a surprise update could change behavior or, worse, run malicious code with access to your secrets.
+> ✅ **Best practice — Pin action versions.** Use a major version such as `@v7` (or, for maximum safety, a full commit SHA like `actions/checkout@<sha>`). A tag like `@v7` can still be moved by its owner, so use the commit SHA at least for third-party actions that see your secrets, here `appleboy/ssh-action`. Never depend on a floating `@main` of someone else's action — a surprise update could change behavior or, worse, run malicious code with access to your secrets. Pinned versions age as well: when GitHub retires a Node version (Node 20 in September 2026), actions built for it need an update. Let **Dependabot** propose these updates for you.
 
 > ✅ **Best practice — Cache dependencies.** Re-downloading pip/npm packages on every run is slow. `actions/setup-python` supports a `cache: pip` input; `docker/build-push-action` supports layer caching. Faster runs mean faster feedback.
 
 > ✅ **Best practice — Use a build matrix and branch protection.** A **matrix** runs the same job across several configurations at once (e.g. Python 3.11, 3.12, 3.13) — parallel quality control. Pair this with **branch protection rules** on `main` that *require* the CI checks to pass before a PR can merge: now broken code physically cannot reach `main`.
+
+> ✅ **Best practice — One deployment at a time.** Two quick pushes start two runs, and the older one may finish last. Add `concurrency: production` to the `deploy` job: then the second deployment waits for the first.
 
 > ✅ **Best practice — Use Environments and required reviewers.** GitHub **Environments** (e.g. a `production` environment) let you attach **required reviewers** and **secrets scoped to that environment**. Set `environment: production` on the `deploy` job, and a human must click "Approve" before the delivery truck leaves the depot — a safety gate for production.
 
@@ -495,8 +499,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install ruff

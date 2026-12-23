@@ -175,9 +175,10 @@ will go slowly.
 > unchanged, Docker reuses the cached results and only redoes the steps that
 > actually changed. Reorder your steps badly and you throw that saving away.
 
-An image is built as a **stack of layers**. Each instruction in the Dockerfile
-(`FROM`, `COPY`, `RUN`, …) produces one layer — a diff of "what changed in the
-filesystem at this step." Layers stack on top of each other; the final image is
+An image is built as a **stack of layers**. Each instruction that changes files
+(`FROM`, `COPY`, `RUN`) produces one layer — a diff of "what changed in the
+filesystem at this step." (`ENV`, `EXPOSE` and `CMD` only add metadata; the cache
+rule below holds for them as well.) Layers stack on top of each other; the final image is
 all of them combined.
 
 When you run `docker build`, Docker walks the Dockerfile top to bottom. For each
@@ -358,9 +359,9 @@ docker build -t example-app-backend:dev .
 This is the workhorse. Here it is with the flags you'll use most:
 
 ```bash
-docker run -d --name backend -p 8000:8000 \
-  -e DATABASE_URL=postgresql://app:app@db:5432/app \
-  -v db_data:/var/lib/postgresql/data --rm \
+docker network create appnet          # once
+docker run -d --name backend --network appnet -p 8000:8000 \
+  -e DATABASE_URL=postgresql://app:app@db:5432/app --rm \
   example-app-backend:dev
 ```
 
@@ -369,9 +370,10 @@ docker run -d --name backend -p 8000:8000 \
   it, the container runs in the **foreground** and ties up your shell (handy
   when you want to watch logs live, painful when you want to keep working).
 - `--name backend` — give the container a stable, human-friendly name. Without
-  it Docker invents a random one like `eloquent_turing`. The name is also a DNS
-  name on the network, so naming it `backend` is what lets neighbors reach it as
-  `backend`.
+  it Docker invents a random one like `eloquent_turing`.
+- `--network appnet` — join a user-defined network. There the container name is
+  also a DNS name, so neighbors reach it as `backend`. Without this flag the
+  container joins the default bridge network, where names do **not** resolve.
 - `-p 8000:8000` — **publish a port**: map `HOST:CONTAINER`. The left number is
   the port on your machine; the right is the port inside the container. After
   this, `http://localhost:8000` on your host reaches the app. `-p 9000:8000`
@@ -381,8 +383,9 @@ docker run -d --name backend -p 8000:8000 \
   This is how you inject configuration (database URLs, API keys, feature flags)
   without baking it into the image. Repeat `-e` for each variable, or use
   `--env-file file.env` for many.
-- `-v db_data:/var/lib/postgresql/data` — mount a **volume** (here a named
-  volume) at a path inside the container, so data persists (§8).
+- `-v name:/path` — mount a **volume** so data persists (§8). The backend stores
+  nothing, so the command above needs none; the database would use
+  `-v db_data:/var/lib/postgresql/data`.
 - `--rm` — automatically **remove** the container when it stops. Without `--rm`,
   stopped containers linger (visible via `docker ps -a`) and pile up. Great for
   throwaway/test runs; *don't* use it for long-running services you want to
@@ -457,7 +460,7 @@ docker rm -f backend     # force: stop then remove in one step
 docker images
 ```
 
-Lists images you have locally: repository, tag, image ID, age, size. Use it to
+Lists the images you have locally with name, tag, ID and size. Use it to
 confirm a build produced what you expected and to spot bloat. (`docker rmi
 <image>` removes an image.)
 
@@ -614,7 +617,7 @@ junk from leaking into the image.
 ## 11. Best practices and common mistakes (recap)
 
 > ✅ **Production best practices:**
-> - **Use small, official base images** (`python:3.12-slim`, `nginx:1.27-alpine`).
+> - **Use small, official base images** (`python:3.12-slim`, `nginx:1.30-alpine`).
 >   Smaller images pull faster, start faster, and have a smaller attack surface.
 > - **Order layers for caching:** rarely-changing things (deps) above
 >   often-changing things (source). See §5.
