@@ -1,7 +1,7 @@
 """Unified LLM-provider toolkit.
 
 This single module gives every AI notebook in the course a way to swap between
-four hosted providers and one local option *without changing application code*.
+three hosted providers and one local option *without changing application code*.
 
 Every provider implements the same minimal interface:
 
@@ -17,7 +17,7 @@ Pick the provider that fits your situation:
     MockLLM       — fully offline. Default for the course's notebooks. No internet, no keys.
     OpenAILLM     — gpt-5.4-mini (default) / gpt-5.5. Set OPENAI_API_KEY.
     AnthropicLLM  — claude-haiku-4-5 (default) / claude-sonnet-5 / claude-opus-4-8. Set ANTHROPIC_API_KEY.
-    GoogleLLM     — gemini-2.5-flash (default) / gemini-2.5-pro. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
+    GoogleLLM     — gemini-3.5-flash-lite (default) / gemini-3.8-flash. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
     OllamaLLM     — any model you've `ollama pull`ed locally. No key needed.
 
 Usage in any notebook:
@@ -28,7 +28,7 @@ Usage in any notebook:
     llm = MockLLM()                                    # default for the course
     # llm = OpenAILLM(model="gpt-5.4-mini")
     # llm = AnthropicLLM(model="claude-haiku-4-5")
-    # llm = GoogleLLM(model="gemini-2.5-flash")
+    # llm = GoogleLLM(model="gemini-3.5-flash-lite")
     # llm = OllamaLLM(model="llama3.2:3b")
     # ...or by name, e.g. from a config value: llm = get_llm("openai", model="gpt-5.4-mini")
 
@@ -53,6 +53,7 @@ import re
 import json
 import time
 import hashlib
+import inspect
 import random
 from typing import Any
 from textwrap import shorten
@@ -308,11 +309,13 @@ class AnthropicLLM:
         system = next((m["content"] for m in messages if m["role"] == "system"), "")
         user_assistant = [m for m in messages if m["role"] != "system"]
 
+        if temperature is not None and "temperature" in inspect.signature(
+                self._client.messages.create).parameters:
+            kwargs["temperature"] = temperature
         resp = self._client.messages.create(
             model=self.model,
             system=system,
             max_tokens=max_tokens,
-            temperature=temperature,
             messages=user_assistant,
             **kwargs,
         )
@@ -336,7 +339,7 @@ class GoogleLLM:
 
     Parameters
     ----------
-    model : str, default "gemini-2.5-flash"
+    model : str, default "gemini-3.5-flash-lite"
         Gemini model id.
     api_key : str, optional
         Falls back to ``GOOGLE_API_KEY``, then ``GEMINI_API_KEY``.
@@ -351,7 +354,7 @@ class GoogleLLM:
     ``parts``) and the system message becomes ``config.system_instruction``.
     """
 
-    def __init__(self, model: str = "gemini-2.5-flash", api_key: str | None = None):
+    def __init__(self, model: str = "gemini-3.5-flash-lite", api_key: str | None = None):
         try:
             from google import genai
         except ImportError as e:
@@ -460,10 +463,10 @@ class OllamaLLM:
 
 
 # =========================================================================
-#  EMBEDDERS — same idea, for vector retrieval (NB 25)
+#  EMBEDDERS — same idea, for vector retrieval (NB 29)
 # =========================================================================
 class MockEmbedder:
-    """Deterministic offline embedder — same one used in NB 25.
+    """Deterministic offline embedder — same one used in NB 29.
 
     Uses a fast, sha256-keyed pseudo-random vector per token, averaged and
     L2-normalised. Replace with `OpenAIEmbedder` or `LocalEmbedder` for real

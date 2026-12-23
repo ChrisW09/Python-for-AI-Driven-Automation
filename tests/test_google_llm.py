@@ -31,7 +31,7 @@ def fake_genai(monkeypatch):
             usage = SimpleNamespace(prompt_token_count=5, candidates_token_count=1,
                                     thoughts_token_count=3)
             return SimpleNamespace(text="ok", usage_metadata=usage,
-                                   model_version="gemini-2.5-flash-001")
+                                   model_version="gemini-3.5-flash-lite-001")
 
     class FakeClient:
         def __init__(self, api_key=None):
@@ -52,7 +52,7 @@ def fake_genai(monkeypatch):
 def test_messages_map_to_gemini_contents_and_config(fake_genai):
     r = GoogleLLM(api_key="k").chat(MESSAGES, max_tokens=64, top_p=0.9)
     sent = fake_genai.calls[-1]
-    assert sent["model"] == "gemini-2.5-flash"
+    assert sent["model"] == "gemini-3.5-flash-lite"
     assert sent["contents"] == [
         {"role": "user", "parts": [{"text": "Hi"}]},
         {"role": "model", "parts": [{"text": "Hello!"}]},
@@ -60,7 +60,7 @@ def test_messages_map_to_gemini_contents_and_config(fake_genai):
     ]
     assert sent["config"] == {"system_instruction": "Be brief.", "temperature": 0.0,
                               "max_output_tokens": 64, "top_p": 0.9}
-    assert r["text"] == "ok" and r["model"] == "gemini-2.5-flash-001"
+    assert r["text"] == "ok" and r["model"] == "gemini-3.5-flash-lite-001"
     assert (r["tokens_in"], r["tokens_out"]) == (5, 4)  # output = answer + thinking tokens
     assert set(r) == {"text", "model", "tokens_in", "tokens_out", "latency_s"}
 
