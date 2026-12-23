@@ -205,7 +205,7 @@ Every notebook opens with a Colab badge and a metadata line (module · estimated
 ## Where next
 
 → **Module 7 — Industry Applications** (`../07_industry_applications/23_churn_clv_retention.ipynb`) to apply Modules 1–5 to churn, fraud, segmentation and forecasting (spiral-path order), or
-→ **Module 8 — AI Engineering** (`../08_ai_engineering/28_ai_workflows.ipynb`) to go straight to the LLM layer, or
+→ **Module 8 — AI Engineering** (`../08_ai_engineering/27_llm_fundamentals.ipynb`) to go straight to the LLM layer, or
 → **Module 6 — Deep Learning with PyTorch** (`../06_pytorch/`) to open the `.fit()` black box now — full lessons on tensors, autograd, the training loop, embeddings and serving, on this module's churn data.
 
 ---
