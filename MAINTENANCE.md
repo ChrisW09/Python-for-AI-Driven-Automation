@@ -14,7 +14,7 @@ Work through the table; most quarters most rows need nothing.
 | **RAG/agent framework survey** | Framework API idioms still current (LangChain/LlamaIndex move fast) | [`08_ai_engineering/A3_rag_and_agent_frameworks.ipynb`](./08_ai_engineering/A3_rag_and_agent_frameworks.ipynb) |
 | **DeepTab** | Version claim (v2 split-config API) matches the released package | [`12_deeptab/`](./12_deeptab/) |
 | **CAFE** | Package API + [cafe-ai.de](https://cafe-ai.de) links | [`18_compound_ai_evaluation/`](./18_compound_ai_evaluation/) |
-| **EU AI Act section** | Obligation dates phrased as future become past as they arrive (next milestone: Annex I embedded high-risk, Aug 2027) | [`16_business_ai/52_bpm_governance_poc_mvp.ipynb`](./16_business_ai/52_bpm_governance_poc_mvp.ipynb) §5 |
+| **EU AI Act section** | Obligation dates phrased as future become past as they arrive (next milestones: Annex III high-risk, 2 Dec 2027; Annex I embedded, 2 Aug 2028) | [`16_business_ai/52_bpm_governance_poc_mvp.ipynb`](./16_business_ai/52_bpm_governance_poc_mvp.ipynb) §5 |
 | **Colab claims** | "Colab ships PyTorch preinstalled" and friends still true | root `README.md`, Module 6 |
 | **Optional requirements** | Commented pins in `requirements.txt` still install cleanly on a fresh venv (spot-check the ones you touch) | [`requirements.txt`](./requirements.txt) |
 | **pyarrow cap** | pyarrow ships a new major roughly every quarter, so its `<N` cap goes stale fastest of the core pins: raise it to the next major once Module 3 A2 (Parquet) runs clean on the new release | [`requirements.txt`](./requirements.txt) |

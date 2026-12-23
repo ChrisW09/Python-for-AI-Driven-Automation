@@ -14,7 +14,7 @@ Lecture decks in the HSBI house style (LaTeX Beamer, Madrid theme, 16:9).
 | `49_digital_transformation` | Why AI now · tasks-not-jobs · maturity model · change strategies · adoption pitfalls | NB 49 |
 | `50_architecture_patterns` | Single-tier → 3-tier → service-oriented → microservices · **frontend↔backend interaction with FastAPI** (request/response cycle + code) · the ML pipeline · choosing the right size | NB 50 |
 | `51_ai_assisted_software_development` | IDEs · Git & pull requests · prompt patterns for code · the four failure modes · the 60-second review | NB 51 |
-| `52_bpm_governance_poc_mvp` | BPM lifecycle · RACI for AI · POC → MVP → Production · three case studies · the readiness checklist | NB 52 |
+| `52_bpm_governance_poc_mvp` | BPM lifecycle · RACI for AI · EU AI Act timeline · POC → MVP → Production · three case studies · the readiness checklist | NB 52 |
 | `27_llm_fundamentals` | Tokens · parameters · next-token prediction · the Transformer & attention · prompting · limitations | NB 27 |
 
 The five lecture decks were added in the 2026 review pass and are numbered after their companion notebook (`27`, `49`–`52`); `00_course_overview` is the original onboarding deck, last revised for the **module 0–19** structure (adding Compound AI Evaluation and Containers & Docker, and refreshing its counts). There are intentionally **no decks for the hands-on modules** — teach those from the notebooks.
