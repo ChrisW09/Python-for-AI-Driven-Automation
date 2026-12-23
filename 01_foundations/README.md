@@ -47,7 +47,7 @@ The notebook also plants the course's single most important mental model — a v
 
 **Sections:** 1 What is a Jupyter notebook? · 2 Variables — naming pieces of data · 3 F-strings — formatting reports and prompts · 4 Core data types · 5 Arithmetic — pricing AI workloads · 6 Strings — the universal data type · 7 Updating variables — the accumulator pattern · 8 Applied example — the daily KPI report, at last · 9 Common pitfalls
 
-**Practice:** 3 ✋ checkpoints · 🔮 predict-the-output · 4 practice exercises (incl. a 🐞 debug-me) · 4 stretch exercises · 🎁 bonus mini-project: *Forecasting an AI automation budget*
+**Practice:** 3 ✋ checkpoints · 🔮 predict-the-output · 4 practice exercises (incl. a 🐞 debug-me) · 4 stretch exercises · 🎁 bonus mini-project: *Forecasting an AI automation budget* · 3 🎯 extra practice exercises
 
 ### 02 · Control Structures: Automating Decisions — `02_control_structures.ipynb`
 
@@ -65,7 +65,7 @@ The guiding mental model is an **assembly line**: `if/elif/else` is a fork in th
 
 **Sections:** 1 Indentation — the "shape" of code · 2 `if / elif / else` — the first fork in our triage system · 3 `for` loops — from one ticket to a whole batch · 4 `while` loops — repeat *until* a condition becomes false · 5 `break` and `continue` — fine-grained control of the belt · 6 Nested loops — for table-shaped work · 7 Handling errors gracefully — `try / except` · 8 Putting it all together — the triage pipeline, assembled
 
-**Practice:** 3 ✋ checkpoints · 🔮 predict-the-output · 5 practice exercises (incl. a 🐞 debug-me) · 4 stretch exercises · 🎁 bonus mini-project: *Year-by-year token budget*
+**Practice:** 3 ✋ checkpoints · 🔮 predict-the-output · 5 practice exercises (incl. a 🐞 debug-me) · 4 stretch exercises · 🎁 bonus mini-project: *Year-by-year token budget* · 3 🎯 extra practice exercises
 
 ### 03 · Lists & Sequence Structures: Records, Logs, and Batches — `03_lists_data_structures.ipynb`
 
