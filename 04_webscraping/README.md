@@ -90,7 +90,7 @@ The most important scraping lesson is often *don't scrape at all* — check for 
 
 1. **Check for an API before you scrape.** A clean, documented endpoint beats a brittle HTML parser every time (NB 16).
 2. **Be a polite guest.** Read `robots.txt`, set a `User-Agent`, throttle, cache, and say who you are — whether you're scraping HTML or hitting an API.
-3. **Parse defensively.** Real pages have missing fields and null values; `.find(...)` returns `None`. Every 🐞 debug-me in this module is a version of that bug.
+3. **Parse defensively.** Real pages have missing fields and null values; `.find(...)` returns `None`. The 🐞 debug-me exercises in NB 14 and NB 16 are versions of that bug.
 4. **Escalate only when you must.** Static page → BeautifulSoup; JavaScript/anti-bot → a managed scraper; never reach for the heavy tool when three lines of `requests` would do.
 
 ## How these notebooks work
