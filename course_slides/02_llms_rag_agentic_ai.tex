@@ -2473,7 +2473,7 @@ print(resp.choices[0].message.content)
     ``Restore Checkpoint'' undoes file edits but \textbf{not} terminal commands or external changes -- git commits are your real safety net.
   \end{warnbox}
   \source{VS Code documentation (Sep 2026)}
-  \note{Make the abstract concrete (3 minutes): in the coding sessions, students already worked with an agent. In VS Code, the Agent mode ``implements changes and validates the result'' (VS Code docs). Its tools are file search, file edits, terminal commands and optionally MCP servers configured in .vscode/mcp.json. Its context includes open files, the chat history and custom instructions (.github/copilot-instructions.md, AGENTS.md). Plan mode (\texttt{/plan}) creates a structured plan before any change; ``Implement Plan'' starts the implementation (in Local sessions the button is ``Start Implementation'').\par
+  \note{Make the abstract concrete (3 minutes): in the coding sessions, students already worked with an agent. In VS Code, the Agent mode ``implements changes and validates the result'' (VS Code docs). Its tools are file search, file edits, terminal commands and optionally MCP servers configured in .vscode/mcp.json. Its context includes open files, the chat history and custom instructions (.github/copilot-instructions.md, AGENTS.md). Plan mode (\texttt{/plan}) creates a structured plan before any change; ``Implement Plan'' starts the implementation.\par
   Guardrails are visible too: with ``Manual permissions'' (the default) risky commands need approval; the docs warn that a command that matches an auto-approval rule ``isn't proof that its effects are safe''. ``Allow all'' skips the usual confirmations, and ``Autopilot'' lets the agent continue over many turns without you -- not used in this course.\par
   UI names change quickly (weekly VS Code releases, as of Dec 2026).}
 \end{frame}
@@ -2862,7 +2862,7 @@ load_dotenv()                       # reads .env into os.environ
     \end{column}
   \end{columns}
   \note{The .env pattern keeps configuration and secrets out of the code (2 minutes). The program reads three variables; python-dotenv loads them from a local .env file. The .env file is listed in .gitignore; a .env.example with empty placeholders is committed so that others know which variables to set.\par
-  If a student's own key ever reaches GitHub, the first step is to revoke or rotate it at the provider -- a history rewrite (e.g. with git-filter-repo) comes afterwards, because the key must be assumed compromised the moment it was public. GitHub's secret scanning and push protection run by default for public repositories and catch many known key formats -- but not all.\par
+  If a student's own key ever reaches GitHub, revoke or rotate it at the provider at once, because the key must be assumed compromised the moment it was public. After that, a rewrite of the Git history is usually not necessary (GitHub docs). GitHub's secret scanning and push protection run by default for public repositories and catch many known key formats -- but not all.\par
   The course key is shared by everybody: if it leaks, students must report it immediately so that it can be replaced for the whole course -- they cannot revoke it themselves.\par
   Demo: show git status with a .env file present -- it must not appear in the list of files to commit.}
 \end{frame}
