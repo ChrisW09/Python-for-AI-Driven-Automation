@@ -165,7 +165,7 @@ The deep dive behind Notebook 11's Holt-Winters: stationarity, the Box–Jenkins
 
 ### A2 · Prophet & Modern Forecasting Libraries — `A2_forecasting_prophet_libraries.ipynb`
 
-A guided tour of the modern forecasting ecosystem on the *same series as A1*, so results stay comparable: **Prophet** (Meta's additive decomposition with built-in holiday handling), **NeuralProphet** (its neural successor), **sktime** (scikit-learn-style API), **Darts** (one library, dozens of models) and the **Nixtla** speed-and-scale stack (`statsforecast` / `mlforecast` / `neuralforecast`) — ending in a decision rubric for which library to reach for when.
+A guided tour of the modern forecasting ecosystem on the *same series as A1*, so results stay comparable: **Prophet** (Meta's additive decomposition with built-in holiday handling), **NeuralProphet** (its neural successor, without a release since 2024), **sktime** (scikit-learn-style API), **Darts** (one library, dozens of models) and the **Nixtla** speed-and-scale stack (`statsforecast` / `mlforecast` / `neuralforecast`) — ending in a decision rubric for which library to reach for when.
 
 **Demos:** Prophet, NeuralProphet, sktime, Darts, Nixtla — real-library recipes are shown as ready-to-uncomment code, while the notebook runs offline via a **Prophet-style additive decomposition** stand-in (trend + seasonal + residual, recovered with statsmodels' `seasonal_decompose` from a series with known pieces), including a "🔬 What actually happens inside Prophet" walkthrough. **Practice:** 3 ✋ checkpoints · 2 🧪 exercises (add a holiday calendar to the hand-rolled decomposition; find where Prophet *under*-performs).
 
@@ -177,7 +177,7 @@ When you have lots of related series, rich covariates, or long horizons with str
 
 ### A4 · Forecasting Foundation Models (TimesFM, Chronos, TabPFN-TS) — `A4_forecasting_foundation_models.ipynb`
 
-In 2024 forecasting had its *ChatGPT moment*: pretrained foundation models that **zero-shot a forecast** on a series they've never seen, often matching well-tuned classical models out of the box. This appendix surveys the three you'll hear about most — **Google TimesFM** (decoder-only patch transformer pretrained on ~100 B time points), **Amazon Chronos** (reuses T5 by quantising values into tokens) and **PriorLabs TabPFN-TS** — shows each API on the same demand series as A1–A3, and finishes with an honest discussion of when foundation models beat classical and when they don't.
+In 2024 forecasting had its *ChatGPT moment*: pretrained foundation models that **zero-shot a forecast** on a series they've never seen, often matching or beating well-tuned classical models out of the box. This appendix surveys the three you'll hear about most — **Google TimesFM** (decoder-only patch transformer), **Amazon Chronos** (first a T5 that reads values as tokens, today a patch model) and **PriorLabs TabPFN-TS** — shows each API on the same demand series as A1–A3, and finishes with an honest discussion of when foundation models beat classical and when they don't.
 
 **Demos:** `timesfm`, `chronos-forecasting`, `tabpfn-time-series` — each shown as ready-to-uncomment API recipes. Runs offline via §6's stand-in: a strong classical baseline compared against an "ensemble of priors" proxy that mimics the pretrained-then-condition behaviour, plus a tiny offline "history in, forecast out, no fitting" analogy. **Practice:** 3 ✋ checkpoints · 2 🧪 exercises (a "cold-start" sweep; a hybrid foundation-forecast + residual-GBM model).
 

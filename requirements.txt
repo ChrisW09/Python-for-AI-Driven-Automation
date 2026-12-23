@@ -72,8 +72,8 @@ beautifulsoup4>=4.12,<5
 # peft>=0.10                        # LoRA / parameter-efficient fine-tuning
 
 # --- Optional tabular foundation model (Module 5 appendix A4) ---
-# tabpfn>=0.1                       # local TabPFN (PriorLabs)
-# tabpfn-client>=0.1                # hosted PriorLabs API
+# tabpfn>=10.0                      # local TabPFN (PriorLabs); weights: non-commercial licence
+# tabpfn-client>=0.11               # hosted PriorLabs API
 
 # --- Optional text analytics (Module 11 — topic modeling & sentiment) ---
 # Each notebook runs offline via a scikit-learn stand-in; install to see the real library.
@@ -93,9 +93,9 @@ beautifulsoup4>=4.12,<5
 
 # --- Optional forecasting libraries (Module 2 appendices A2-A4) ---
 # prophet>=1.1
-# neuralprophet>=0.8
-# sktime>=0.30
+# neuralprophet>=0.9                # no release since 2024; needs its own env with old pandas/torch
+# sktime>=1.0                       # plus pmdarima for AutoARIMA
 # darts>=0.30                       # was published as u8darts; current package name is `darts`
-# timesfm>=1.0                      # Google's foundation forecaster
-# chronos-forecasting>=1.2          # Amazon's foundation forecaster
-# tabpfn-time-series>=0.1           # PriorLabs forecasting model
+# timesfm[torch]>=3.0               # Google's foundation forecaster
+# chronos-forecasting>=3.0          # Amazon's foundation forecaster
+# tabpfn-time-series>=1.4           # PriorLabs forecasting model

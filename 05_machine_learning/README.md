@@ -170,7 +170,7 @@ Gradient-boosted trees have long been the tabular default — TabPFN (PriorLabs;
 
 **Learning objectives:**
 - Understand the *prior-fitted network* idea: a model pretrained on Bayesian inference itself.
-- Install and run TabPFN locally on small tabular datasets (≤ 10 k rows, ≤ 100 features).
+- Install and run TabPFN locally on small to medium tabular datasets, and know its limits and its licence.
 - Call the PriorLabs cloud API for bigger jobs.
 - Pick between TabPFN, gradient boosting and a neural network for *your* tabular task.
 
@@ -178,7 +178,7 @@ Gradient-boosted trees have long been the tabular default — TabPFN (PriorLabs;
 
 **Practice:** 3 ✋ quick-exercise checkpoints · 2 🧪 exercises (calibration matters; a synthetic small-data sweep).
 
-**Real library / offline stand-in:** demos **`tabpfn`** (local, ~250 MB of weights) and **`tabpfn-client`** (hosted API). Offline, the notebook runs the sklearn side of the comparison (logistic regression + `GradientBoostingClassifier` on a `make_classification` task) and the runnable in-context analogy; the actual TabPFN and cloud-API calls are commented reference code you can activate after installing.
+**Real library / offline stand-in:** demos **`tabpfn`** (local, ~900 MB of weights, free for non-commercial use) and **`tabpfn-client`** (hosted API). Offline, the notebook runs the sklearn side of the comparison (logistic regression + `GradientBoostingClassifier` on a `make_classification` task) and the runnable in-context analogy; the actual TabPFN and cloud-API calls are commented reference code you can activate after installing.
 
 ### A5 · Conformal Prediction: Distribution-Free Uncertainty — `A5_conformal_prediction.ipynb`
 
