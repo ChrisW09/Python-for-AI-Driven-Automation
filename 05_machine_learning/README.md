@@ -150,7 +150,7 @@ A1 trained an MLP; this notebook steps into the two most-used architectural fami
 
 ### A3 · PyTorch: Fine-Tuning a Transformer — `A3_pytorch_fine_tuning.ipynb`
 
-The most useful skill in practical deep learning today: **transfer learning** — adapting a pretrained model to your task with comparatively little data. The running task is business-flavoured text classification: routing customer-support messages into three intents (billing / account / product) with a DistilBERT-class encoder (`distilbert-base-uncased`) via HuggingFace `transformers`. A 🔬 deep dive makes "freeze the body, train the head" concrete with `requires_grad` proofs, then the notebook widens out to LoRA-style PEFT, the fine-tune vs prompt-engineer vs RAG decision map, and serving topics: warmup and schedulers, gradient accumulation, mixed precision (AMP), TorchScript/ONNX export, and dynamic quantization.
+The most useful skill in practical deep learning today: **transfer learning** — adapting a pretrained model to your task with comparatively little data. The running task is business-flavoured text classification: routing customer-support messages into three intents (billing / account / product) with a DistilBERT-class encoder (`distilbert/distilbert-base-uncased`) via HuggingFace `transformers`. A 🔬 deep dive makes "freeze the body, train the head" concrete with `requires_grad` proofs, then the notebook widens out to LoRA-style PEFT, the fine-tune vs prompt-engineer vs RAG decision map, and serving topics: warmup and schedulers, gradient accumulation, mixed precision (AMP), `torch.export`/ONNX export, and dynamic quantization.
 
 **Learning objectives:**
 - Load a pretrained transformer + tokenizer from HuggingFace.
@@ -158,7 +158,7 @@ The most useful skill in practical deep learning today: **transfer learning** �
 - Run a fine-tuning loop with learning-rate scheduling.
 - Apply LoRA-style parameter-efficient fine-tuning (PEFT) when a full fine-tune is overkill.
 
-**Sections:** 1 Why fine-tune at all? · 2 The task — classify customer-support messages · 3 Load a pretrained tokenizer and model · 4 The fine-tuning loop (reference code) · 5 Offline stand-in — a tiny MLP on bag-of-words features · 6 LoRA in one paragraph · 7 Inference + saving · 8 Fine-tune vs prompt-engineer vs RAG · 9 Warmup, schedulers & gradient accumulation · 10 Mixed precision (AMP) · 11 Exporting for serving — TorchScript & ONNX · 12 Dynamic quantization.
+**Sections:** 1 Why fine-tune at all? · 2 The task — classify customer-support messages · 3 Load a pretrained tokenizer and model · 4 The fine-tuning loop (reference code) · 5 Offline stand-in — a tiny MLP on bag-of-words features · 6 LoRA in one paragraph · 7 Inference + saving · 8 Fine-tune vs prompt-engineer vs RAG · 9 Warmup, schedulers & gradient accumulation · 10 Mixed precision (AMP) · 11 Exporting for serving — `torch.export` & ONNX · 12 Dynamic quantization.
 
 **Practice:** 4 ✋ quick-exercise checkpoints · 2 🧪 exercises (build the HF fine-tune from scratch in 20 lines; detect overfitting on tiny data).
 
@@ -205,7 +205,7 @@ Every notebook opens with a Colab badge and a metadata line (module · estimated
 ## Where next
 
 → **Module 7 — Industry Applications** (`../07_industry_applications/23_churn_clv_retention.ipynb`) to apply Modules 1–5 to churn, fraud, segmentation and forecasting (spiral-path order), or
-→ **Module 8 — AI Engineering** (`../08_ai_engineering/28_ai_workflows.ipynb`) to go straight to the LLM layer, or
+→ **Module 8 — AI Engineering** (`../08_ai_engineering/27_llm_fundamentals.ipynb`) to go straight to the LLM layer, or
 → **Module 6 — Deep Learning with PyTorch** (`../06_pytorch/`) to open the `.fit()` black box now — full lessons on tensors, autograd, the training loop, embeddings and serving, on this module's churn data.
 
 ---

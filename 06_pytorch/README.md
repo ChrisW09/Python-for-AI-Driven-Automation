@@ -5,7 +5,7 @@
 **Goal:** Open the black box under every model in the second half of this course. You'll write the training loop that scikit-learn hides, train neural networks *honestly* (validation curves, regularisation, early stopping), give categorical data learned **embeddings**, race your network against gradient boosting with no thumb on the scale — and wrap the result behind a scikit-learn API, ready to serve.
 
 **Estimated time:** ~3.5–4.5 hours (three lessons of ~65–80 min each, plus exercises).
-**Prerequisites:** Module 5 is essential — NB 8 (NumPy shapes), NB 17–18 (sklearn workflow, ROC-AUC, the "never tune on test" discipline), NB 19 (encoding & the golden rule). NB 6 (classes) for `nn.Module`. Nothing later than Module 5 is assumed.
+**Prerequisites:** Module 2 NB 8 (NumPy shapes). Module 5 is essential — NB 17–18 (sklearn workflow, ROC-AUC, the "never tune on test" discipline), NB 19 (encoding & the golden rule). NB 6 (classes) for `nn.Module`. Nothing later than Module 5 is assumed.
 
 ```
         scikit-learn gave you  model.fit(X, y)  — this module hands you the inside:
@@ -13,7 +13,7 @@
    NB 20 — the machine            NB 21 — the craft             NB 22 — the payoff
    tensors → autograd →           DataLoaders · overfitting     embeddings for categories
    nn.Module → the 5-step         dropout · weight decay        the honest bake-off vs GBM
-   training loop · churn MLP      early stopping · schedules    sklearn wrapper · TorchScript
+   training loop · churn MLP      early stopping · schedules    sklearn wrapper · export
    vs logistic baseline           save/load · seeds · 4 bugs    → serving
                     └────────────────── one dataset throughout: the NB 17/18 SaaS churn customers ─┘
 ```
@@ -26,9 +26,9 @@ Everything in this module runs **100% offline** — PyTorch is a local library, 
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll build |
 |---|---|---|---|---|
-| 50 | `20_pytorch_fundamentals.ipynb` | ~80 min | Intermediate → Advanced | Tensors, autograd, `nn.Module` and the five-step training loop — gradient descent watched live, then an MLP churn classifier racing a logistic baseline |
-| 51 | `21_training_neural_networks.ipynb` | ~70 min | Intermediate → Advanced | The training craft: `DataLoader`s, the two-curve overfitting diagnostic, dropout/weight decay/early stopping, LR schedules, `state_dict` save/load, seeds & devices, a live four-bug clinic |
-| 52 | `22_pytorch_in_practice.ipynb` | ~65 min | Advanced | `nn.Embedding` for categoricals (watch the model map its own regions), an honest bake-off vs gradient boosting, a sklearn-style `TorchTabularClassifier`, TorchScript export |
+| 20 | `20_pytorch_fundamentals.ipynb` | ~80 min | Intermediate → Advanced | Tensors, autograd, `nn.Module` and the five-step training loop — gradient descent watched live, then an MLP churn classifier racing a logistic baseline |
+| 21 | `21_training_neural_networks.ipynb` | ~70 min | Intermediate → Advanced | The training craft: `DataLoader`s, the two-curve overfitting diagnostic, dropout/weight decay/early stopping, LR schedules, `state_dict` save/load, seeds & devices, a live four-bug clinic |
+| 22 | `22_pytorch_in_practice.ipynb` | ~65 min | Advanced | `nn.Embedding` for categoricals (watch the model map its own regions), an honest bake-off vs gradient boosting, a sklearn-style `TorchTabularClassifier`, model export with `torch.export` |
 
 ## Notebook guides
 
@@ -68,27 +68,27 @@ Everything AI-shaped in this course — the LLMs of Module 8, the transformers b
 
 ### 22 · PyTorch in Practice: Embeddings, Baselines & Serving — `22_pytorch_in_practice.ipynb`
 
-The business lesson. First, deep learning's genuinely new gift to tabular data: **`nn.Embedding`** turns categories into *learned vectors* — the notebook trains a 2-D region embedding and plots the map the model drew for itself (high-churn markets end up neighbours; nobody told it). Those embeddings join scaled numerics in a **tabular network** — the entity-embeddings architecture behind Module 12's DeepTab — complete with the UNK-at-index-0 convention that survives unseen categories. Then the reckoning: an **honest bake-off** against logistic regression, random forest and `HistGradientBoosting` (spoiler: on 600 near-linear rows the thirty-second baseline wins — and the lesson is *why*, and what would flip it). Finally, shipping: a `TorchTabularClassifier` that speaks fluent sklearn (`fit`/`predict_proba`, `clone`-able, survives `cross_val_score`), the three serving artifacts (weights + scaler + vocab), and TorchScript export — with ONNX/quantization pointers into appendix A3. Closes with the module's decision guide: boosting vs. embeddings vs. TabPFN vs. transfer learning, chosen by problem, not ideology.
+The business lesson. First, deep learning's genuinely new gift to tabular data: **`nn.Embedding`** turns categories into *learned vectors* — the notebook trains a 2-D region embedding and plots the map the model drew for itself (high-churn markets end up neighbours; nobody told it). Those embeddings join scaled numerics in a **tabular network** — the entity-embeddings architecture behind Module 12's DeepTab — complete with the UNK-at-index-0 convention that survives unseen categories. Then the reckoning: an **honest bake-off** against logistic regression, random forest and `HistGradientBoosting` (spoiler: on 600 near-linear rows the thirty-second baseline wins — and the lesson is *why*, and what would flip it). Finally, shipping: a `TorchTabularClassifier` that speaks fluent sklearn (`fit`/`predict_proba`, `clone`-able, survives `cross_val_score`), the three serving artifacts (weights + scaler + vocab), and export with `torch.export` — with ONNX/quantization pointers into appendix A3. Closes with the module's decision guide: boosting vs. embeddings vs. TabPFN vs. transfer learning, chosen by problem, not ideology.
 
 **Learning objectives:**
 - Explain `nn.Embedding` as a trainable lookup table; pick dimensions (`min(50, (card+1)//2)`); handle unseen categories with the UNK convention.
 - Build the embeddings ⊕ numerics tabular architecture.
 - Run a fair bake-off and state from evidence when deep learning earns its keep on tables.
 - Wrap a torch model behind the sklearn API so NB 18's whole evaluation toolkit applies untouched.
-- Package a model for serving (three artifacts; TorchScript) and route new problems through the decision guide.
+- Package a model for serving (three artifacts; `torch.export`) and route new problems through the decision guide.
 
-**Sections:** 1 The tabular reality check · 2 Setup — churn data with a second categorical (`region`) · 3 `nn.Embedding` — a lookup table that learns (the region map) · 4 The tabular network · 5 The bake-off · 6 A sklearn-style wrapper · 7 Serving — TorchScript & the three artifacts · 8 The decision guide.
+**Sections:** 1 The tabular reality check · 2 Setup — churn data with a second categorical (`region`) · 3 `nn.Embedding` — a lookup table that learns (the region map) · 4 The tabular network · 5 The bake-off · 6 A sklearn-style wrapper · 7 Serving — `torch.export` & the three artifacts · 8 The decision guide.
 
 **Practice:** 4 ✋ checkpoints · 4 🧪 practice exercises (⭐–⭐⭐, incl. a 🐞 debug-me: the LATAM customer that crashes a vocab with no UNK slot) · 4 🧠 stretch exercises (high-cardinality one-hot vs embedding, embeddings-as-features for simpler models, a two-head multi-task net, `EmbeddingBag` text classification) · 🎁 bonus mini-project: DeepTab-lite certified via `cross_val_score`, raced against boosting with error bars · ✅ self-assessment.
 
-**Offline:** synthetic data in-notebook; `HAS_TORCH` guard throughout; TorchScript demo cleans up after itself.
+**Offline:** synthetic data in-notebook; `HAS_TORCH` guard throughout; `torch.export` demo cleans up after itself.
 
 ## The discipline this module trains
 
 1. **The loop is the whole game.** Forward → loss → backward → step → zero trains everything from a 2-parameter line to an LLM; every framework is packaging around it.
 2. **Validation curves over vibes.** Capacity is a loan; every dial (epochs, width, dropout, lr) is set against data the model hasn't seen — and the test set is opened once.
 3. **Baselines are brutal, on purpose.** Both bake-offs in this module end with the humble model tying or winning on small tabular data. Deep learning's rent comes from embeddings, modalities, transfer and scale — reasons, or no network.
-4. **Models are artifacts.** `state_dict` + fitted scaler + vocab travel together; reload and verify before anything ships. A PyTorch model in production is a file plus a function, subject to Module 13/12 discipline like everything else.
+4. **Models are artifacts.** `state_dict` + fitted scaler + vocab travel together; reload and verify before anything ships. A PyTorch model in production is a file plus a function, subject to the discipline of Modules 13 and 14 like everything else.
 
 ## How these notebooks work
 
