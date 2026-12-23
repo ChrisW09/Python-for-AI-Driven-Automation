@@ -243,13 +243,13 @@ st.metric("Churn risk", resp.json()["churn_probability"])
 \end{lstlisting}
   \begin{itemize}
     \item The frontend is just an \textbf{HTTP client} --- the same \texttt{requests} pattern as NB 12.
-    \item \textbf{CORS:} a browser blocks cross-origin calls --- add FastAPI's \texttt{CORSMiddleware} so the UI (port 8501) may call the API (port 8000).
+    \item \textbf{No CORS here:} Streamlit runs this code on the \emph{server}, so no browser rule applies. A JavaScript frontend calls from the browser --- then the API needs FastAPI's \texttt{CORSMiddleware}.
   \end{itemize}
   {\footnotesize You build this end-to-end in \textbf{Notebook 34 (POC 2)} --- Streamlit $+$ FastAPI $+$ SQLite.}
   \note{%
     \textbf{$\sim$8 min.} Point: the frontend is \emph{just an HTTP client} --- the same \texttt{requests} they already met in NB 12. Nothing new is being learned; it's being reused.\\[2pt]
     \texttt{raise\_for\_status()} is the line students omit and then spend an hour debugging: without it a 500 sails through and you render an error page's body as data. Insist on it. Same for \texttt{timeout} --- a hung request with no timeout hangs forever.\\[2pt]
-    \textbf{CORS will bite them in NB 34}, so plant it now: the browser --- not FastAPI --- blocks the cross-origin call, which is why the error appears in the browser console and the server log looks clean. Knowing where to look saves the hour.\\[2pt]
+    \textbf{CORS comes up in every web tutorial}, so sort it out now: it is a rule the \emph{browser} enforces when JavaScript on one origin calls another. Streamlit's \texttt{requests.post} runs in the Python process on the server, so the rule never applies. It will matter the day they swap Streamlit for React.\\[2pt]
     \textbf{Ask the room:} ``The UI shows nothing and the server log looks fine. Where do you look first?''
   }
 \end{frame}
@@ -326,7 +326,7 @@ st.metric("Churn risk", resp.json()["churn_probability"])
     Service-oriented                & \texttt{llm\_providers.py} --- pluggable providers \\
     Microservices                   & \emph{patterns only} --- too big for a teaching course \\
     ML pipeline                     & NB 17--19 $+$ NB 45--46 --- train / evaluate / serve \\
-    ML pipeline, deep-learning variant & NB 20--22 --- train / regularise / export (TorchScript) \\
+    ML pipeline, deep-learning variant & NB 20--22 --- train / regularise / export \\
     \bottomrule
   \end{tabular}
   \end{center}
