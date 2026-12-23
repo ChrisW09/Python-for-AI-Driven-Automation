@@ -33,7 +33,7 @@
 
 ### 44 · DeepTab: Deep Learning for Tabular Data — `44_deeptab_tabular_deep_learning.ipynb`
 
-For two decades, tabular data — the spreadsheets, transaction logs and feature stores that run most of a business — has belonged to gradient-boosted trees. The notebook opens by taking that seriously: on the median tabular benchmark, XGBoost/LightGBM are still the thing to beat. But architectures designed *specifically for tables* — FT-Transformer, SAINT, NODE, TabM, ResNet, and sequence models such as Mamba — now match or beat boosting on large, complex datasets, and they natively do things trees cannot: predict full distributions, learn reusable row embeddings, fuse tables with text/image towers, and transfer-learn across tables. **DeepTab** (from the OpenTabular project) wraps 15 stable models behind a single scikit-learn `BaseEstimator` API, each shipping as a matching `<Name>Classifier` / `<Name>Regressor` / `<Name>LSS` trio.
+For two decades, tabular data — the spreadsheets, transaction logs and feature stores that run most of a business — has belonged to gradient-boosted trees. The notebook opens by taking that seriously: on the median tabular benchmark, XGBoost/LightGBM are still the thing to beat. But architectures designed *specifically for tables* — FT-Transformer, SAINT, NODE, TabM, ResNet, and sequence models such as Mamba — now match or beat boosting on large, complex datasets, and they cover things that standard boosted trees do only partly or not at all: predict full distributions, learn reusable row embeddings, fuse tables with text/image towers, and transfer-learn across tables. **DeepTab** (from the OpenTabular project) wraps 15 stable models behind a single scikit-learn `BaseEstimator` API, each shipping as a matching `<Name>Classifier` / `<Name>Regressor` / `<Name>LSS` trio.
 
 The notebook's mental model is *one socket, many power tools*: the sklearn `.fit`/`.predict` interface is the wall socket, the gradient-boosted tree is the trusty cordless drill you grab first, and DeepTab's architectures are specialist tools that plug into the same socket — swapping `MambularClassifier` for `FTTransformerClassifier` is a one-word change. A single synthetic customer-churn frame (tenure, monthly charges, support tickets, contract type, region) runs through every section: you predict churn, predict revenue, get an uncertainty band, and pull row embeddings from it.
 
@@ -58,10 +58,10 @@ It also showcases DeepTab **v2's split-config API**: instead of one long list of
 - 2 · A synthetic business dataset (churn) — build and eyeball the mixed-type table (tenure/charges/tickets + contract/payment/region)
 
 *The core sklearn-style API*
-- 3 · Classification with `MambularClassifier` — honest `HistGradientBoosting` baseline first, then the deep model, then swapping the architecture by class name (✋ threshold tuning for churn)
+- 3 · Classification with `MambularClassifier` — the deep model, then an honest `HistGradientBoosting` baseline, then swapping the architecture by class name (✋ threshold tuning for churn)
 - 4 · Regression with `MambularRegressor` — same socket, continuous `revenue` target
 
-*What trees can't do natively*
+*Beyond a point prediction*
 - 5 · Distributional regression (LSS) with `MambularLSS` — why a distribution beats a point estimate; per-row `(mean, σ)` for risk/pricing/inventory (✋ stock to the 90th percentile)
 - 6 · Latent embeddings via `model.encode(X)` — dense row vectors for similarity search and downstream models (✋ find the most similar customer)
 
@@ -86,12 +86,12 @@ It also showcases DeepTab **v2's split-config API**: instead of one long list of
 Module 12 is **optional** and written in the reference style of the appendices: it focuses on *seeing* a library at work, with ✋ checkpoint exercises (collapsible solutions) at the key decision points rather than a drill-heavy exercise block. It runs **100% offline end-to-end** — the sklearn stand-in keeps every cell executable so you can study the API shape and the GBMs-first reasoning now, and installing `deeptab` later upgrades the same code to the genuine deep models:
 
 ```bash
-pip install deeptab     # optional — pulls torch + lightning
+pip install deeptab     # optional — pulls torch + lightning; needs pandas<3, so use a separate environment
 ```
 
 The disciplines the notebook keeps hammering:
 
-- **Try gradient boosting first.** On small/medium tabular data, a tuned GBM is usually the bar to beat — on the 400-row churn table it holds its own, exactly as the rule predicts. Deep tabular models earn their keep with **large data, multimodal inputs, transfer, or distributional needs**.
+- **Try gradient boosting first.** On small/medium tabular data, a tuned GBM is usually the bar to beat — on the 400-row churn table the offline neural net is slightly ahead and the real Mambular model slightly behind, but with 100 test rows that is noise; on the revenue target plain linear regression wins. Deep tabular models earn their keep with **large data, multimodal inputs, transfer, or distributional needs**.
 - **Predict distributions, not just points.** For pricing, risk, demand and inventory, the *spread* matters as much as the mean — that's what the `*LSS` variants give you. Pair with conformal prediction (A5) for calibrated intervals.
 - **One API, many architectures.** Swapping `MambularClassifier` → `FTTransformerClassifier` is a one-word change — so benchmark several, don't marry the first.
 
