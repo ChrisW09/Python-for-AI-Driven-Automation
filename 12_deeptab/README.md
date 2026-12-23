@@ -58,10 +58,10 @@ It also showcases DeepTab **v2's split-config API**: instead of one long list of
 - 2 · A synthetic business dataset (churn) — build and eyeball the mixed-type table (tenure/charges/tickets + contract/payment/region)
 
 *The core sklearn-style API*
-- 3 · Classification with `MambularClassifier` — honest `HistGradientBoosting` baseline first, then the deep model, then swapping the architecture by class name (✋ threshold tuning for churn)
+- 3 · Classification with `MambularClassifier` — the deep model, then an honest `HistGradientBoosting` baseline, then swapping the architecture by class name (✋ threshold tuning for churn)
 - 4 · Regression with `MambularRegressor` — same socket, continuous `revenue` target
 
-*What trees can't do natively*
+*Beyond a point prediction*
 - 5 · Distributional regression (LSS) with `MambularLSS` — why a distribution beats a point estimate; per-row `(mean, σ)` for risk/pricing/inventory (✋ stock to the 90th percentile)
 - 6 · Latent embeddings via `model.encode(X)` — dense row vectors for similarity search and downstream models (✋ find the most similar customer)
 
@@ -91,7 +91,7 @@ pip install deeptab     # optional — pulls torch + lightning; needs pandas<3, 
 
 The disciplines the notebook keeps hammering:
 
-- **Try gradient boosting first.** On small/medium tabular data, a tuned GBM is usually the bar to beat — on the 400-row churn table it holds its own, exactly as the rule predicts. Deep tabular models earn their keep with **large data, multimodal inputs, transfer, or distributional needs**.
+- **Try gradient boosting first.** On small/medium tabular data, a tuned GBM is usually the bar to beat — on the 400-row churn table the offline neural net is slightly ahead, but with 100 test rows that is noise; on the revenue target plain linear regression wins. Deep tabular models earn their keep with **large data, multimodal inputs, transfer, or distributional needs**.
 - **Predict distributions, not just points.** For pricing, risk, demand and inventory, the *spread* matters as much as the mean — that's what the `*LSS` variants give you. Pair with conformal prediction (A5) for calibrated intervals.
 - **One API, many architectures.** Swapping `MambularClassifier` → `FTTransformerClassifier` is a one-word change — so benchmark several, don't marry the first.
 

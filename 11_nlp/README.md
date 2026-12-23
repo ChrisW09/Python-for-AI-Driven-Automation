@@ -106,7 +106,7 @@ The same six gadget-review snippets — including deliberate negation, sarcasm, 
 
 **Libraries & offline behaviour:** `pip install vaderSentiment transformers torch` — all optional, behind `HAS_VADER` / `HAS_TRANSFORMERS` capability flags. Offline, VADER is replaced by a minimal built-in lexicon scorer (hand-set word valences + negation flipping), and the transformer rung falls back to the Section-2 classical model — the notebook guards the *model download* too, not just the import, so it survives a no-network machine even with `transformers` installed. The classical rung is plain scikit-learn and always real.
 
-**Datasets:** six running-example review snippets (love/hate/neutral/negated/sarcastic/mixed) plus 62 inline labeled gadget/product reviews (with deliberately "hard" mixed-vocabulary cases) for training the classifier.
+**Datasets:** six running-example review snippets (love/hate/neutral/negated/sarcastic/mixed) plus 60 inline labeled gadget/product reviews (with deliberately "hard" mixed-vocabulary cases) for training the classifier.
 
 ## How these notebooks work
 
