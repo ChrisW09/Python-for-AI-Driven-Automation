@@ -65,8 +65,11 @@ def run_one(nb_path: Path, root: Path, timeout: int) -> dict:
         return {"notebook": rel, "status": "fail", "cells_executed": 0,
                 "duration_s": round(time.time() - start, 2),
                 "error": {"cell_index": None, "ename": "LoadError", "evalue": str(e)[:200]}}
+    # nbclient sometimes misses the reply of an ipywidgets slider cell until the
+    # time limit makes it look again, so give those (fast) cells a short limit.
     client = NotebookClient(
-        nb, timeout=timeout, kernel_name="python3",
+        nb, kernel_name="python3",
+        timeout_func=lambda cell: min(timeout, 15) if "interact(" in cell.source else timeout,
         resources={"metadata": {"path": str(nb_path.parent)}},
         allow_errors=False,
     )
