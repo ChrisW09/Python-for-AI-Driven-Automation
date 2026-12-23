@@ -45,7 +45,7 @@
 |---|---|---|---|
 | A1 | `A1_llm_providers_guide.ipynb` | 30–45 min | OpenAI / Anthropic / Google / Ollama behind one `chat()` interface (`../llm_providers.py`) — decision table, model picks, cost math |
 | A2 | `A2_vector_stores_survey.ipynb` | 45–60 min | FAISS, Chroma, Qdrant, Weaviate, Pinecone, Milvus, pgvector — index families + a 4-question decision rubric |
-| A3 | `A3_rag_and_agent_frameworks.ipynb` | 45–60 min | LangChain, LlamaIndex, Haystack, DSPy, smolagents, AutoGen, CrewAI — the same RAG task in each + a 3-question rubric |
+| A3 | `A3_rag_and_agent_frameworks.ipynb` | 45–60 min | LangChain, LlamaIndex, Haystack, DSPy — the same RAG task in each; agent frameworks and agentic RAG; a 3-question rubric |
 
 ## Notebook guides
 
@@ -182,13 +182,13 @@ The reference for swapping the course's `MockLLM` for real intelligence. Surveys
 
 ### A2 · Vector-Store Landscape — `A2_vector_stores_survey.ipynb`
 
-Picks up where NB 29's hand-rolled NumPy retriever hits its limits (latency, memory, operability) and surveys the vector-store field: index families first (IVF, HNSW, PQ), then **FAISS** (the workhorse local index, with an HNSW walk-through), **Chroma** (simplest embedded option), **Qdrant** (production-flavoured), **Weaviate / Pinecone / Milvus** (the rest of the field), and **pgvector** ("the boring-good choice when you already have Postgres") — closing with what LangChain / LlamaIndex / Haystack retrievers actually wrap. Runs offline on the course `MockEmbedder`; each store's real client code is shown as commented reference.
+Picks up where NB 29's hand-rolled NumPy retriever hits its limits (latency, memory, operability) and surveys the vector-store field: index families first (IVF, HNSW, PQ), then **FAISS** (the workhorse local index, with an HNSW walk-through), **Chroma** (simplest embedded option), **Qdrant** (production-flavoured), **Weaviate / Pinecone / Milvus** and newer names such as **LanceDB** and **S3 Vectors** (the rest of the field), and **pgvector** ("the boring-good choice when you already have Postgres") — closing with what LangChain / LlamaIndex / Haystack retrievers actually wrap. Runs offline on the course `MockEmbedder`; each store's real client code is shown as commented reference.
 
 **Decision guidance:** a 4-question rubric — scale, hosting, filtering, ecosystem — so you can pick a store from constraints instead of hype. 3 ✋ quick checkpoints and 2 exercises (metadata filtering on the FAISS stand-in, recall-vs-k measurement).
 
 ### A3 · RAG & Agent Frameworks — `A3_rag_and_agent_frameworks.ipynb`
 
-NB 29 built RAG by hand and NB 30 built agents by hand — so why do frameworks exist? Answer: *when your pipeline grows past hand-rolled and you want batteries — loaders, retrievers, tracing, evaluation, deploy — without writing them yourself.* This is a code-level tour of the major frameworks against the **same FAQ-with-citations RAG task**: a plain-Python baseline, then **LangChain** (LCEL pipes), **LlamaIndex** (retrieval-first), **Haystack** (production pipelines), **DSPy** (programmatic prompting), and the agent frameworks — **smolagents**, **AutoGen**, with **CrewAI** in the comparison table — plus a note on judging any of them with the same framework-agnostic **Ragas** eval. Runs offline via `MockLLM`/`MockEmbedder`; framework snippets are reference code.
+NB 29 built RAG by hand and NB 30 built agents by hand — so why do frameworks exist? Answer: *when your pipeline grows past hand-rolled and you want batteries — loaders, retrievers, tracing, evaluation, deploy — without writing them yourself.* This is a code-level tour of the major frameworks against the **same FAQ-with-citations RAG task**: a plain-Python baseline, then **LangChain** (LCEL pipes), **LlamaIndex** (retrieval-first), **Haystack** (production pipelines), **DSPy** (programmatic prompting), and the agent frameworks — agentic RAG with **LangChain** and the **OpenAI Agents SDK**, **smolagents**, and a comparison table with the Claude and Microsoft SDKs, **Pydantic AI** and **CrewAI** — plus a note on judging any of them with the same framework-agnostic **Ragas** eval. Runs offline via `MockLLM`/`MockEmbedder`; framework snippets are reference code.
 
 **Decision guidance:** a 3-question rubric for picking a framework — or *not* picking one and shipping faster. 3 ✋ quick checkpoints and 2 exercises (translate the baseline to LCEL style, frame an agent task as a state machine).
 
