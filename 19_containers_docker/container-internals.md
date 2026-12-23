@@ -14,6 +14,7 @@ Start a container and look around inside it:
 
 ```bash
 docker run -it --rm python:3.12-slim bash
+apt-get update -qq && apt-get install -y -qq procps iproute2   # slim ships neither ps nor ip
 
 ps aux            # 2 processes: bash (PID 1!) and this ps — the host runs hundreds
 hostname          # a random 12-hex-char name, not your machine's
@@ -56,7 +57,7 @@ So the full story of `docker run app` is: client asks daemon; daemon has contain
 
 ## 3. Namespaces: private views of a shared machine
 
-A **namespace** wraps one global resource of the machine — the process table, the network stack, the mount table… — and gives a group of processes their own private instance of it. Processes inside see *their* copy; they cannot even *name* things outside it. Isolation by invisibility, not by walls: the kernel simply never shows you what you're not in the namespace of. There are several namespace kinds; the six classic ones that Docker sets up for every container:
+A **namespace** wraps one global resource of the machine — the process table, the network stack, the mount table… — and gives a group of processes their own private instance of it. Processes inside see *their* copy; they cannot even *name* things outside it. Isolation by invisibility, not by walls: the kernel simply never shows you what you're not in the namespace of. There are several namespace kinds; the six classic ones (Docker creates the first five for every container; `user` is opt-in):
 
 | Namespace | Isolates | Inside the container that means |
 |---|---|---|
@@ -69,7 +70,7 @@ A **namespace** wraps one global resource of the machine — the process table, 
 
 Worth pausing on three of them:
 
-**pid.** Being PID 1 is a job, not just a number: PID 1 is expected to reap zombie children and gets special signal treatment (unhandled SIGTERM does *not* kill PID 1 by default — one reason a container sometimes ignores `docker stop` for ten seconds until the SIGKILL follow-up lands; `docker run --init` inserts a tiny real init process to do the job properly). The mapping is one-way glass: the host sees your container's python as some ordinary PID 48213 (`docker top <container>` shows the mapping); the container sees nothing of the host.
+**pid.** Being PID 1 is a job, not just a number: PID 1 is expected to reap zombie children and gets special signal treatment (unhandled SIGTERM does *not* kill PID 1 by default — one reason a container sometimes ignores `docker stop` for ten seconds until the SIGKILL follow-up lands; `docker run --init` inserts a tiny real init process to do the job properly). The mapping is one-way glass: the host sees your container's python as some ordinary PID 48213 (`docker top <container>` lists it under that host PID); the container sees nothing of the host.
 
 **net.** Each container's private network stack is connected to the world by a **veth pair** — a virtual cable with one end as the container's `eth0` and the other plugged into the Docker **bridge** on the host. Port publishing (`-p 8000:8000`) is the host forwarding its own port over that cable. The full wiring — bridges, DNS, port publishing — is [volumes-and-networking.md](volumes-and-networking.md).
 
@@ -106,7 +107,7 @@ cat /sys/fs/cgroup/.../cpu.max                                 # "200000 100000"
 
 | Flag | cgroup file | Semantics |
 |---|---|---|
-| `--memory=4g` | `memory.max` | Hard ceiling. Exceed it and the **OOM killer** (out-of-memory killer) kills the offending process — container exits with code **137** |
+| `--memory=4g` | `memory.max` | Hard ceiling (plus the same amount of swap, if the host has any, unless `--memory-swap` is set to the same value). Exceed it and the **OOM killer** (out-of-memory killer) kills the offending process — container exits with code **137** |
 | `--memory-reservation` | `memory.low` | Soft target the kernel tries to honor under pressure |
 | `--cpus=2.0` | `cpu.max` (`quota period`) | May consume 200 000 µs of CPU per 100 000 µs wall-clock — i.e. two cores' worth, enforced by **throttling**, not killing |
 | `--cpu-shares` | `cpu.weight` | *Relative* priority — only matters when the CPU is contended |
@@ -117,7 +118,7 @@ Two behaviors to internalize, because you *will* meet both:
 - **Memory limits kill; CPU limits throttle.** A training job that creeps past `--memory=4g` dies instantly with exit code 137 and, often, no Python traceback — the kernel killed it mid-instruction. `docker inspect --format '{{.State.OOMKilled}}' train` confirms it. A job past its CPU quota merely runs slower.
 - **Unlimited is the default.** With no flags, a container may use all host memory and CPU — on shared machines (the team GPU box), setting limits is basic courtesy and self-defense.
 
-> ⚠️ **Common mistake (data-science edition):** Your container has `--memory=8g`, but your code asks *the machine* how much memory it has — `psutil.virtual_memory()`, or a JVM/BLAS library auto-sizing its pools — and gets the **host's** 256 GB, because `/proc/meminfo` is not namespaced. The library then happily allocates 32 GB and gets OOM-killed. Well-behaved runtimes (modern Python allocators, recent JVMs) check the cgroup files; when tuning thread pools yourself, read `len(os.sched_getaffinity(0))` and `/sys/fs/cgroup/memory.max` rather than the machine-wide numbers.
+> ⚠️ **Common mistake (data-science edition):** Your container has `--memory=8g`, but your code asks *the machine* how much memory it has — `psutil.virtual_memory()`, or a JVM/BLAS library auto-sizing its pools — and gets the **host's** 256 GB, because `/proc/meminfo` is not namespaced. The library then happily allocates 32 GB and gets OOM-killed. Well-behaved runtimes (modern Python allocators, recent JVMs) check the cgroup files; when tuning thread pools yourself, read `/sys/fs/cgroup/cpu.max` and `/sys/fs/cgroup/memory.max` rather than the machine-wide numbers. (`os.sched_getaffinity` sees `--cpuset-cpus`, but not a `--cpus` quota.)
 
 > 💡 **Intuition:** Namespaces are the walls of the apartment; cgroups are the **utility meters and breakers** — each apartment has its own electricity budget, and the breaker trips (OOM kill) or the flow narrows (CPU throttle) per-apartment, so one tenant's space heater can't brown-out the building.
 
@@ -158,7 +159,7 @@ Try each before opening the answer.
 <details>
 <summary>Answer</summary>
 
-The container's **pid namespace** gives it a private process table where its main process is PID 1; the host, outside that namespace, sees the same process under an ordinary host PID (48213) — `docker top <container>` prints the mapping. The owner depends on user configuration: by default plain `root` (same UID 0 as host root — but with the reduced **capability** set of §5 and the default **seccomp** filter), or an unprivileged host UID if **user namespaces** / rootless mode remap it. One process, two descriptions — namespaces change visibility, not reality.
+The container's **pid namespace** gives it a private process table where its main process is PID 1; the host, outside that namespace, sees the same process under an ordinary host PID (48213) — `docker top <container>` prints those host PIDs. The owner depends on user configuration: by default plain `root` (same UID 0 as host root — but with the reduced **capability** set of §5 and the default **seccomp** filter), or an unprivileged host UID if **user namespaces** / rootless mode remap it. One process, two descriptions — namespaces change visibility, not reality.
 </details>
 
 **Exercise 2.** Your overnight training container vanished. `docker ps -a` shows exit code **137** and `docker inspect` shows `"OOMKilled": true`. Reconstruct what happened at the kernel level, and name two distinct fixes.
@@ -182,7 +183,7 @@ There is no server listening and no machine to log into. `docker exec` asks the 
 <details>
 <summary>Answer</summary>
 
-The fact: macOS has no Linux kernel, so Docker Desktop runs containers inside a **Linux VM**. Bind mounts therefore cross the macOS↔VM boundary through a file-sharing layer (slow for many small files), and every container competes for the *VM's* fixed memory allocation (default a few GB) rather than the laptop's full RAM — the OOM killer fires at the VM's ceiling, ignoring how much memory macOS has free. On the Linux server there is no VM: mounts are native and memory is the host's.
+The fact: macOS has no Linux kernel, so Docker Desktop runs containers inside a **Linux VM**. Bind mounts therefore cross the macOS↔VM boundary through a file-sharing layer (slow for many small files), and every container competes for the *VM's* fixed memory allocation (by default half of the machine's RAM) rather than the laptop's full RAM — the OOM killer fires at the VM's ceiling, ignoring how much memory macOS has free. On the Linux server there is no VM: mounts are native and memory is the host's.
 </details>
 
 **Exercise 5.** A tutorial tells you to fix a permissions problem with `docker run --privileged`. What does that flag actually grant, and what would a more surgical fix look like?

@@ -47,15 +47,19 @@ The decision rule that covers nearly everything:
 The data-science standard kit, assembled:
 
 ```bash
+# /workspace     code + notebooks: bind, editable
+# /data          dataset: bind, READ-ONLY
+# hf-cache       model cache: named volume (survives, shared, fast)
+# checkpoints    named volume
 docker run --rm --gpus all --shm-size=2g \
-  -v "$PWD":/workspace \                        # code + notebooks: bind, editable
-  -v "$PWD/data":/data:ro \                     # dataset: bind, READ-ONLY
-  -v hf-cache:/home/appuser/.cache/huggingface \ # model cache: named volume — survives,
-  -v checkpoints:/checkpoints \                  # checkpoints: named volume    shared, fast
+  -v "$PWD":/workspace \
+  -v "$PWD/data":/data:ro \
+  -v hf-cache:/home/appuser/.cache/huggingface \
+  -v checkpoints:/checkpoints \
   my-training-image python train.py
 ```
 
-That `hf-cache` line deserves a highlight: mounting the model-hub cache as a named volume means the 5 GB download happens **once**, not once per container — the runtime half of the model-delivery strategy from [dockerfiles-for-data-science.md §8](dockerfiles-for-data-science.md).
+That `hf-cache` line deserves a highlight: mounting the model-hub cache as a named volume means the 5 GB download happens **once**, not once per container — the runtime half of the model-delivery strategy from [dockerfiles-for-data-science.md §8](dockerfiles-for-data-science.md). If the image runs as a non-root user, create both target directories in the Dockerfile (`RUN install -d -o appuser /checkpoints`): a new named volume takes over their owner, and without them it belongs to root.
 
 Two footnotes for completeness: `--mount type=bind,source=…,target=…` is the long-form, more explicit spelling of `-v` (same result; `--mount` errors on a missing host path where `-v` silently creates a directory — a surprisingly good reason to prefer it in scripts). And **tmpfs mounts** (`--tmpfs /scratch`) give you RAM-backed scratch space that never touches disk — occasionally right for sensitive intermediates or hot temp files.
 
@@ -115,7 +119,7 @@ Details that round out the model:
 - **The default bridge is the legacy exception.** Containers run without `--network` land on the default `bridge` — which has **no name-DNS** (only deprecated `--link` hacks). Practical rule: *always* create a user-defined network for multi-container work (Compose does this automatically — the `appnet` in Module 14).
 - **Networks isolate as well as connect.** Two containers on *different* networks can't reach each other at all. That's a design tool: in Module 14's stack, only `nginx` is published; `db` is reachable solely by containers on `appnet` — the database has no door to the internet whatsoever.
 - **`localhost` is the recurring trap.** Inside a container, `localhost` is *that container's own* loopback — never a neighbor, never the host. Neighbors go by container name; the **host itself** goes by the special name `host.docker.internal` (built into Docker Desktop; add `--add-host=host.docker.internal:host-gateway` on Linux) — the name you need when a container must call, say, an LLM server or database running natively on your machine.
-- **Two special modes:** `--network host` deletes the network wall entirely — the container shares the host's stack (no `-p` needed or possible; Linux only; occasionally justified for latency or port-range-heavy tools), and `--network none` gives no network at all — a surprisingly useful reproducibility trick: a container that *cannot* download anything is a container whose inputs are provably all mounted and pinned.
+- **Two special modes:** `--network host` deletes the network wall entirely — the container shares the host's stack (no `-p` needed or possible; Linux, or Docker Desktop 4.34+ once enabled in its settings; occasionally justified for latency or port-range-heavy tools), and `--network none` gives no network at all — a surprisingly useful reproducibility trick: a container that *cannot* download anything is a container whose inputs are provably all mounted and pinned.
 
 ```mermaid
 flowchart TD

@@ -157,7 +157,7 @@ One honest asterisk for this course's audience: on **macOS and Windows there is 
 Because every container calls into the same host kernel, a kernel vulnerability is a potential **container-escape** vulnerability — a hostile process breaking out of its namespace jail into the host. Such bugs are rare and quickly patched, but they exist in a way that hardware-enforced VM boundaries mostly don't. The practical rules:
 
 - Containers isolate **your own workloads from each other** excellently — crashes, resource hogging, dependency conflicts, port clashes.
-- For running **untrusted third-party code** (a public "run any code" service, a multi-tenant platform), serious operators put containers *inside* VMs or use micro-VM runtimes (Firecracker, gVisor, Kata) — VM-grade walls with near-container ergonomics.
+- For running **untrusted third-party code** (a public "run any code" service, a multi-tenant platform), serious operators put containers *inside* VMs or use sandboxed runtimes: micro-VMs (Firecracker, Kata) or a user-space kernel (gVisor) — much stronger walls with near-container ergonomics.
 - Defense-in-depth inside a container — dropped capabilities, seccomp filters, non-root users — narrows the kernel attack surface substantially; [container-internals.md](container-internals.md) covers each.
 
 > 💡 **Intuition:** Namespaces are the apartment walls; the kernel is the building's shared foundation and plumbing. Walls stop noise and nosy neighbors fine. But a flaw in the shared plumbing touches every apartment at once — and if a neighbor is actively hostile and skilled, you'd rather they were in a different *building* (a VM).

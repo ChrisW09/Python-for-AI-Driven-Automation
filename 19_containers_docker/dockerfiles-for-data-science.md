@@ -26,9 +26,9 @@ The `FROM` line is the biggest single decision in the file. The realistic menu f
 | `python:3.12-slim` | ~120 MB | Official Python on trimmed Debian | **Default.** CPU workloads; wheels cover your deps |
 | `python:3.12` | ~1 GB | Same plus compilers, headers, dev tools | You must compile source packages *and* won't multi-stage (prefer multi-stage instead, §4) |
 | `python:3.12-alpine` | ~50 MB | Python on Alpine Linux (musl libc) | Almost never for DS — see warning below |
-| `nvidia/cuda:12.4.1-runtime-ubuntu22.04` | ~2–3 GB | Ubuntu + CUDA runtime libraries, no Python | GPU inference/training; you add Python (§6) |
-| `nvidia/cuda:12.4.1-devel-ubuntu22.04` | ~7 GB | Above plus `nvcc` compiler + headers | Building CUDA extensions (flash-attention & friends) — builder stage only |
-| `pytorch/pytorch:2.4.0-cuda12.4-cudnn9-runtime` | ~7 GB | PyTorch's own: Python + torch + CUDA, assembled | Fastest path to a working GPU image; less control |
+| `nvidia/cuda:12.9.2-runtime-ubuntu24.04` | ~2–3 GB | Ubuntu + CUDA runtime libraries, no Python | GPU inference/training; you add Python (§6) |
+| `nvidia/cuda:12.9.2-devel-ubuntu24.04` | ~7 GB | Above plus `nvcc` compiler + headers | Building CUDA extensions (flash-attention & friends) — builder stage only |
+| `pytorch/pytorch:2.16.0-cuda13.5-cudnn9-runtime` | ~7 GB | PyTorch's own: Python + torch + CUDA, assembled | Fastest path to a working GPU image; less control |
 | `micromamba` / conda-based images | varies | Conda ecosystems | Your stack genuinely needs conda (geo, some bio); else skip the weight |
 
 > ⚠️ **Common mistake:** Choosing `-alpine` "because it's smallest." Alpine uses **musl** instead of **glibc** (the GNU C library that effectively all scientific-Python binary **wheels** — precompiled packages — are built against). Result: pip finds no compatible NumPy/pandas/torch wheels and *compiles them from source* — builds go from 40 seconds to 40 minutes, need a full compiler toolchain (there goes "smallest"), and you may hit musl-specific runtime bugs. The `slim` images already give you glibc at ~120 MB. For scientific Python, **slim, not alpine** — the exception is pure-Python utility containers where either works.
@@ -36,7 +36,8 @@ The `FROM` line is the biggest single decision in the file. The realistic menu f
 And pin the whole choice down: `FROM python:3.12-slim` today and in six months are different images (the tag is re-pointed at every patch — by design). For work that must reproduce, pin by digest, exactly as [images-and-layers.md §4](images-and-layers.md) prescribes:
 
 ```dockerfile
-FROM python:3.12-slim@sha256:5c73  # ...full digest; readable tag + immutable identity
+# readable tag + immutable identity (digest shortened here: use all 64 characters)
+FROM python:3.12-slim@sha256:5c73...
 ```
 
 ---
@@ -59,7 +60,8 @@ Module 14's ordering rule — *copy the lockfile and install **before** copying 
 ```dockerfile
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt   # heavy layer, cached until lockfile changes
-COPY src/ ./src/                                     # light layer, changes constantly
+# light layer, changes constantly
+COPY src/ ./src/
 ```
 
 Then the upgrade Module 14 doesn't need but you do: **BuildKit cache mounts** ([images-and-layers.md §7](images-and-layers.md)). The pain: whenever the lockfile *does* change — you add one small package — the whole `RUN` re-executes and pip re-downloads every wheel from scratch, because `--no-cache-dir` threw the download cache away (correctly! — it would otherwise bloat the layer). A cache mount resolves the dilemma: a persistent directory that exists **only during builds**, shared across builds, and never enters any layer:
@@ -79,19 +81,19 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 ENV UV_LINK_MODE=copy
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-project      # deps only — project code isn't copied yet
+    uv sync --locked --no-install-project      # deps only — project code isn't copied yet
 COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen                           # now install the project itself (fast)
+    uv sync --locked                           # now install the project itself (fast)
 ```
 
-`--frozen` refuses to run if `uv.lock` is out of date (reproducibility guardrail), and the two-step `--no-install-project` split keeps the giant dependency layer independent of your source code — the ordering rule, expressed in uv.
+`--locked` refuses to run if `uv.lock` is out of date (reproducibility guardrail; `--frozen` would install the stale lock without a word), and the two-step `--no-install-project` split keeps the giant dependency layer independent of your source code — the ordering rule, expressed in uv.
 
 ---
 
 ## 4. Multi-stage builds: compile in a workshop, ship a showroom
 
-Scientific packages sometimes must be compiled (no wheel for your platform, or a CUDA extension). Compilation needs `gcc`, headers, `-devel` toolkits — none of which belong in the image you *run* (weight + attack surface). A **multi-stage build** uses two `FROM`s in one Dockerfile: a fat **builder** stage does the compiling into an isolated prefix (a **venv** — virtual environment — is perfect, because it's relocatable by copy); the slim **runtime** stage copies in only the finished result. Everything not explicitly copied forward is discarded — this is also the definitive answer to the "deleting doesn't shrink" whiteout problem from [images-and-layers.md §2](images-and-layers.md).
+Scientific packages sometimes must be compiled (no wheel for your platform, or a CUDA extension). Compilation needs `gcc`, headers, `-devel` toolkits — none of which belong in the image you *run* (weight + attack surface). A **multi-stage build** uses two `FROM`s in one Dockerfile: a fat **builder** stage does the compiling into an isolated prefix (a **venv** — virtual environment — is perfect: copy the one directory to the same path and it works); the slim **runtime** stage copies in only the finished result. Everything not explicitly copied forward is discarded — this is also the definitive answer to the "deleting doesn't shrink" whiteout problem from [images-and-layers.md §2](images-and-layers.md).
 
 ```dockerfile
 # ---- Stage 1: builder — compilers welcome, size irrelevant ----
@@ -128,14 +130,20 @@ Both practices come from [Module 14's Dockerfile](../14_cicd/docker.md); what's 
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-data/            # datasets: mount at runtime, never bake
-models/          # weights: see §8
+# datasets: mount at runtime, never bake
+data/
+# weights: see §8
+models/
 checkpoints/
 outputs/
-wandb/           # experiment-tracker local cache
+# experiment-tracker local cache
+wandb/
 mlruns/
-.env             # secrets NEVER enter build contexts — see warning below
+# secrets NEVER enter build contexts — see warning below
+.env
 ```
+
+Comments need their own line here. After a pattern, `#` counts as part of the pattern, and `.env   # secrets` would exclude nothing. The same holds for Dockerfiles, except inside `RUN` lines, where the shell strips the comment.
 
 > ⚠️ **Common mistake:** Passing secrets (API keys, tokens for private data) via `ENV` or `COPY .env`. Every layer is inspectable forever (`docker history`, or just reading the tar — [images-and-layers.md §2](images-and-layers.md)); an image with a baked secret is a leaked secret. Runtime config goes in `docker run -e`/`--env-file`; *build-time* secrets (a private index token for `pip install`) use BuildKit secret mounts — `RUN --mount=type=secret,id=pip_token …` — which expose the value during that one instruction and leave **no trace in any layer**.
 
@@ -160,12 +168,12 @@ So: install the driver + toolkit once per machine; ship CUDA *inside* the image;
 docker run --gpus all my-training-image           # all GPUs
 docker run --gpus '"device=0,1"' my-training-image  # specific GPUs
 # smoke test — should print the host's GPUs from inside a bare CUDA image:
-docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+docker run --rm --gpus all nvidia/cuda:12.9.2-base-ubuntu24.04 nvidia-smi
 ```
 
 **Version compatibility** is one-directional and simpler than its reputation: the host **driver must be at least as new** as the image's CUDA version requires (drivers are backward-compatible with older CUDA). `nvidia-smi`'s "CUDA Version" field reports the *maximum* the driver supports, not what's installed. Practical protocol: check the host's driver, then pick image CUDA ≤ that ceiling — and note that this is precisely how *one* host serves *many* CUDA versions side by side, which is half the reason GPU clusters containerize everything.
 
-**Choosing the base.** Three `nvidia/cuda` flavors: `base` (bare runtime loader), `runtime` (+ CUDA libraries — right for running frameworks), `devel` (+ `nvcc` and headers — needed only to *compile* CUDA code; use it as a §4 builder stage, ship `runtime`). Note they contain **no Python** — you `apt-get install` it or copy a venv in. Alternatively `pytorch/pytorch:…-runtime` bundles the whole stack — bigger and less flexible, but zero assembly. One more sizing lever: `pip install torch` defaults to bundling CUDA libraries *again* inside the wheel (~2.5 GB); on a CUDA base image, or for CPU-only images, select the right wheel index (`--index-url https://download.pytorch.org/whl/cpu` for CPU) — the single most common cause of accidentally-8-GB "small" images.
+**Choosing the base.** Three `nvidia/cuda` flavors: `base` (bare runtime loader), `runtime` (+ CUDA libraries — right for running frameworks), `devel` (+ `nvcc` and headers — needed only to *compile* CUDA code; use it as a §4 builder stage, ship `runtime`). Note they contain **no Python** — you `apt-get install` it or copy a venv in. Alternatively `pytorch/pytorch:…-runtime` bundles the whole stack — bigger and less flexible, but zero assembly. One more sizing lever: `pip install torch` defaults to bundling CUDA libraries *again* inside the wheel (~2.5 GB); for CPU-only images, select the CPU wheel index (`--index-url https://download.pytorch.org/whl/cpu`) — forgetting it is the most common cause of accidentally-8-GB "small" images. On a GPU image the wheel brings its own CUDA libraries, so the small `base` flavor is enough unless you compile extensions. The driver must then support the *wheel's* CUDA version (13 for PyTorch 2.16).
 
 **The `--shm-size` trap**, promised in [container-internals.md §3](container-internals.md): Docker caps `/dev/shm` (POSIX shared memory, in the ipc namespace) at **64 MB** by default; PyTorch `DataLoader` workers pass tensors through it and crash cryptically (`bus error`, worker killed) under real loads. Run training containers with `--shm-size=2g` (or `--ipc=host` on trusted single-tenant boxes). This flag belongs in every GPU-training runbook.
 
@@ -188,6 +196,8 @@ docker run --rm -p 8888:8888 \
 
 ```dockerfile
 RUN pip install jupyterlab            # in the same locked environment
+# the non-root user from §5: Jupyter refuses to start as root
+USER appuser
 EXPOSE 8888
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser"]
 ```
@@ -227,24 +237,28 @@ Everything above, in one production-shaped GPU inference image:
 # syntax=docker/dockerfile:1
 
 # ---- Stage 1: builder — compile/install into a portable venv ----
-FROM nvidia/cuda:12.4.1-devel-ubuntu22.04 AS builder
+# Ubuntu 24.04 ships Python 3.12; on 22.04 the package below does not exist
+FROM nvidia/cuda:12.9.2-devel-ubuntu24.04 AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 python3.12-venv && rm -rf /var/lib/apt/lists/*
 RUN python3.12 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
-COPY requirements.txt .                          # the LOCKFILE, == pins throughout
+# the LOCKFILE, == pins throughout
+COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install -r requirements.txt              # devel image: CUDA extensions compile fine
 
 # ---- Stage 2: runtime — CUDA runtime libs only, no compilers ----
-FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+FROM nvidia/cuda:12.9.2-runtime-ubuntu24.04
+# Ubuntu 24.04 images already have a user "ubuntu" with UID 1000: remove it first
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home --uid 1000 appuser
+    && userdel -r ubuntu && useradd --create-home --uid 1000 appuser
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app
-COPY src/ ./src/                                 # code last: changes most often
+# code last: changes most often
+COPY src/ ./src/
 USER appuser
 EXPOSE 8000
 # weights arrive at runtime: MODEL_URI + a mounted cache volume, e.g.
@@ -275,7 +289,7 @@ Try each before opening the answer.
 <details>
 <summary>Answer</summary>
 
-(1) **NVIDIA Container Toolkit missing/not wired to Docker** — the device/driver mounting shim isn't running: check `docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi`; if that fails, it's host setup, not your image. (2) **CPU-only torch wheel in the image** — `pip show torch` / check whether the version string ends in `+cpu`; reinstall from the CUDA wheel index. (3) **CUDA/driver mismatch** — image's CUDA needs a newer driver than the host has: compare the image's CUDA version against the driver ceiling `nvidia-smi` reports; pick an older CUDA base or upgrade the driver. (Also worth one second: did the *actual* run include `--gpus` — orchestrators and scripts sometimes drop it.)
+(1) **NVIDIA Container Toolkit missing/not wired to Docker** — the device/driver mounting shim isn't running: check `docker run --rm --gpus all nvidia/cuda:12.9.2-base-ubuntu24.04 nvidia-smi`; if that fails, it's host setup, not your image. (2) **CPU-only torch wheel in the image** — `pip show torch` / check whether the version string ends in `+cpu`; reinstall from the CUDA wheel index. (3) **CUDA/driver mismatch** — image's CUDA needs a newer driver than the host has: compare the image's CUDA version against the driver ceiling `nvidia-smi` reports; pick an older CUDA base or upgrade the driver. (Also worth one second: did the *actual* run include `--gpus` — orchestrators and scripts sometimes drop it.)
 </details>
 
 **Exercise 3.** Why is a venv the standard vehicle for multi-stage Python builds — i.e., what property makes `COPY --from=builder /opt/venv /opt/venv` work, and what constraint does it impose on the two stages?
@@ -283,7 +297,7 @@ Try each before opening the answer.
 <details>
 <summary>Answer</summary>
 
-A venv confines an entire installed environment (interpreter shims, `site-packages`, entry-point scripts) under **one self-contained directory tree**, so a single `COPY --from` moves the complete result of `pip install` — including compiled C extensions — without dragging along pip's caches, build dirs, or the compiler toolchain. The constraint: the runtime stage must be **binary-compatible** with the builder — same Python version and same libc family (compiled extensions link against both), and same path (`/opt/venv`) since venvs hard-code their location. Hence builder/runtime pairs from the same family: `python:3.12` → `python:3.12-slim`, `cuda:…-devel-ubuntu22.04` → `cuda:…-runtime-ubuntu22.04` — and never a glibc builder with an Alpine/musl runtime.
+A venv confines an entire installed environment (interpreter shims, `site-packages`, entry-point scripts) under **one self-contained directory tree**, so a single `COPY --from` moves the complete result of `pip install` — including compiled C extensions — without dragging along pip's caches, build dirs, or the compiler toolchain. The constraint: the runtime stage must be **binary-compatible** with the builder — same Python version and same libc family (compiled extensions link against both), and same path (`/opt/venv`) since venvs hard-code their location. Hence builder/runtime pairs from the same family: `python:3.12` → `python:3.12-slim`, `cuda:…-devel-ubuntu24.04` → `cuda:…-runtime-ubuntu24.04` — and never a glibc builder with an Alpine/musl runtime.
 </details>
 
 **Exercise 4.** Your training container dies overnight with workers killed by `bus error`; the same code runs fine outside Docker. Diagnosis and fix — and *why* does this only happen in a container?

@@ -47,7 +47,7 @@ You can watch the layer stack of any image with `docker history`, which shows on
 docker history python:3.12-slim
 # IMAGE          CREATED BY                                      SIZE
 # <missing>      CMD ["python3"]                                 0B
-# <missing>      RUN ... apt-get install ... python3.12 ...      ~45MB
+# <missing>      RUN ... ./configure ... make install ...        ~45MB   <- Python, built from source
 # <missing>      ADD rootfs.tar.xz /                             ~75MB   <- the Debian base
 # ...
 ```
@@ -141,7 +141,7 @@ Find any local image's digest with `docker images --digests`, or in the `RepoDig
 
 ## 5. OverlayFS: the union filesystem that does the stacking
 
-§3 said reads search "down the stack." Something concrete must implement that, and on Linux it's **OverlayFS**, a **union filesystem** built into the kernel (Docker's default storage driver, `overlay2`, drives it). A union filesystem presents several directories as if merged into one. OverlayFS takes:
+§3 said reads search "down the stack." Something concrete must implement that, and on Linux it's **OverlayFS**, a **union filesystem** built into the kernel (Docker drives it through its `overlay2` storage driver or, on fresh installs since Docker 29, through containerd's `overlayfs` snapshotter). A union filesystem presents several directories as if merged into one. OverlayFS takes:
 
 - **`lowerdir`** — one or more read-only directories: the unpacked image layers, listed top-to-bottom;
 - **`upperdir`** — one writable directory: the container layer;
@@ -166,7 +166,7 @@ ls upper/                        # config.txt (the copied-up file) + the whiteou
 ls lower/                        # untouched: base.txt, config.txt — read-only survives it all
 ```
 
-The lookup rule is exactly the §3 rule, now with its real implementation: **upper wins over lower; among lowers, higher wins; whiteouts terminate the search** (OverlayFS represents a whiteout on disk as a character device with device number 0:0 — the tar-level `.wh.` prefix from §2 is how the same idea is *serialized* into layer archives). When Docker starts a container, it unpacks any not-yet-unpacked layers under `/var/lib/docker/overlay2/`, constructs precisely this mount, and hands `merged` to the container as its root. "Starting from an image" is a **mount**, not a copy — which is the other half of why containers start in milliseconds.
+The lookup rule is exactly the §3 rule, now with its real implementation: **upper wins over lower; among lowers, higher wins; whiteouts terminate the search** (OverlayFS represents a whiteout on disk as a character device with device number 0:0 — the tar-level `.wh.` prefix from §2 is how the same idea is *serialized* into layer archives). When Docker starts a container, it unpacks any not-yet-unpacked layers under `/var/lib/docker/overlay2/` (or in containerd's own directory with the newer store), constructs precisely this mount, and hands `merged` to the container as its root. "Starting from an image" is a **mount**, not a copy — which is the other half of why containers start in milliseconds.
 
 In [`lab01_container_anatomy.ipynb`](lab01_container_anatomy.ipynb) you implement this lookup — upper/lower search order, copy-up, whiteouts — in about twenty lines of Python, and it behaves byte-for-byte like the rules above.
 
@@ -211,17 +211,17 @@ The fields worth knowing cold:
 
 | Field | Meaning |
 |---|---|
-| `Id` | Digest of the config blob — the image's local identity |
+| `Id` | The image's local identity: digest of the config blob, or of the manifest with the containerd store |
 | `RepoTags` / `RepoDigests` | The tags, and the pinnable manifest digests, this image is known by |
 | `Config.Env`, `Config.Cmd`, `Config.Entrypoint`, `Config.WorkingDir`, `Config.User` | The `ENV`/`CMD`/`ENTRYPOINT`/`WORKDIR`/`USER` your Dockerfile set — this is where they *live* |
 | `RootFS.Layers` | The ordered diff-ID stack — §2 made literal |
-| `GraphDriver` | The actual `overlay2` `LowerDir`/`UpperDir`/`MergedDir` paths from §5 |
+| `GraphDriver` | Classic `overlay2` store only (missing with the containerd store): the actual `LowerDir`/`UpperDir`/`MergedDir` paths from §5 |
 
 Trace one setting end-to-end and the format clicks: `ENV PYTHONUNBUFFERED=1` in a Dockerfile → a line in `Config.Env` in the config blob → an environment variable in every container's process at `docker run`. The Dockerfile is *source code*; the config is the *compiled artifact*; `docker run` is the *loader*.
 
 ### The blobs on disk
 
-Locally, Docker stores every blob under `/var/lib/docker/image/.../blobs/sha256/<digest>` and unpacked layers under `/var/lib/docker/overlay2/` — a plain content-addressed store you now know how to read. (On macOS/Windows these paths live inside Docker Desktop's Linux VM — see [container-internals.md §7](container-internals.md).)
+Locally, Docker's classic store keeps every blob under `/var/lib/docker/image/.../blobs/sha256/<digest>` and unpacked layers under `/var/lib/docker/overlay2/` — a plain content-addressed store you now know how to read. Fresh installs since Docker 29 use containerd's store in a separate directory instead: other paths, same content addressing. (On macOS/Windows these paths live inside Docker Desktop's Linux VM — see [container-internals.md §7](container-internals.md).)
 
 ---
 
