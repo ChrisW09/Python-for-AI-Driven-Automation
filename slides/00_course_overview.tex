@@ -301,7 +301,7 @@
 \section{Getting started}
 % ============================================================
 
-\begin{frame}{LLM providers — local and hosted, four options}
+\begin{frame}{LLM providers: hosted or local, you choose}
   \footnotesize
   \begin{tabular}{lll}
     \toprule
@@ -310,16 +310,20 @@
     OpenAI    & \texttt{OpenAILLM("gpt-6-luna")}              & Reliable default \\
     Anthropic & \texttt{AnthropicLLM("claude-haiku-5-5")}    & Careful tone, coding, agents \\
     Google    & \texttt{GoogleLLM("gemini-3.5-flash-lite")}  & Free tier to start with \\
+    Mistral   & \texttt{get\_llm("mistral")}                 & European provider \\
+    OpenRouter & \texttt{get\_llm("openrouter")}             & Hundreds of models, one key \\
     Ollama    & \texttt{OllamaLLM("llama3.2:3b")}            & \textbf{Local} -- no internet, no key \\
+    LM Studio & \texttt{get\_llm("lmstudio", model="...")}   & \textbf{Local}, with a graphical interface \\
     \bottomrule
   \end{tabular}
-  \vspace{6pt}
+  \vspace{1pt}
   \begin{block}{Default = the offline MockLLM}
     Every AI notebook runs offline by default. Swapping in a real provider is a
     \emph{one-line} change thanks to the unified interface in
-    \texttt{llm\_providers.py} at the repo root.
+    \texttt{llm\_providers.py} at the repo root. \texttt{show\_models()} lists the
+    models to choose from.
   \end{block}
-  \vspace{4pt}
+  \vspace{1pt}
   \begin{exampleblock}{See the dedicated guide}
     Notebook \texttt{08\_ai\_engineering/A1\_llm\_providers\_guide.ipynb} has the
     full setup walk-through, model recommendations, and cost estimates.
@@ -327,7 +331,7 @@
   \note{%
     \textbf{$\sim$6 min.} Point: the course is \textbf{100\,\% offline by default}. Say this early and clearly --- it removes the biggest barrier and the biggest anxiety.\\[2pt]
     \textbf{Nobody needs an API key, a credit card, or an account to complete this course.} Every AI notebook runs against a built-in MockLLM. Repeat it; students who half-heard it will worry for weeks.\\[2pt]
-    Swapping in a real provider is a one-line change through the shared interface in \texttt{llm\_providers.py}: every provider class has the same \texttt{chat()} method.\\[2pt]
+    Swapping in a real provider is a one-line change through the shared interface in \texttt{llm\_providers.py}: every provider class has the same \texttt{chat()} method. Every row offers several models; \texttt{show\_models()} prints them.\\[2pt]
     \emph{Maintainer note:} the model names here mirror the defaults in \texttt{llm\_providers.py}. If you update one, update the other --- and expect this table to date quickly.
   }
 \end{frame}

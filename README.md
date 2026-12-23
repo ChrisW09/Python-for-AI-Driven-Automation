@@ -217,7 +217,7 @@ New here? [`00c_see_it_work.ipynb`](./00_onboarding/00c_see_it_work.ipynb) is a 
 | `scripts/` | Helpers — validate/execute every checkpoint (`test_checkpoints.py`), run every notebook end-to-end, regenerate the hero banner, check NB-number references and relative links |
 | `docs/` | Course-design notes (pedagogical review, module-descriptor coverage) |
 | `docs_site/` | Sphinx documentation site — every module guide + the mini-book chapters as a browsable website; see [Documentation site](#-documentation-site) |
-| `llm_providers.py` | Unified interface to OpenAI / Anthropic / Google / Ollama (+ offline `MockLLM`) |
+| `llm_providers.py` | Unified interface to OpenAI, Anthropic, Google, Mistral, OpenRouter, Ollama, LM Studio (+ offline `MockLLM`) |
 | `tests/` | Offline unit tests for `llm_providers.py` — `python -m pytest tests/` |
 | `previous_versions/` | The legacy flat 19-notebook layout, archived |
 
@@ -270,7 +270,7 @@ All generated inline (no downloads), grouped by the business problem they illust
 - **scikit-learn toy sets** — Iris & Wine (NB 17) and Breast Cancer (NB 18), used briefly to anchor the classic ML examples before switching to the synthetic SaaS data.
 - **Live public APIs** *(no key required)* — Open-Meteo (weather — the running example) and JSONPlaceholder (a fake REST API) in NB 12; **Firecrawl** web scraping into a RAG-ready dataset in the I/O appendix.
 - **Pretrained models** *(models, not datasets — fetched on first use when online, each with an offline fallback)* — sentence-transformers embeddings and small Hugging Face transformers in the embeddings/NLP lessons.
-- **`MockLLM`** — not a dataset, but the deterministic offline model that *produces* the text/JSON for 16 of the AI notebooks; swap one line in [`llm_providers.py`](./llm_providers.py) to call OpenAI / Anthropic / Google / Ollama instead.
+- **`MockLLM`** — not a dataset, but the deterministic offline model that *produces* the text/JSON for 16 of the AI notebooks; swap one line in [`llm_providers.py`](./llm_providers.py) to call a real model instead (OpenAI, Anthropic, Google, Mistral, OpenRouter, Ollama, LM Studio).
 
 ### Going further — real datasets to drop in
 
@@ -323,7 +323,7 @@ Two more conventions you'll see throughout:
 
 ## 🔌 LLM providers
 
-Notebooks 27–32 and 48 run **entirely offline**. NB 28, 29, 31, 32 and 48 use a built-in `MockLLM`; for a real model, swap one line as shown in the guide below. (NB 27 calls no model, and the agent in NB 30 needs the provider's own tool API.) The unified interface in [`llm_providers.py`](./llm_providers.py) supports four providers:
+Notebooks 27–32 and 48 run **entirely offline**. NB 28, 29, 31, 32 and 48 use a built-in `MockLLM`; for a real model, swap one line as shown in the guide below. (NB 27 calls no model, and the agent in NB 30 needs the provider's own tool API.) The unified interface in [`llm_providers.py`](./llm_providers.py) supports these providers:
 
 | Provider | Class | When to use |
 |---|---|---|
@@ -331,6 +331,12 @@ Notebooks 27–32 and 48 run **entirely offline**. NB 28, 29, 31, 32 and 48 use 
 | 🟠 Anthropic | `AnthropicLLM(model="claude-haiku-5-5")` | Long context, careful tone |
 | 🔵 Google | `GoogleLLM(model="gemini-3.5-flash-lite")` | Free tier to start with |
 | 🟣 Ollama | `OllamaLLM(model="llama3.2:3b")` | Local — no internet, key, or cost |
+| ⚪ Mistral | `get_llm("mistral")` | European provider |
+| ⚪ OpenRouter | `get_llm("openrouter", model="openai/gpt-oss-120b")` | Hundreds of models with one key |
+| ⚪ LM Studio | `get_llm("lmstudio", model="...")` | Local, with a graphical interface |
+| ⚪ Any other server | `get_llm("compatible")` | Your own or your university's server (`LLM_BASE_URL`) |
+
+**Every provider offers several models.** `show_models()` prints a selection; for Ollama, for example, `llama3.2:3b`, `ministral-3:3b`, `qwen3.5:4b`, `ministral-3:8b`, `qwen3.5:9b` and `gpt-oss:20b`. Pass the one you want as `model=`.
 
 Set the matching `*_API_KEY` env var for hosted providers (never inline). See [`08_ai_engineering/A1_llm_providers_guide.ipynb`](./08_ai_engineering/A1_llm_providers_guide.ipynb) for setup and cost notes. **Never commit API keys.**
 
