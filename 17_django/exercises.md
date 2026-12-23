@@ -9,7 +9,13 @@ Add `region` (a `ChoiceField`: north/south/east/west) to `ChurnForm`, the `Predi
 
 <details><summary>💡 Solution</summary>
 
-Add `region = forms.ChoiceField(choices=[("north","North"),...])` to `ChurnForm`; add `region = models.CharField(max_length=10)` to `Prediction`; add `"region"` to `PredictionAdmin.list_display`; then `python manage.py makemigrations scoring && python manage.py migrate`. (The scorer can ignore `region` or add a small per-region offset.)
+Add `region = forms.ChoiceField(choices=[("north","North"),...])` to `ChurnForm`; add `region = models.CharField(max_length=10, default="unknown")` to `Prediction` (rows that already exist need a value; without a default, `makemigrations` stops and asks for one); add `"region"` to `PredictionAdmin.list_display`; then run `python manage.py makemigrations scoring` and `python manage.py migrate`.
+
+Three more places need the new field:
+
+- **The scorer.** The views call `churn_probability(**form.cleaned_data)`, so the function now receives `region`. Add a parameter `region=None` in `scorer.py`; otherwise every score fails with a `TypeError`. (The scorer can ignore the value or add a small offset per region.)
+- **The API callers.** `api_score` uses the same form, so a request without `region` now gets a 400.
+- **The tests.** Add `"region": "north"` to the valid payloads in `tests.py` and run `python manage.py test`.
 </details>
 
 ### 2. Filter the history
@@ -22,7 +28,7 @@ The shipped `/history/` page shows every prediction. Add a `?contract=` filter: 
 @login_required
 def history(request):
     rows = Prediction.objects.all()
-    contract = request.GET.get("contract")
+    contract = request.GET.get("contract", "")     # "" and not None: the pager link would say contract=None
     if contract:
         rows = rows.filter(contract=contract)
     paginator = Paginator(rows, per_page=10)
@@ -55,4 +61,4 @@ def test_contract_matters(self):
 </details>
 
 ### 5. (Stretch) Swap in a real model
-Train a small scikit-learn classifier on the synthetic churn data from NB 17 (`05_machine_learning/17_sklearn_basics.ipynb`), `joblib.dump` it, load it once in `ScoringConfig.ready()`, and call it from `churn_probability`. The views, forms, templates, and admin stay untouched — proof the seams are in the right place. (Stuck? [Chapter 7](serving-a-model.md) now walks the full pattern — attempt it first, then compare.)
+Train a small scikit-learn classifier on the synthetic customers from [Lab 2, section 3](lab02_serving_a_model_with_auth.ipynb) (they have the same four fields as the form), `joblib.dump` it, load it once in `ScoringConfig.ready()`, and call it from `churn_probability`. The views, forms, templates, and admin stay untouched — proof the seams are in the right place. (Stuck? [Chapter 7](serving-a-model.md) now walks the full pattern — attempt it first, then compare.)

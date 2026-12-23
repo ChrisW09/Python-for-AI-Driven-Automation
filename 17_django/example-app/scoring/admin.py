@@ -18,3 +18,10 @@ class PredictionAdmin(admin.ModelAdmin):
     # A Prediction is an audit log — nobody should edit one after the fact.
     # `_meta.fields` lists every model field, so this stays correct if fields change.
     readonly_fields = [f.name for f in Prediction._meta.fields]
+
+    # Rows come only from the app: no "Add" button and no "Delete" in the admin.
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

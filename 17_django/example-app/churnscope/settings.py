@@ -14,9 +14,16 @@ SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me-in-production"
 )
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+if not DEBUG and "DJANGO_SECRET_KEY" not in os.environ:
+    raise RuntimeError("DJANGO_DEBUG=0 needs a real key: set DJANGO_SECRET_KEY.")
 ALLOWED_HOSTS = (
     ["*"] if DEBUG else os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
 )
+
+# Behind an HTTPS proxy: e.g. "https://churnscope.example.com" (else forms get a 403).
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o
+]
 
 # --- Applications ---------------------------------------------------------
 INSTALLED_APPS = [

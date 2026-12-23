@@ -77,7 +77,7 @@ That `ready()` seam is exactly what [Exercise 5](exercises.md) asks you to fill.
 **Step 1 — train and dump, outside Django.** Training is a batch job, not web code:
 
 ```python
-# train_model.py — run once, offline (synthetic churn data: NB 17)
+# train_model.py — run once, offline (synthetic churn data: Lab 2, section 3)
 import joblib
 from sklearn.linear_model import LogisticRegression
 
@@ -112,6 +112,8 @@ def load_model():
 
 Why not load in the view? The view runs on **every** request — `joblib.load` there means disk I/O plus unpickling on the hot path, thousands of times, for a file that only changes at deploy time. `ready()` runs once per process: pay the cost at boot, and every request finds a warm model.
 
+> ⚠️ **A model file is code.** `joblib.load` can run any Python code that is hidden in the file. Load only files that you trained yourself, never an upload or a file from an unknown source. The file also belongs to one scikit-learn version: loading it with another version gives a warning and can give wrong results. So write the exact versions into `requirements.txt` (for example `scikit-learn==1.8.0` and `joblib==…`). Without these lines the Docker image cannot start.
+
 **Step 3 — keep the signature.** `churn_probability()` changes inside, not outside:
 
 ```python
@@ -143,4 +145,4 @@ Once the model is a file, "which model produced this score?" becomes a real ques
 MODEL_VERSION = "2026-07-logreg-v1"
 ```
 
-Add `model_version = models.CharField(max_length=40)` to `Prediction`, pass `MODEL_VERSION` wherever the views create a row, then `makemigrations` + `migrate` — the same one-command schema evolution from the [models chapter](models-and-admin.md). This is exactly what the `Prediction` audit log is for: when a score looks wrong next quarter, the row tells you which model made it.
+Add `model_version = models.CharField(max_length=40, default="unversioned")` to `Prediction` (the default fills the rows that already exist), pass `MODEL_VERSION` wherever the views create a row, then `makemigrations` + `migrate` — the same one-command schema evolution from the [models chapter](models-and-admin.md). This is exactly what the `Prediction` audit log is for: when a score looks wrong next quarter, the row tells you which model made it.

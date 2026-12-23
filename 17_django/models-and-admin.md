@@ -43,7 +43,7 @@ Prediction.objects.filter(will_churn=True)              # only churners
 Prediction.objects.filter(contract="month-to-month").order_by("-created_at")[:10]
 ```
 
-Each call returns lazily-evaluated objects and compiles to parameterised SQL (so it's injection-safe by construction).
+`filter` and `order_by` are lazy: they run no SQL until you use the result. `count()` runs its query at once. All of them compile to parameterised SQL (so it's injection-safe by construction).
 
 ## The admin — a back-office for free
 
@@ -56,6 +56,6 @@ class PredictionAdmin(admin.ModelAdmin):
     list_filter  = ("contract", "will_churn")
 ```
 
-Create a login (`python manage.py createsuperuser`), visit `/admin/`, and a non-engineer can search, filter, and inspect every prediction — no extra code. **This is Django's killer feature**: the back-office that would take days in Flask is one file here.
+Create a login (`python manage.py createsuperuser`), visit `/admin/`, and a non-engineer can sort, filter, and inspect every prediction — no extra code. **This is Django's killer feature**: the back-office that would take days in Flask is one file here.
 
-> The version in the example app shows a few more columns (`tenure_months`, `monthly_charges`, `support_tickets`) and adds `readonly_fields = [f.name for f in Prediction._meta.fields]` — every field locked, because a prediction is an audit log that nobody should edit after the fact. The snippet above is the minimal shape; the file is the production-flavoured one.
+> The version in the example app shows a few more columns (`tenure_months`, `monthly_charges`, `support_tickets`) and adds `readonly_fields = [f.name for f in Prediction._meta.fields]` — every field locked, because a prediction is an audit log that nobody should edit after the fact. For the same reason it switches off "Add" and "Delete" (`has_add_permission` and `has_delete_permission` return `False`). The snippet above is the minimal shape; the file is the production-flavoured one.

@@ -54,13 +54,13 @@ A complete, minimal Django project lives in [`example-app/`](example-app/). It h
 
 ```bash
 cd 17_django/example-app
-python -m venv .venv && source .venv/bin/activate   # optional but recommended
+python -m venv .venv && source .venv/bin/activate   # optional but recommended (Windows: .venv\Scripts\activate)
 pip install -r requirements.txt                     # Django (+ gunicorn for the Docker chapter)
 python manage.py migrate                            # create the SQLite database
 python manage.py runserver                          # http://127.0.0.1:8000/
 ```
 
-Open <http://127.0.0.1:8000/>, score a customer, then create an admin login to inspect the log:
+Open <http://127.0.0.1:8000/> and score a customer. Then create an admin login to inspect the log. The server keeps its terminal busy, so open a second one (same folder, same virtual environment):
 
 ```bash
 python manage.py createsuperuser                    # then visit /admin/ — the same login opens /history/

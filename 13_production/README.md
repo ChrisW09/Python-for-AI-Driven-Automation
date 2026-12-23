@@ -6,7 +6,7 @@
 
 **Estimated time:** 5–7 hours.
 
-**Prerequisites:** Module 1 (functions). Helpful: NB 12 (HTTP), NB 31 (the toolkit we'll package).
+**Prerequisites:** Module 1 (functions). Helpful: NB 12 (HTTP), NB 4 and NB 5 (the helper functions we'll package).
 
 ```
                   ┌─────────────────────────────────────┐
@@ -37,7 +37,7 @@
 
 A notebook is a great place to *figure things out* and a terrible place to *deploy* from. This lesson follows one concrete story the whole way through: the loose helpers you've been copy-pasting between notebooks (`call_cost`, `safe_get`, `parse_number`) get assembled — in front of you, on the real filesystem under `/tmp` — into a shippable package called **`costkit`**, a cost toolkit for LLM usage. The mental model is "from a messy workbench to a labelled toolbox": every function gets a drawer (`cost.py`, `parsing.py`), the lid (`__init__.py`) lists the public API, and anyone can carry the whole box to CI, a server, or a teammate's laptop.
 
-By the last cell the project has a standard folder layout, a `pyproject.toml` with declared dependencies, real pytest tests (run in-process from the notebook), a `costkit total ...` CLI a scheduler can invoke, a README and `.gitignore`, and mypy/ruff configuration — plus a detour into what `import` actually does (modules, packages, `sys.path`) and the reproducible virtualenv workflow.
+By the last cell the project has a standard folder layout, a `pyproject.toml` with declared dependencies, real pytest tests (started from the notebook), a `costkit total ...` CLI a scheduler can invoke, a README and `.gitignore`, and mypy/ruff configuration — plus a detour into what `import` actually does (modules, packages, `sys.path`) and the reproducible virtualenv workflow.
 
 > 🎯 **The rule of thumb.** Once *two* notebooks copy-paste the same function, move that function into a project. Once *one* notebook needs to be re-run on a schedule, build the project around it.
 
@@ -109,7 +109,7 @@ Starting from a bare task function, the notebook layers on each production essen
 
 ## How these notebooks work
 
-Both lessons run **100% offline**, like every notebook in this course: NB 45 creates its package on the local filesystem and runs pytest in-process, while NB 46 stands in a 20-line `TinyScheduler` for the `schedule` library and proves cron expressions with pure Python — no server, network, or scheduler daemon required. Each notebook opens with a Colab badge and a time/difficulty line, drops "✋ Quick exercise (~2 min)" checkpoints with collapsible solutions as you go, and closes with ⭐-rated 🧪 practice exercises (including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways, and a self-assessment checklist.
+Both lessons run **100% offline**, like every notebook in this course: NB 45 creates its package on the local filesystem and runs pytest on it, while NB 46 stands in a 20-line `TinyScheduler` for the `schedule` library and proves cron expressions with pure Python — no server, network, or scheduler daemon required. Each notebook opens with a Colab badge and a time/difficulty line, drops "✋ Quick exercise (~2 min)" checkpoints with collapsible solutions as you go, and closes with ⭐-rated 🧪 practice exercises (including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways, and a self-assessment checklist.
 
 ## Where next
 

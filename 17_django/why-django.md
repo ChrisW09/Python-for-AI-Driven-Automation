@@ -2,7 +2,7 @@
 
 > Chapter 2 of [Module 17 — Django for AI Web Apps](README.md).
 
-You already know two ways to put Python on the web from this course:
+There are two other common ways to put Python on the web. You know the first one from this course:
 
 - **FastAPI** (Modules 9, 14) — a thin, fast, async-friendly **API** layer. You hand it functions, it gives you JSON endpoints and auto-docs. Perfect for *serving a model*.
 - **Flask** — a tiny, unopinionated micro-framework. You assemble the pieces you want.
