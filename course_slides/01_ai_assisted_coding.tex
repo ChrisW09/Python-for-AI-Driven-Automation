@@ -952,7 +952,7 @@ py install 3.13
     \end{column}
     \begin{column}{0.47\textwidth}
       \begin{card}[cGray]{\faApple\ \ macOS}[equal height group=d1aPy]
-        Download the macOS installer for \textbf{Python 3.13.x} from \href{https://www.python.org/downloads/}{\texttt{python.org/downloads}} and run it.\par\vspace{2pt}
+        Download the macOS installer for \textbf{Python 3.13.17} (last 3.13 with an installer) from \href{https://www.python.org/downloads/release/python-31317/}{\texttt{python.org/downloads}} and run it.\par\vspace{2pt}
         \muted{\scriptsize On macOS the command is usually \texttt{python3}.}
       \end{card}
     \end{column}
@@ -968,13 +968,13 @@ Python 3.13.x
     \end{column}
     \begin{column}{0.47\textwidth}
       \begin{warnbox}[Why not 3.14 or 3.15?]
-        Brand-new versions such as 3.15 often lack ready-made packages (e.g.\ PyTorch). Python 3.13 works with everything we use.
+        Brand-new versions such as 3.15 often lack ready-made packages (e.g.\ onnxruntime). Python 3.13 works with everything we use.
       \end{warnbox}
     \end{column}
   \end{columns}
-  \note{As of early October 2026 the newest stable release is Python 3.14 (3.14.8, 30 September 2026); 3.15.0 has slipped to 9 October 2026. We deliberately use 3.13: it is still supported (security fixes until October 2029; 3.13.16 of 30 September 2026 is the last 3.13 release with Windows/macOS installers), and all our packages -- including xgboost, numpy, faiss-cpu, chromadb and PyTorch (needed by sentence-transformers in the LLM deck) -- provide ready-made wheels for it. For 3.15, PyTorch and onnxruntime had no wheels yet.\par
+  \note{As of late December 2026 the newest stable release is Python 3.15 (3.15.0 on 9 October 2026, 3.15.3 on 8 December 2026). We deliberately use 3.13: it is still supported (security fixes until October 2029; 3.13.17 of 21 October 2026 is the last 3.13 release with Windows/macOS installers; 3.13.18 is source-only, so do not pick that one on the download page), and all our packages -- including xgboost, numpy, faiss-cpu, chromadb and PyTorch (needed by sentence-transformers in the LLM deck) -- provide ready-made wheels for it. For 3.15, PyTorch now has wheels, but onnxruntime, which chromadb needs, does not (PyPI, 23 December 2026).\par
   Windows: python.org recommends the new \emph{Python install manager} (\texttt{py install}, \texttt{python}); the classic installer has been deprecated since 3.14 but is still available -- if used, tick ``Add python.exe to PATH''.\par
-  Careful on Windows: with the install manager, plain \texttt{python} starts the \emph{newest} installed version (and installs the latest one if none exists -- that will be 3.15 once it is released). So create environments explicitly with \texttt{py -V:3.13 -m venv .venv} (Python docs, ``Using Python on Windows''). Check with \texttt{py list}. Inside an activated venv, \texttt{python} is always the right version.}
+  Careful on Windows: with the install manager, plain \texttt{python} starts the \emph{newest} installed version (and installs the latest one if none exists -- that is now 3.15). So create environments explicitly with \texttt{py -V:3.13 -m venv .venv} (Python docs, ``Using Python on Windows''). Check with \texttt{py list}. Inside an activated venv, \texttt{python} is always the right version.}
 \end{frame}
 
 % ------------------------------------------------------------------
