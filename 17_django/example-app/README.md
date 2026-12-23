@@ -9,9 +9,9 @@ only used by the Dockerfile).
 ```bash
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver          # http://127.0.0.1:8000/
-python manage.py createsuperuser    # then visit /admin/
 python manage.py test               # run the tests
+python manage.py createsuperuser    # login for /admin/ and /history/
+python manage.py runserver          # http://127.0.0.1:8000/ (stop with Ctrl+C)
 ```
 
 `/history/` requires a login — use the superuser you just created (any user works).

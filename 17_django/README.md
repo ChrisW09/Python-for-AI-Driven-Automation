@@ -54,13 +54,13 @@ A complete, minimal Django project lives in [`example-app/`](example-app/). It h
 
 ```bash
 cd 17_django/example-app
-python -m venv .venv && source .venv/bin/activate   # optional but recommended
+python -m venv .venv && source .venv/bin/activate   # optional but recommended (Windows: .venv\Scripts\activate)
 pip install -r requirements.txt                     # Django (+ gunicorn for the Docker chapter)
 python manage.py migrate                            # create the SQLite database
 python manage.py runserver                          # http://127.0.0.1:8000/
 ```
 
-Open <http://127.0.0.1:8000/>, score a customer, then create an admin login to inspect the log:
+Open <http://127.0.0.1:8000/> and score a customer. Then create an admin login to inspect the log. The server keeps its terminal busy, so open a second one (same folder, same virtual environment):
 
 ```bash
 python manage.py createsuperuser                    # then visit /admin/ — the same login opens /history/
@@ -102,7 +102,7 @@ Start with lab 1. Each embeds ✋ checkpoints, 🧪 practice exercises, and a �
 
 ## Where this fits
 
-Flask/FastAPI (Modules 9 & 12) are perfect for a thin model-serving API. Reach for **Django** when the thing around the model grows — users, an admin back-office, many pages, a real schema. Same model, a bigger house to put it in.
+Flask/FastAPI (Modules 9 & 14) are perfect for a thin model-serving API. Reach for **Django** when the thing around the model grows — users, an admin back-office, many pages, a real schema. Same model, a bigger house to put it in.
 
 → Deploy what you build here with **[Module 14 — CI/CD & Deployment](../14_cicd/)** (Docker, GitHub Actions, HTTPS).
 

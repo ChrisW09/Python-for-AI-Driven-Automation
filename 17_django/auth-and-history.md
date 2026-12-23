@@ -52,7 +52,9 @@ One more line wires it up in `scoring/urls.py` — the same pattern as every rou
 path("history/", views.history, name="history"),
 ```
 
-`@login_required` is the whole security story: anonymous visitors get bounced to `LOGIN_URL` with a `?next=/history/` parameter, and after logging in they land right back where they were heading. No session-checking code in your view, ever.
+`@login_required` does the login check: anonymous visitors get bounced to `LOGIN_URL` with a `?next=/history/` parameter, and after logging in they land right back where they were heading. No session-checking code in your view, ever.
+
+It does **not** check what a user may do: every account can read the whole log. For that, Django has permissions. `@permission_required("scoring.view_prediction", raise_exception=True)` (below `@login_required`) lets in only users who have this right (you assign it in the admin) and answers everyone else with a 403.
 
 Two more things worth noticing:
 

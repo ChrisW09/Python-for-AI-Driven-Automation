@@ -32,13 +32,24 @@ The dev defaults are deliberately unsafe. Before you deploy:
 | `SECRET_KEY` | a dev fallback | from an **environment variable**, never committed |
 | `ALLOWED_HOSTS` | `["*"]` | your real domain(s) |
 
-ChurnScope already reads all three from the environment (`churnscope/settings.py`), so production is a matter of *setting* them:
+ChurnScope already reads all three from the environment (`churnscope/settings.py`), so production is a matter of *setting* them. If `DJANGO_DEBUG=0` and the key is missing, the app stops with an error message:
 
 ```bash
 export DJANGO_DEBUG=0
 export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
 export DJANGO_ALLOWED_HOSTS="churnscope.example.com"
+export DJANGO_CSRF_TRUSTED_ORIGINS="https://churnscope.example.com"   # needed behind an HTTPS proxy
 ```
+
+The last line belongs to HTTPS. Nginx ends the encryption and talks plain HTTP to Django. Django then sees that the page address (`https://…`) does not match, and answers every form with **403**. This setting names the address it may trust.
+
+Before you go live, let Django check your settings:
+
+```bash
+python manage.py check --deploy
+```
+
+It lists what is still open, for example `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE` (send cookies only over HTTPS).
 
 ## Serving for real
 
@@ -74,7 +85,8 @@ Open <http://localhost:8000/> and score a customer — same app, now in a box. T
 
 ```bash
 touch db.sqlite3       # must exist before Docker can mount it
-docker run -p 8000:8000 -v "$PWD/db.sqlite3:/app/db.sqlite3" churnscope
+docker run -p 8000:8000 -v "$PWD/db.sqlite3:/app/db.sqlite3" \
+    -e DJANGO_SECRET_KEY="change-me" -e DJANGO_DEBUG=0 -e DJANGO_ALLOWED_HOSTS=localhost churnscope
 ```
 
 For anything real, swap the `DATABASES` dict for Postgres in its own container — which is exactly what Module 14's compose file does.

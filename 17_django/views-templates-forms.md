@@ -36,6 +36,8 @@ def index(request):
 
 `render(request, template, context)` is the workhorse: it fills the template with the context dict and returns an `HttpResponse`.
 
+> ⚠️ **The reload trap.** ChurnScope shows the result directly after the POST. If the user reloads the page, the browser sends the form again, and the same prediction is logged twice. Real apps answer a successful POST with a **redirect** (`return redirect("scoring:history")`): after that, a reload only repeats a harmless GET. This pattern is called *Post/Redirect/Get*.
+
 ## Forms = validation you don't write twice
 
 A **form** declares fields once and gets validation, error messages, and HTML rendering for free (`scoring/forms.py`):
