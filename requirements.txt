@@ -78,12 +78,12 @@ beautifulsoup4>=4.12,<5
 # --- Optional text analytics (Module 11 — topic modeling & sentiment) ---
 # Each notebook runs offline via a scikit-learn stand-in; install to see the real library.
 # bertopic>=0.16                    # NB 41 — embedding topic models (pulls sentence-transformers, umap-learn, hdbscan)
-# stream-topic>=0.1                 # NB 42 — STREAM (AnFreTh/STREAM): unified topic models + evaluation
+# stream-topic[plotting]>=0.3       # needs two extra steps, see the notebook; NB 42 — STREAM (AnFreTh/STREAM): unified topic models + evaluation
 # vaderSentiment>=3.3               # NB 43 — lexicon/rule-based sentiment
 # transformers>=4.40                # NB 43 — transformer sentiment pipelines (also Module 5 A3)
 
 # --- Optional deep tabular learning (Module 12 — DeepTab) ---
-# deeptab>=2.0                      # NB 44 — OpenTabular/DeepTab; deep tabular models, sklearn API (v2 split-config; pulls torch + lightning)
+# deeptab>=2.1                      # needs pandas<3: use a separate environment; NB 44 — OpenTabular/DeepTab; deep tabular models, sklearn API (v2 split-config; pulls torch + lightning)
 
 # --- Optional bigger-than-pandas engines (Module 3 appendix A2) ---
 # The appendix's Parquet sections run on the core stack (pandas + pyarrow);

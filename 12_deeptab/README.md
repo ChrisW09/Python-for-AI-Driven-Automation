@@ -86,7 +86,7 @@ It also showcases DeepTab **v2's split-config API**: instead of one long list of
 Module 12 is **optional** and written in the reference style of the appendices: it focuses on *seeing* a library at work, with ✋ checkpoint exercises (collapsible solutions) at the key decision points rather than a drill-heavy exercise block. It runs **100% offline end-to-end** — the sklearn stand-in keeps every cell executable so you can study the API shape and the GBMs-first reasoning now, and installing `deeptab` later upgrades the same code to the genuine deep models:
 
 ```bash
-pip install deeptab     # optional — pulls torch + lightning
+pip install deeptab     # optional — pulls torch + lightning; needs pandas<3, so use a separate environment
 ```
 
 The disciplines the notebook keeps hammering:
