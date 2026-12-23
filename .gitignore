@@ -192,6 +192,9 @@ tramp
 .env
 .env.*
 .envrc
+
+# Personal Claude Code settings
+.claude/settings.local.json
 # Common API-key / credential filenames
 secrets.json
 credentials.json
