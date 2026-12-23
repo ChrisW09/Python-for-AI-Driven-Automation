@@ -150,7 +150,7 @@ A1 trained an MLP; this notebook steps into the two most-used architectural fami
 
 ### A3 · PyTorch: Fine-Tuning a Transformer — `A3_pytorch_fine_tuning.ipynb`
 
-The most useful skill in practical deep learning today: **transfer learning** — adapting a pretrained model to your task with comparatively little data. The running task is business-flavoured text classification: routing customer-support messages into three intents (billing / account / product) with a DistilBERT-class encoder (`distilbert/distilbert-base-uncased`) via HuggingFace `transformers`. A 🔬 deep dive makes "freeze the body, train the head" concrete with `requires_grad` proofs, then the notebook widens out to LoRA-style PEFT, the fine-tune vs prompt-engineer vs RAG decision map, and serving topics: warmup and schedulers, gradient accumulation, mixed precision (AMP), TorchScript/ONNX export, and dynamic quantization.
+The most useful skill in practical deep learning today: **transfer learning** — adapting a pretrained model to your task with comparatively little data. The running task is business-flavoured text classification: routing customer-support messages into three intents (billing / account / product) with a DistilBERT-class encoder (`distilbert-base-uncased`) via HuggingFace `transformers`. A 🔬 deep dive makes "freeze the body, train the head" concrete with `requires_grad` proofs, then the notebook widens out to LoRA-style PEFT, the fine-tune vs prompt-engineer vs RAG decision map, and serving topics: warmup and schedulers, gradient accumulation, mixed precision (AMP), TorchScript/ONNX export, and dynamic quantization.
 
 **Learning objectives:**
 - Load a pretrained transformer + tokenizer from HuggingFace.
