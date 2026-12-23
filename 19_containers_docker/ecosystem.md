@@ -17,10 +17,12 @@ The through-line is the punchline of [why-containers.md §2](why-containers.md):
 | **runc** | The reference OCI runtime — creates the namespaced/cgrouped process, then exits | The bottom of every stack above (swap-ins: gVisor, Kata, Firecracker-based runtimes for harder isolation) |
 | **Podman** | A daemonless, rootless-first Docker-CLI clone | Red Hat-family Linux; security-conscious shops; HPC-adjacent settings |
 | **CRI-O** | A minimal runtime implementing exactly Kubernetes's CRI (Container Runtime Interface), nothing else | Kubernetes nodes (OpenShift especially); you operate it only if you operate clusters |
-| **Buildah / BuildKit** | Image *builders* decoupled from any daemon | CI systems building images without privileged Docker daemons |
+| **Buildah / BuildKit** | Image *builders* that do not need the Docker daemon | CI systems building images without privileged Docker daemons |
 | **Singularity/Apptainer** | Container runtime for HPC (high-performance computing) clusters — unprivileged by design, images as single files | University clusters and supercomputers, where Docker daemons are forbidden; it runs converted OCI images |
 
 **Podman deserves its own paragraph**, because it's the one you might actually *choose*. Its two architectural differences from Docker: **no daemon** — `podman run` forks the container directly (your shell → conmon → runc → process), so there's no root background service and no all-powerful socket ([container-internals.md §2](container-internals.md)'s warning about `docker.sock` simply has no referent); and **rootless by default** — using user namespaces ([container-internals.md §3](container-internals.md)) so an unprivileged user runs full containers, with "root" inside mapped to their own UID outside. The CLI is deliberately compatible (`alias docker=podman` mostly works, images are the same OCI images, Dockerfiles build unchanged, `podman compose` runs Compose files), so your knowledge transfers ~1:1. Trade-offs: Docker Desktop's polish and ecosystem integrations still lead on Mac/Windows, and some tooling assumes the Docker socket exists. Takeaway: you learned the *format and the model* in this module — the brand of client is a detail.
+
+**Docker Desktop has a licence condition.** It is free for personal use, for education, for non-commercial open source, and for companies with fewer than 250 employees *and* less than $10 million revenue. Others need a paid subscription ([terms](https://docs.docker.com/subscription/desktop-license/)). Docker Engine on Linux is open source and free. Alternatives for a laptop: Podman Desktop, Rancher Desktop, or Colima (macOS and Linux).
 
 ---
 
@@ -49,8 +51,9 @@ A **dev container** flips this module's artifact around: instead of packaging th
 // .devcontainer/devcontainer.json
 {
   "name": "course-ds-env",
-  "build": { "dockerfile": "Dockerfile" },        // or "image": "ghcr.io/org/ds-env:digest…"
-  "runArgs": ["--gpus", "all", "--shm-size=2g"],  // the flags from dockerfiles-for-data-science.md
+  "build": { "dockerfile": "Dockerfile" },        // or "image": "ghcr.io/org/ds-env@sha256:…"
+  "runArgs": ["--shm-size=2g"],                   // the flag from dockerfiles-for-data-science.md
+  "hostRequirements": { "gpu": "optional" },      // adds --gpus all only where a GPU exists
   "mounts": [
     "source=hf-cache,target=/home/vscode/.cache/huggingface,type=volume"
   ],
@@ -59,11 +62,11 @@ A **dev container** flips this module's artifact around: instead of packaging th
   },
   "forwardPorts": [8888],
   "postCreateCommand": "uv sync --locked",
-  "remoteUser": "vscode"                          // non-root, UID-1000 — §5 of volumes-and-networking
+  "remoteUser": "vscode"                          // non-root, UID-1000 — §2 of volumes-and-networking
 }
 ```
 
-Why this lands especially well for data science: **onboarding** becomes "clone, reopen in container" — the new teammate gets CUDA, the pinned lockfile environment, and the right Python in minutes, on any OS; **"works on my machine" dies at development time**, not just deploy time, because everyone (and CI, and Codespaces) shares one pinned image; and it's the cleanest answer to [volumes-and-networking.md §6 Exercise 5](volumes-and-networking.md)'s macOS bind-mount slowness — the heavy filesystem traffic happens *inside* the container while the editor bridges in. Note the composability: every line of that JSON is a concept you already own — a Dockerfile, run flags, mounts, ports, a non-root user. Dev containers are this module's material with an editor attached.
+Why this lands especially well for data science: **onboarding** becomes "clone, reopen in container" — the new teammate gets CUDA, the pinned lockfile environment, and the right Python in minutes, on any OS; **"works on my machine" dies at development time**, not just deploy time, because everyone (and CI, and Codespaces) shares one pinned image; and it can solve the macOS bind-mount slowness of [volumes-and-networking.md §6 Exercise 5](volumes-and-networking.md): choose "Clone Repository in Container Volume", so that the files live inside the Linux VM. With the default, your local folder is still a bind mount and just as slow. Note the composability: every line of that JSON is a concept you already own — a Dockerfile, run flags, mounts, ports, a non-root user. Dev containers are this module's material with an editor attached.
 
 ---
 

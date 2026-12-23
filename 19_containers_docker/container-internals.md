@@ -1,6 +1,6 @@
 # Container internals — what actually happens on `docker run`
 
-You type twelve characters — `docker run app` — and somewhere, a process starts that believes it is alone on a freshly installed machine: it is PID (process ID) 1, it sees an empty process table, its own hostname, its own network card, a filesystem that matches your image, and a memory cap it cannot exceed. None of that is virtualization. Every bit of it is the **host's Linux kernel doing bookkeeping**.
+You type fourteen characters — `docker run app` — and somewhere, a process starts that believes it is alone on a freshly installed machine: it is PID (process ID) 1, it sees an empty process table, its own hostname, its own network card, a filesystem that matches your image, and a memory cap it cannot exceed. None of that is virtualization. Every bit of it is the **host's Linux kernel doing bookkeeping**.
 
 This chapter walks the whole chain: the tools that cooperate between your keystroke and the running process (§2), then the three kernel mechanisms that create the illusion — **namespaces** for *visibility* (§3), **cgroups** for *consumption* (§4), and **capabilities/seccomp** for *permission* (§5) — and closes with the consequences of the fact that everything shares one kernel (§6), including why your Mac secretly runs Linux. [`lab01_container_anatomy.ipynb`](lab01_container_anatomy.ipynb) has you model namespace isolation in pure Python; [images-and-layers.md](images-and-layers.md) already covered the filesystem half of the story, which §2 plugs in.
 
@@ -81,7 +81,7 @@ You can build namespaces without Docker — they're plain kernel features:
 ```bash
 # a shell in fresh pid+mount namespaces; --fork so the shell is PID 1
 sudo unshare --pid --fork --mount-proc bash
-ps aux                     # 2 processes. You just made 1/6 of a container.
+ps aux                     # 2 processes. You just made 2 of the 6 namespaces.
 
 # see any process's namespaces (each is just a numbered kernel object):
 ls -l /proc/self/ns/       # pid, net, mnt, uts, ipc, user, ...

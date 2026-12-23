@@ -51,7 +51,7 @@ The data-science standard kit, assembled:
 # /data          dataset: bind, READ-ONLY
 # hf-cache       model cache: named volume (survives, shared, fast)
 # checkpoints    named volume
-docker run --rm --gpus all --shm-size=2g \
+docker run --rm --gpus all --shm-size=2g -w /workspace \
   -v "$PWD":/workspace \
   -v "$PWD/data":/data:ro \
   -v hf-cache:/home/appuser/.cache/huggingface \
@@ -106,10 +106,12 @@ docker network create mlnet                     # a user-defined bridge network
 docker run -d --name db  --network mlnet -v pgdata:/var/lib/postgresql/data \
   -e POSTGRES_PASSWORD=app postgres:16-alpine
 docker run -d --name api --network mlnet -p 8000:8000 my-model-api
-docker run --rm --network mlnet postgres:16-alpine psql -h db -U postgres  # name, not IP!
+docker run --rm --network mlnet -e PGPASSWORD=app postgres:16-alpine \
+  psql -h db -U postgres -c "SELECT version()"  # name, not IP!
 
-docker network ls / inspect mlnet               # who's attached, what IPs
-docker network connect othernet api             # containers can join several networks
+docker network ls                               # all networks
+docker network inspect mlnet                    # who's attached, what IPs
+docker network connect <other-network> api      # containers can join several networks
 ```
 
 What's happening underneath: a **bridge network** is a virtual switch on the host; each attached container's namespace gets a veth cable plugged into it; and — the crucial service — Docker runs an **embedded DNS server** (at `127.0.0.11` inside each container) that resolves *container names on user-defined networks* to their current IPs. Names are stable; IPs are cattle. When `db` is recreated tomorrow with a new IP, `psql -h db` still lands correctly — which is precisely why [Module 14's app](../14_cicd/docker-compose.md) connects to `postgresql://…@db:5432/…` and never to an address.
@@ -146,9 +148,14 @@ Look at what §2–§4's `docker run` commands have become: names, networks, vol
 ```yaml
 services:
   api:
+    image: my-model-api
+    depends_on: [db]
     ports: ["8000:8000"]          # §3: publishing
     networks: [mlnet]             # §4: shared network + DNS by service name
   db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: app
     volumes:
       - pgdata:/var/lib/postgresql/data   # §2: named volume
     networks: [mlnet]

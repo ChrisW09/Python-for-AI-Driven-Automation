@@ -67,7 +67,7 @@ docker image inspect python:3.12-slim   # Id, RepoDigests, Config.Cmd, RootFS.La
 docker history python:3.12-slim         # layers with sizes; 0B rows are metadata-only
 ```
 
-`Id` = digest of the **config blob** (with the containerd store, the default on fresh installs since Docker 29, it is the manifest digest instead); `RepoDigests` = the pinnable **manifest digest** (what `FROM …@sha256:` uses); `RootFS.Layers` = the ordered **diff-ID stack** (typically ~5 layers for slim); `Config.Cmd` = `["python3"]`, living in the config, not in any filesystem layer.
+`Id` = digest of the **config blob** (with the containerd store, the default on fresh installs since Docker 29, it is the manifest digest instead); `RepoDigests` = the pinnable **manifest digest** (what `FROM …@sha256:` uses); `RootFS.Layers` = the ordered **diff-ID stack** (4 layers for slim in December 2026); `Config.Cmd` = `["python3"]`, living in the config, not in any filesystem layer.
 </details>
 
 ### 2.2 🟢 [python] Digest ≠ tag, in eight lines
@@ -113,7 +113,7 @@ CMD ["python", "src/train.py"]
 <details>
 <summary>Answer key</summary>
 
-(a) **L6–L7** rebuild (L6's copied content changed; L7 follows because its parent changed — cheap). (b) **L4–L7** (L4's content hash changed; the expensive L5 re-runs — this is the edit that hurts). (c) **L2–L7** — instruction text changed near the top, so *everything below* rebuilds, including the pip install, even though no dependency changed; a reason to put volatile `ENV`s *below* the heavy layers when they don't affect them. (d) **Nothing** — `COPY`'s cache key hashes file *content*, not metadata ([images-and-layers.md §7](images-and-layers.md)).
+(a) **L6–L7** rebuild (L6's copied content changed; L7 follows because its parent changed — cheap). (b) **L4–L7** (L4's content hash changed; the expensive L5 re-runs — this is the edit that hurts). (c) **L2–L7** — instruction text changed near the top, so *everything below* rebuilds, including the pip install, even though no dependency changed (BuildKit may still show L3 and L4 as `CACHED`, because creating a folder and copying a file do not use the environment; L5 runs again in any case); a reason to put volatile `ENV`s *below* the heavy layers when they don't affect them. (d) **Nothing** — `COPY`'s cache key ignores the modification time ([images-and-layers.md §7](images-and-layers.md)).
 </details>
 
 ### 2.4 🟡 [docker] Prove that deleting doesn't shrink
@@ -124,15 +124,23 @@ CMD ["python", "src/train.py"]
 <summary>Answer key</summary>
 
 ```dockerfile
-# Dockerfile.two-layers                      # Dockerfile.one-layer
-FROM debian:bookworm-slim                    FROM debian:bookworm-slim
-RUN dd if=/dev/zero of=/big bs=1M count=50   RUN dd if=/dev/zero of=/big bs=1M count=50 \
-RUN rm /big                                      && rm /big
+# Dockerfile.two-layers
+FROM debian:bookworm-slim
+RUN dd if=/dev/urandom of=/big bs=1M count=50
+RUN rm /big
 ```
+
+```dockerfile
+# Dockerfile.one-layer
+FROM debian:bookworm-slim
+RUN dd if=/dev/urandom of=/big bs=1M count=50 && rm /big
+```
+
+(Random bytes, not `/dev/zero`: layers are compressed for the download, and 50 MB of zeros shrink to about 50 KB.)
 
 ```bash
 docker build -f Dockerfile.two-layers -t demo:two . && docker build -f Dockerfile.one-layer -t demo:one .
-docker images demo   # demo:two ≈ base + 50MB; demo:one ≈ base
+docker images demo   # demo:two ≈ base + 50MB (up to +100MB with Docker 29's containerd store); demo:one ≈ base
 ```
 
 Layers are immutable and additive: the second Dockerfile's `rm` in a *later* layer only adds a **whiteout** hiding `/big` — the 50 MB still ships in the earlier layer. Deleting within the same `RUN` means the file never exists when that single layer is snapshotted.
@@ -286,7 +294,7 @@ Expected shape: cold ≈ full download+install either way; warm = instant either
 <details>
 <summary>Answer key</summary>
 
-Dockerfile: `nvidia/cuda:12.9.2-devel` **builder** stage — venv, lockfile copy, cache-mounted `pip install` (extension compiles here) → `nvidia/cuda:12.9.2-runtime` **final** stage — system Python, `COPY --from=builder /opt/venv`, `userdel -r ubuntu` (Ubuntu 24.04 already uses UID 1000) and `useradd --uid 1000 appuser`, `RUN install -d -o appuser /checkpoints` (a new named volume takes over this owner; otherwise it belongs to root and your UID cannot write), `COPY src/` last, exec-form `CMD`. Run line:
+Dockerfile: `nvidia/cuda:12.9.2-devel` **builder** stage — venv, lockfile copy, cache-mounted `pip install` (extension compiles here) → `nvidia/cuda:12.9.2-runtime` **final** stage — system Python, `COPY --from=builder /opt/venv`, `userdel -r ubuntu` (Ubuntu 24.04 already uses UID 1000) and `useradd --uid 1000 appuser`, `RUN install -d -m 1777 /checkpoints` (a new named volume takes over owner and mode; `1777`, as on `/tmp`, lets any UID write, because on a shared server your own UID is usually not 1000), `COPY src/` last, exec-form `CMD`. Run line:
 
 ```bash
 docker run --rm -d --name maria-train \
@@ -372,7 +380,7 @@ One user-defined network `labnet` with all three attached. **Postgres:** no `-p`
 <details>
 <summary>Answer key</summary>
 
-(a) **containerd** (or CRI-O) — the K8s-native lifecycle managers. (b) **Apptainer** (Singularity) — unprivileged HPC runtime that consumes OCI images. (c) **Podman** — daemonless, rootless, CLI-compatible. (d) **BuildKit / Buildah** — daemonless builders. (Older pipelines still use Google's kaniko, which was archived in 2025.) Common thread: one OCI image format throughout; only the runner changes.
+(a) **containerd** (or CRI-O) — the K8s-native lifecycle managers. (b) **Apptainer** (Singularity) — unprivileged HPC runtime that consumes OCI images. (c) **Podman** — daemonless, rootless, CLI-compatible. (d) **Buildah** (no daemon) or **BuildKit** (its own small daemon, which can run rootless). (Older pipelines still use Google's kaniko, which was archived in 2025.) Common thread: one OCI image format throughout; only the runner changes.
 </details>
 
 ### 6.2 🟡 [paper] The Kubernetes decision memo
@@ -416,7 +424,7 @@ FROM python:3.12-slim@sha256:<digest>
 RUN useradd --create-home --uid 1000 runner
 WORKDIR /work
 COPY requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt jupyterlab
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt   # includes jupyterlab, pinned
 USER runner
 EXPOSE 8888
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--no-browser"]
@@ -425,12 +433,13 @@ CMD ["jupyter", "lab", "--ip=0.0.0.0", "--no-browser"]
 ```bash
 # interactive
 docker run --rm -p 127.0.0.1:8888:8888 -v "$PWD":/work course-analysis
-# headless, provably offline
-docker run --rm --network none -v "$PWD":/work -v "$PWD/out":/out course-analysis \
+# headless, provably offline, inputs read-only (create out/ first, or Docker creates it as root)
+mkdir -p out
+docker run --rm --network none -v "$PWD":/work:ro -v "$PWD/out":/out course-analysis \
   jupyter nbconvert --to notebook --execute lesson.ipynb --output /out/lesson-run.ipynb
 ```
 
-Success criteria: rebuild after editing the notebook touches only the code layer (ordering!); the offline run passing proves no hidden downloads; outputs land host-side, owned by UID 1000 = you.
+Success criteria: editing the notebook needs no rebuild at all, because it is mounted and not copied; the offline run passing proves no hidden downloads; outputs land host-side, owned by UID 1000 = you.
 </details>
 
 ### 7.B 🔴 The image-diet ticket
@@ -440,7 +449,7 @@ Success criteria: rebuild after editing the notebook touches only the code layer
 <details>
 <summary>Answer key</summary>
 
-(1) **Base:** CPU service needs no CUDA at all → `python:3.12-slim` by digest (−7 GB; mechanism: base choice, §1 of the DS chapter). (2) **`.dockerignore`** for `data/`, `.git/`, checkpoints (−12.8 GB of context; §5). (3) **Lockfile + CPU wheel index** for torch (−~2.5 GB of bundled CUDA libs; §2, §6). (4) **Multi-stage**: build tools in a builder, `COPY --from` the venv (whiteout economics; [images-and-layers.md §2](images-and-layers.md)/§4). (5) **Model out of the image**: weekly weights → startup download pinned to a model version, cached on a volume (decoupled cadences; §8) — this alone removes 2.2 GB from every code deploy. (6) **Ordering + cache mount**: lockfile→install→code gives the <60 s warm rebuild ([images-and-layers.md §7](images-and-layers.md)). (7) **Hygiene:** non-root `USER`, exec-form CMD, deploy by SHA tag/digest not `:latest`. Landing zone: ~400–700 MB, seconds-scale rebuilds.
+(1) **Base:** CPU service needs no CUDA at all → `python:3.12-slim` by digest (−10 GB; mechanism: base choice, §1 of the DS chapter). (2) **`.dockerignore`** for `data/`, `.git/`, checkpoints (−12.8 GB of context; §5). (3) **Lockfile + CPU wheel index** for torch (−~2.5 GB of bundled CUDA libs; §2, §6). (4) **Multi-stage**: build tools in a builder, `COPY --from` the venv (whiteout economics; [images-and-layers.md §2](images-and-layers.md)/§4). (5) **Model out of the image**: weekly weights → startup download pinned to a model version, cached on a volume (decoupled cadences; §8) — this alone removes 2.2 GB from every code deploy. (6) **Ordering + cache mount**: lockfile→install→code gives the <60 s warm rebuild ([images-and-layers.md §7](images-and-layers.md)). (7) **Hygiene:** non-root `USER`, exec-form CMD, deploy by SHA tag/digest not `:latest`. Landing zone: about 1.1 GB on disk (about 320 MB to download; the CPU version of torch alone unpacks to 800 MB), seconds-scale rebuilds.
 </details>
 
 ### 7.C 🔴 Teach-back: the whiteboard hour

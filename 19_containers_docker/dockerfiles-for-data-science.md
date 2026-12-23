@@ -21,13 +21,13 @@ Every section below exists because one row of that table breaks a naive Dockerfi
 
 The `FROM` line is the biggest single decision in the file. The realistic menu for Python DS work:
 
-| Base | Size (approx.) | What it is | Reach for it when |
+| Base | Size on disk (approx.) | What it is | Reach for it when |
 |---|---|---|---|
 | `python:3.12-slim` | ~120 MB | Official Python on trimmed Debian | **Default.** CPU workloads; wheels cover your deps |
 | `python:3.12` | ~1 GB | Same plus compilers, headers, dev tools | You must compile source packages *and* won't multi-stage (prefer multi-stage instead, §4) |
 | `python:3.12-alpine` | ~50 MB | Python on Alpine Linux (musl libc) | Almost never for DS — see warning below |
-| `nvidia/cuda:12.9.2-runtime-ubuntu24.04` | ~2–3 GB | Ubuntu + CUDA runtime libraries, no Python | GPU inference/training; you add Python (§6) |
-| `nvidia/cuda:12.9.2-devel-ubuntu24.04` | ~7 GB | Above plus `nvcc` compiler + headers | Building CUDA extensions (flash-attention & friends) — builder stage only |
+| `nvidia/cuda:12.9.2-runtime-ubuntu24.04` | ~4 GB (2.4 GB to download) | Ubuntu + CUDA runtime libraries, no Python | GPU inference/training; you add Python (§6) |
+| `nvidia/cuda:12.9.2-devel-ubuntu24.04` | ~10 GB (5.7 GB to download) | Above plus `nvcc` compiler + headers | Building CUDA extensions (flash-attention & friends) — builder stage only |
 | `pytorch/pytorch:2.16.0-cuda13.5-cudnn9-runtime` | ~7 GB | PyTorch's own: Python + torch + CUDA, assembled | Fastest path to a working GPU image; less control |
 | `micromamba` / conda-based images | varies | Conda ecosystems | Your stack genuinely needs conda (geo, some bio); else skip the weight |
 
@@ -76,9 +76,11 @@ Now a one-line lockfile change re-runs the install but pulls almost everything f
 **With `uv`** — the fast Rust-based package manager this course's tooling generation is converging on — the same pattern, plus uv's own speed:
 
 ```dockerfile
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /usr/local/bin/uv
 
-ENV UV_LINK_MODE=copy
+WORKDIR /app
+# uv installs into /app/.venv: without this PATH, `python` does not find the packages
+ENV UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-install-project      # deps only — project code isn't copied yet
@@ -112,7 +114,9 @@ COPY src/ ./src/
 CMD ["python", "-m", "src.serve"]
 ```
 
-The runtime image contains the base's ~120 MB plus *exactly* the venv and your code — the builder's gigabyte of toolchain evaporates. For CUDA-extension builds, the same skeleton with `nvidia/cuda:…-devel` as builder and `…-runtime` as runtime routinely saves 4–5 GB (§6).
+One trap: only the venv is copied. If a compiled package needs a system library (for example `libpq5` or `libgomp1`), install that library with `apt-get` in the runtime stage too, or the import fails there.
+
+The runtime image contains the base's ~120 MB plus *exactly* the venv and your code — the builder's gigabyte of toolchain evaporates. For CUDA-extension builds, the same skeleton with `nvidia/cuda:…-devel` as builder and `…-runtime` as runtime saves about 6 GB on disk (§6).
 
 ---
 
@@ -127,9 +131,9 @@ Both practices come from [Module 14's Dockerfile](../14_cicd/docker.md); what's 
 ```dockerignore
 .git/
 .venv/
-__pycache__/
-*.pyc
-.ipynb_checkpoints/
+**/__pycache__/
+**/*.pyc
+**/.ipynb_checkpoints/
 # datasets: mount at runtime, never bake
 data/
 # weights: see §8
@@ -140,8 +144,10 @@ outputs/
 wandb/
 mlruns/
 # secrets NEVER enter build contexts — see warning below
-.env
+**/.env
 ```
+
+`**/` means "in any folder". Without it a pattern matches only in the top folder of the build context: unlike in `.gitignore`, a plain `*.pyc` misses `src/utils.pyc`.
 
 Comments need their own line here. After a pattern, `#` counts as part of the pattern, and `.env   # secrets` would exclude nothing. The same holds for Dockerfiles, except inside `RUN` lines, where the shell strips the comment.
 
@@ -195,9 +201,10 @@ docker run --rm -p 8888:8888 \
 **Route 2 — add Jupyter to your project image**, so notebooks run in *exactly* the pinned environment your pipeline uses (the reproducibility win — one image for scripts and exploration):
 
 ```dockerfile
-RUN pip install jupyterlab            # in the same locked environment
+RUN pip install jupyterlab            # better: add it to the lockfile (§2)
 # the non-root user from §5: Jupyter refuses to start as root
 USER appuser
+WORKDIR /home/appuser/work
 EXPOSE 8888
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser"]
 ```
@@ -205,7 +212,7 @@ CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser"]
 The three details that make or break it:
 
 - **`--ip=0.0.0.0`** — bind all interfaces, or the published port connects to nothing (the same `127.0.0.1`-inside-a-container trap as [Module 14's uvicorn](../14_cicd/docker.md)).
-- **Mount your notebook directory** (`-v "$PWD":/home/jovyan/work`). Anything saved outside a mount lives in the container's writable layer and **dies with the container** — the classic "my notebooks vanished" incident, dissected in [volumes-and-networking.md](volumes-and-networking.md).
+- **Mount your notebook directory** (Route 1: `-v "$PWD":/home/jovyan/work`, Route 2: `-v "$PWD":/home/appuser/work`). Anything saved outside a mount lives in the container's writable layer and **dies with the container** — the classic "my notebooks vanished" incident, dissected in [volumes-and-networking.md](volumes-and-networking.md).
 - **Keep token auth on** (the URL-with-token it prints). A tokenless Jupyter is remote code execution for anyone who can reach the port; if you must set your own, use `JUPYTER_TOKEN` via `-e`, and publish as `-p 127.0.0.1:8888:8888` on shared machines so only local users can connect.
 
 ---
@@ -240,20 +247,24 @@ Everything above, in one production-shaped GPU inference image:
 # Ubuntu 24.04 ships Python 3.12; on 22.04 the package below does not exist
 FROM nvidia/cuda:12.9.2-devel-ubuntu24.04 AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3.12 python3.12-venv && rm -rf /var/lib/apt/lists/*
+        python3.12 python3.12-dev python3.12-venv && rm -rf /var/lib/apt/lists/*
 RUN python3.12 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 # the LOCKFILE, == pins throughout
 COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install -r requirements.txt              # devel image: CUDA extensions compile fine
+    pip install -r requirements.txt
+# CUDA extensions compile only if torch was built for the same CUDA major version (here 12).
+# The PyPI wheel of torch 2.16 uses CUDA 13: then take a cuda:13 image, or an older torch from a cu12x index.
 
 # ---- Stage 2: runtime — CUDA runtime libs only, no compilers ----
 FROM nvidia/cuda:12.9.2-runtime-ubuntu24.04
 # Ubuntu 24.04 images already have a user "ubuntu" with UID 1000: remove it first
 RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.12 && rm -rf /var/lib/apt/lists/* \
-    && userdel -r ubuntu && useradd --create-home --uid 1000 appuser
+    && userdel -r ubuntu && useradd --create-home --uid 1000 appuser \
+    && install -d -o appuser -g appuser /home/appuser/.cache
+# (a new volume takes over the owner of this directory; without it, it belongs to root)
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app
@@ -289,7 +300,7 @@ Try each before opening the answer.
 <details>
 <summary>Answer</summary>
 
-(1) **NVIDIA Container Toolkit missing/not wired to Docker** — the device/driver mounting shim isn't running: check `docker run --rm --gpus all nvidia/cuda:12.9.2-base-ubuntu24.04 nvidia-smi`; if that fails, it's host setup, not your image. (2) **CPU-only torch wheel in the image** — `pip show torch` / check whether the version string ends in `+cpu`; reinstall from the CUDA wheel index. (3) **CUDA/driver mismatch** — image's CUDA needs a newer driver than the host has: compare the image's CUDA version against the driver ceiling `nvidia-smi` reports; pick an older CUDA base or upgrade the driver. (Also worth one second: did the *actual* run include `--gpus` — orchestrators and scripts sometimes drop it.)
+(1) **The run that printed `False` had no `--gpus` flag** — orchestrators and scripts sometimes drop it: check with `docker inspect --format '{{.HostConfig.DeviceRequests}}' <container>`. (2) **CPU-only torch wheel in the image** — `pip show torch` / check whether the version string ends in `+cpu`; reinstall from the CUDA wheel index. (3) **CUDA/driver mismatch** — image's CUDA needs a newer driver than the host has: compare the image's CUDA version against the driver ceiling `nvidia-smi` reports; pick an older CUDA base or upgrade the driver. (A missing NVIDIA Container Toolkit looks different: `docker run --gpus all` then stops with `could not select device driver` before Python starts. To test the host alone, run `nvidia-smi` in `nvidia/cuda:12.9.2-base-ubuntu24.04`.)
 </details>
 
 **Exercise 3.** Why is a venv the standard vehicle for multi-stage Python builds — i.e., what property makes `COPY --from=builder /opt/venv /opt/venv` work, and what constraint does it impose on the two stages?

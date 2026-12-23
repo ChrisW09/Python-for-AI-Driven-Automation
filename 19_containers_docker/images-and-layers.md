@@ -47,12 +47,12 @@ You can watch the layer stack of any image with `docker history`, which shows on
 docker history python:3.12-slim
 # IMAGE          CREATED BY                                      SIZE
 # <missing>      CMD ["python3"]                                 0B
-# <missing>      RUN ... ./configure ... make install ...        ~45MB   <- Python, built from source
-# <missing>      ADD rootfs.tar.xz /                             ~75MB   <- the Debian base
+# <missing>      RUN ... ./configure ... make install ...        ~40MB   <- Python, built from source
+# <missing>      # debian.sh --arch 'amd64' out/ 'trixie' ...    ~80MB   <- the Debian base
 # ...
 ```
 
-Rows with `0B` are **metadata-only layers** — instructions like `ENV`, `WORKDIR`, `CMD`, `EXPOSE`, `USER` change the image's *config* (§6), not its filesystem, so they add no tarball. Only `FROM`'s base, `COPY`/`ADD`, and filesystem-touching `RUN`s carry weight.
+Rows with `0B` are **metadata-only layers** — instructions like `ENV`, `CMD`, `EXPOSE`, `USER` change the image's *config* (§6), not its filesystem, so they add no tarball. (`WORKDIR` does both: it sets the config and creates the folder, which gives a tiny layer.) Only `FROM`'s base, `COPY`/`ADD`, and filesystem-touching `RUN`s carry weight.
 
 ### Why diff-stacking is worth the complexity
 
@@ -221,7 +221,7 @@ Trace one setting end-to-end and the format clicks: `ENV PYTHONUNBUFFERED=1` in 
 
 ### The blobs on disk
 
-Locally, Docker's classic store keeps every blob under `/var/lib/docker/image/.../blobs/sha256/<digest>` and unpacked layers under `/var/lib/docker/overlay2/` — a plain content-addressed store you now know how to read. Fresh installs since Docker 29 use containerd's store in a separate directory instead: other paths, same content addressing. (On macOS/Windows these paths live inside Docker Desktop's Linux VM — see [container-internals.md §7](container-internals.md).)
+Fresh installs since Docker 29 use containerd's store. It keeps every blob under `/var/lib/containerd/io.containerd.content.v1.content/blobs/sha256/<digest>` — a plain content-addressed store you now know how to read. Docker's classic store keeps only the configs by digest (`/var/lib/docker/image/overlay2/imagedb/content/sha256/`) and the unpacked layers under `/var/lib/docker/overlay2/`; it does not keep the compressed layer files. (On macOS/Windows these paths live inside Docker Desktop's Linux VM — see [container-internals.md §6](container-internals.md).)
 
 ---
 
@@ -231,7 +231,7 @@ You know Module 14's rule — *stable instructions high, volatile instructions l
 
 1. **the parent layer's identity** — a hit requires the whole chain above to have hit; the first miss invalidates everything after it, unconditionally;
 2. **the instruction text**, verbatim — change `RUN pip install -r requirements.txt` to add a single flag and that layer misses;
-3. **for `COPY`/`ADD`: the *content checksum* of every copied file** — not names, not timestamps. Docker hashes the files; `touch requirements.txt` does **not** bust the cache, editing one byte in it does. (This is also why a broad `COPY . .` is cache-poison: *any* file changing anywhere in the context misses that layer — and everything below it.)
+3. **for `COPY`/`ADD`: a checksum over every copied file** — content, name and permissions, but not the modification time. `touch requirements.txt` does **not** bust the cache; editing one byte, renaming a file or `chmod +x` does. (This is also why a broad `COPY . .` is cache-poison: *any* file changing anywhere in the context misses that layer — and everything below it.)
 
 Two subtleties the simple rule hides:
 
