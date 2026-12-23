@@ -8,7 +8,7 @@ Work through the table; most quarters most rows need nothing.
 
 | Surface | What to check | Where |
 |---|---|---|
-| **LLM provider shim** | Default model IDs still current & cheapest-sensible per provider (OpenAI / Anthropic / Google / Ollama); docstring examples match | [`llm_providers.py`](./llm_providers.py) |
+| **LLM provider shim** | Default model IDs still current & cheapest-sensible per provider (OpenAI, Anthropic, Google, Mistral, OpenRouter, Ollama); names in `MODEL_OPTIONS` and addresses in `COMPATIBLE_SERVICES` still valid; docstring examples match | [`llm_providers.py`](./llm_providers.py) |
 | **Provider guide** | Model tables, prices, context windows, free-tier claims | [`08_ai_engineering/A1_llm_providers_guide.ipynb`](./08_ai_engineering/A1_llm_providers_guide.ipynb) |
 | **Vector-store survey** | Product landscape claims (hosted tiers, licenses) | [`08_ai_engineering/A2_vector_stores_survey.ipynb`](./08_ai_engineering/A2_vector_stores_survey.ipynb) |
 | **RAG/agent framework survey** | Framework API idioms still current (LangChain/LlamaIndex move fast) | [`08_ai_engineering/A3_rag_and_agent_frameworks.ipynb`](./08_ai_engineering/A3_rag_and_agent_frameworks.ipynb) |

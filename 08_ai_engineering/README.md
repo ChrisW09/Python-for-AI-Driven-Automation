@@ -43,7 +43,7 @@
 
 | Appendix | Notebook | ⏱ Time | Focus |
 |---|---|---|---|
-| A1 | `A1_llm_providers_guide.ipynb` | 30–45 min | OpenAI / Anthropic / Google / Ollama behind one `chat()` interface (`../llm_providers.py`) — decision table, model picks, cost math |
+| A1 | `A1_llm_providers_guide.ipynb` | 30–45 min | OpenAI, Anthropic, Google, Mistral, OpenRouter, Ollama and LM Studio behind one `chat()` interface (`../llm_providers.py`) — decision table, model picks, cost math |
 | A2 | `A2_vector_stores_survey.ipynb` | 45–60 min | FAISS, Chroma, Qdrant, Weaviate, Pinecone, Milvus, pgvector — index families + a 4-question decision rubric |
 | A3 | `A3_rag_and_agent_frameworks.ipynb` | 45–60 min | LangChain, LlamaIndex, Haystack, DSPy — the same RAG task in each; agent frameworks and agentic RAG; a 3-question rubric |
 
@@ -177,7 +177,7 @@ Appendices are **reference-style**: demo/survey notebooks without the full exerc
 
 ### A1 · LLM Providers Guide — `A1_llm_providers_guide.ipynb`
 
-The reference for swapping the course's `MockLLM` for real intelligence. Surveys the four providers wired into the repo-root `llm_providers.py` — 🟢 OpenAI, 🟠 Anthropic (Claude), 🔵 Google (Gemini), 🟣 Ollama (fully local) — all sharing the same `chat()` interface, so swapping providers in NB 28, 29, 31 and 32 (and the NB 48 capstone) is a one-line change. Covers install/auth for each, common model lists, a side-by-side comparison on the same task, back-of-envelope cost estimation, the embedding equivalents for NB 29 (hosted vs `sentence-transformers` vs `MockEmbedder`), and production patterns (retries, caching, fallbacks).
+The reference for swapping the course's `MockLLM` for real intelligence. Surveys the providers wired into the repo-root `llm_providers.py` — 🟢 OpenAI, 🟠 Anthropic (Claude), 🔵 Google (Gemini), 🟣 Ollama (fully local), and every service with an OpenAI-compatible API (Mistral, OpenRouter, LM Studio, your own server) — all sharing the same `chat()` interface, so swapping providers in NB 28, 29, 31 and 32 (and the NB 48 capstone) is a one-line change. Covers install/auth for each, common model lists, a side-by-side comparison on the same task, back-of-envelope cost estimation, the embedding equivalents for NB 29 (hosted vs `sentence-transformers` vs `MockEmbedder`), and production patterns (retries, caching, fallbacks).
 
 **Decision guidance:** a provider decision table over cost, latency, quality, and data-privacy constraints — plus how to size a local Ollama model to your RAM. 3 ✋ quick checkpoints and 3 exercises (provider-swap drill, cost estimate for your own workload, a local-first dev workflow).
 

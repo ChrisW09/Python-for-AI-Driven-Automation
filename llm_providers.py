@@ -1,7 +1,7 @@
 """Unified LLM-provider toolkit.
 
 This single module gives every AI notebook in the course a way to swap between
-three hosted providers and one local option *without changing application code*.
+hosted and local models *without changing application code*.
 
 Every provider implements the same minimal interface:
 
@@ -18,19 +18,30 @@ Pick the provider that fits your situation:
     OpenAILLM     — gpt-6-luna (default) / gpt-6.1-terra / gpt-6.2-sol. Set OPENAI_API_KEY.
     AnthropicLLM  — claude-haiku-5-5 (default) / claude-sonnet-5-6 / claude-opus-5-6. Set ANTHROPIC_API_KEY.
     GoogleLLM     — gemini-3.5-flash-lite (default) / gemini-3.8-flash. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
-    OllamaLLM     — any model you've `ollama pull`ed locally. No key needed.
+    OllamaLLM     — any model you've `ollama pull`ed locally, e.g. llama3.2:3b (default),
+                    ministral-3:3b, qwen3.5:4b, qwen3.5:9b, gpt-oss:20b. No key needed.
+    OpenAICompatibleLLM — every other service that speaks the OpenAI format:
+                    Mistral, OpenRouter (hundreds of models, one key), LM Studio (local),
+                    or your own / your university's server.
+
+`show_models()` prints the model options for every provider.
 
 Usage in any notebook:
 
     from llm_providers import MockLLM, OpenAILLM, AnthropicLLM, GoogleLLM, OllamaLLM, get_llm
 
-    # Choose ONE — same interface across all five
+    # Choose ONE — same interface everywhere
     llm = MockLLM()                                    # default for the course
     # llm = OpenAILLM(model="gpt-6-luna")
     # llm = AnthropicLLM(model="claude-haiku-5-5")
     # llm = GoogleLLM(model="gemini-3.5-flash-lite")
     # llm = OllamaLLM(model="llama3.2:3b")
-    # ...or by name, e.g. from a config value: llm = get_llm("openai", model="gpt-6-luna")
+    # ...or by name, e.g. from a config value:
+    # llm = get_llm("openai", model="gpt-6-luna")
+    # llm = get_llm("ollama", model="qwen3.5:4b")
+    # llm = get_llm("mistral")                         # needs MISTRAL_API_KEY
+    # llm = get_llm("openrouter", model="openai/gpt-oss-120b")
+    # llm = get_llm("lmstudio", model="<the model you loaded>")
 
     r = llm.chat(messages=[
         {"role": "system", "content": "You are a classifier..."},
@@ -41,7 +52,7 @@ Usage in any notebook:
 The provider classes lazy-import their SDKs, so you only need to pip-install the
 ones you actually use:
 
-    pip install openai            # for OpenAILLM
+    pip install openai            # for OpenAILLM and OpenAICompatibleLLM
     pip install anthropic         # for AnthropicLLM
     pip install google-genai          # for GoogleLLM
     pip install ollama            # for OllamaLLM   (plus a local Ollama server)
@@ -56,6 +67,7 @@ import hashlib
 import inspect
 import random
 import warnings
+from functools import partial
 from typing import Any
 from textwrap import shorten
 
@@ -549,6 +561,107 @@ class OllamaLLM:
 
 
 # =========================================================================
+#  Every other service with an OpenAI-compatible API
+# =========================================================================
+# name -> (base URL, environment variable with the key, default model)
+COMPATIBLE_SERVICES = {
+    "mistral":    ("https://api.mistral.ai/v1",    "MISTRAL_API_KEY",    "mistral-small-latest"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openai/gpt-oss-120b"),
+    "lmstudio":   ("http://localhost:1234/v1",     None,                 None),
+}
+
+
+class OpenAICompatibleLLM:
+    """Any service that offers the Chat Completions format under its own address.
+
+    pip install "openai>=2.0"
+
+    Three ways to use it::
+
+        OpenAICompatibleLLM(service="mistral")          # reads MISTRAL_API_KEY
+        OpenAICompatibleLLM()                           # reads LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+        OpenAICompatibleLLM(model="...", base_url="http://localhost:8000/v1", api_key="...")
+
+    Parameters
+    ----------
+    model : str, optional
+        Model name as the service spells it. Falls back to the service's
+        default, or to ``LLM_MODEL`` when the address comes from
+        ``LLM_BASE_URL``.
+    base_url : str, optional
+        Address of the API, usually ending in ``/v1``. Not together with
+        ``service``.
+    api_key : str, optional
+        Falls back to the environment variable that belongs to the address.
+        A key is never sent to an address it does not belong to. Local servers
+        need none.
+    service : {"mistral", "openrouter", "lmstudio"}, optional
+        Short name for a known address.
+
+    Notes
+    -----
+    Your messages go to the service you choose, so check its privacy terms.
+    Only LM Studio and servers on your own machine keep the data local.
+    """
+
+    def __init__(self, model: str | None = None, base_url: str | None = None,
+                 api_key: str | None = None, service: str | None = None):
+        key_name = None
+        if service is not None and base_url is not None:
+            raise ValueError("Pass service= or base_url=, not both.")
+        if service is not None:
+            if service not in COMPATIBLE_SERVICES:
+                raise ValueError(f"unknown service {service!r}; pick from {sorted(COMPATIBLE_SERVICES)}")
+            base_url, key_name, default_model = COMPATIBLE_SERVICES[service]
+            model = model or default_model
+        elif base_url is None:
+            base_url, key_name = os.getenv("LLM_BASE_URL"), "LLM_API_KEY"
+            model = model or os.getenv("LLM_MODEL")
+        if not base_url:
+            raise ValueError("Set LLM_BASE_URL, or pass service= or base_url=.")
+        if not model:
+            raise ValueError(f"Pass model=, the name of a model that {base_url} offers.")
+        api_key = api_key or (os.getenv(key_name) if key_name else None)
+        if not api_key and service is not None and key_name:
+            raise RuntimeError(f"Set {key_name} in your environment.")
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise ImportError(
+                "OpenAI-compatible services require `pip install openai`."
+            ) from e
+        # Always pass a key: without one the SDK would send your OPENAI_API_KEY.
+        self._client = OpenAI(base_url=base_url, api_key=api_key or "not-needed")
+        self.model = model
+
+    def chat(self, messages, *, temperature=0.0, max_tokens=512, **kwargs):
+        """Send one Chat Completions request.
+
+        Same arguments and result as :meth:`OpenAILLM.chat`. The limit is sent
+        as ``max_tokens``, the name these services share. ``None`` leaves out
+        ``temperature`` or ``max_tokens``.
+        """
+        t0 = time.perf_counter()
+        params = {"model": self.model, "messages": messages}
+        if temperature is not None:
+            params["temperature"] = temperature
+        if max_tokens is not None:
+            params["max_tokens"] = max_tokens
+        params.update(kwargs)            # explicit provider kwargs win
+        resp = self._client.chat.completions.create(**params)
+        text = resp.choices[0].message.content or ""
+        if isinstance(text, list):       # Mistral, when the model thinks first: keep only the answer
+            text = "".join(part["text"] for part in text if part.get("type") == "text")
+        # Some local servers do not report token counts.
+        tokens_in  = resp.usage.prompt_tokens if resp.usage else 0
+        tokens_out = resp.usage.completion_tokens if resp.usage else 0
+        _warn_if_cut_off(text, tokens_out, params.get("max_tokens"))
+        return {"text": text, "model": resp.model or self.model,
+                "tokens_in": tokens_in, "tokens_out": tokens_out,
+                "latency_s": time.perf_counter() - t0}
+
+
+# =========================================================================
 #  EMBEDDERS — same idea, for vector retrieval (NB 29)
 # =========================================================================
 class MockEmbedder:
@@ -633,7 +746,68 @@ PROVIDERS = {
     "anthropic": AnthropicLLM,
     "google":    GoogleLLM,
     "ollama":    OllamaLLM,
+    "compatible": OpenAICompatibleLLM,
+    **{name: partial(OpenAICompatibleLLM, service=name) for name in COMPATIBLE_SERVICES},
 }
+
+# Model options per provider, the default first. Any other model name works, too.
+MODEL_OPTIONS = {
+    "openai": {
+        "gpt-6-luna":            "default; small, fast and cheap",
+        "gpt-6.1-terra":         "middle tier",
+        "gpt-6.2-sol":           "harder reasoning, agents",
+        "gpt-6.3-astra":         "flagship, expensive",
+    },
+    "anthropic": {
+        "claude-haiku-5-5":      "default; small, fast and cheap",
+        "claude-sonnet-5-6":     "best balance for production",
+        "claude-opus-5-6":       "hard reasoning, long drafts, agents",
+        "claude-fable-5-2":      "flagship, expensive",
+    },
+    "google": {
+        "gemini-3.5-flash-lite": "default; small and fast, has a free tier",
+        "gemini-3.8-flash":      "more capable all-rounder",
+        "gemini-4-carbon":       "flagship, expensive",
+    },
+    "mistral": {
+        "mistral-small-latest":  "default; cheap, European provider",
+        "mistral-large-4-0":     "larger model, thinks before it answers",
+    },
+    "openrouter": {
+        "openai/gpt-oss-120b":   "default; strong open-weight model",
+        "google/gemma-4-31b-it": "open-weight model from Google",
+        "qwen/qwen3.7-plus":     "large model from Alibaba",
+    },
+    "ollama": {
+        "llama3.2:3b":           "default; local, 2 GB download, runs on a CPU",
+        "ministral-3:3b":        "local, 3 GB, newer, reads images",
+        "qwen3.5:4b":            "local, 3.3 GB, many languages, can reason",
+        "ministral-3:8b":        "local, 6 GB, good all-rounder for a laptop",
+        "qwen3.5:9b":            "local, 6.6 GB, stronger reasoning",
+        "gpt-oss:20b":           "local, 14 GB, wants a GPU or a recent Mac",
+    },
+    "lmstudio": {
+        "<your model>":          "local; the name LM Studio shows for the model you loaded",
+    },
+}
+
+
+def show_models(provider: str | None = None) -> None:
+    """Print the model options for one provider, or for all of them.
+
+    Examples
+    --------
+    >>> show_models("mistral")
+    mistral
+      mistral-small-latest    default; cheap, European provider
+      mistral-large-4-0       larger model, thinks before it answers
+    """
+    if provider is not None and provider.lower() not in MODEL_OPTIONS:
+        raise ValueError(f"no model list for {provider!r}; pick from {sorted(MODEL_OPTIONS)}")
+    for name in [provider.lower()] if provider else MODEL_OPTIONS:
+        print(name)
+        for model, note in MODEL_OPTIONS[name].items():
+            print(f"  {model:<23} {note}")
 
 
 def get_llm(provider: str = "mock", **kwargs):
@@ -644,15 +818,18 @@ def get_llm(provider: str = "mock", **kwargs):
 
     Parameters
     ----------
-    provider : {"mock", "openai", "anthropic", "google", "ollama"}, default "mock"
-        Short provider name (case-insensitive).
+    provider : str, default "mock"
+        Short provider name (case-insensitive): ``"mock"``, ``"openai"``,
+        ``"anthropic"``, ``"google"``, ``"ollama"``, ``"mistral"``,
+        ``"openrouter"``, ``"lmstudio"``, or ``"compatible"`` for the server in
+        ``LLM_BASE_URL``. :func:`show_models` lists model names.
     **kwargs
         Passed to the provider's constructor, e.g. ``model=``, ``api_key=``
         (hosted providers), ``host=`` (Ollama) or ``seed=`` (mock).
 
     Returns
     -------
-    MockLLM or OpenAILLM or AnthropicLLM or GoogleLLM or OllamaLLM
+    MockLLM, OpenAILLM, AnthropicLLM, GoogleLLM, OllamaLLM or OpenAICompatibleLLM
         A client exposing ``chat(messages, *, temperature, max_tokens, ...)``.
 
     Raises
