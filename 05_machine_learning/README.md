@@ -2,7 +2,7 @@
 
 > 🧭  [◀ Web Scraping](../04_webscraping/)  ·  [🏠 Course home](../README.md)  ·  [Deep Learning with PyTorch ▶](../06_pytorch/)
 
-**Goal:** Train your first models with scikit-learn, evaluate them *honestly*, and learn the feature-engineering moves that separate a 0.65 R² from a 0.85.
+**Goal:** Train your first models with scikit-learn, evaluate them *honestly*, and learn the feature-engineering moves that give a model more to learn from.
 
 **Estimated time:** 6–8 hours (core lessons 17–19); the five optional appendices add roughly 5–7 hours more.
 **Prerequisites:** Modules 1–3. Especially NB 8 (NumPy shapes) and NB 10 (statistics — for the metrics).
@@ -126,7 +126,7 @@ When scikit-learn isn't enough and you need to train your own neural network, Py
 - Diagnose and avoid the four classic bugs: NaN loss, frozen gradients, leaked test data, wrong device.
 - Train a small MLP on a tabular dataset and beat a logistic-regression baseline.
 
-**Sections:** 1 Smoke test · 2 Tensors · 3 Autograd in one minute · 4 A model in 6 lines (`nn.Module`) · 5 The canonical training loop · 6 DataLoaders · 7 A real tabular dataset — beat the logistic baseline · 8 Saving and loading · 9 The four bugs you will hit · 10 Regularisation · 11 Learning-rate schedules · 12 A reusable `fit()` · 13 Reproducibility & device-agnostic code.
+**Sections:** 1 Smoke test · 2 Tensors · 3 Autograd in one minute · 4 A model in 6 lines (`nn.Module`) · 5 The canonical training loop · 6 DataLoaders · 7 A tabular dataset — beat the logistic baseline · 8 Saving and loading · 9 The four bugs you will hit · 10 Regularisation · 11 Learning-rate schedules · 12 A reusable `fit()` · 13 Reproducibility & device-agnostic code.
 
 **Practice:** 4 ✋ quick-exercise checkpoints · 2 🧪 exercises (add early stopping; compare to a much smaller MLP).
 
@@ -150,7 +150,7 @@ A1 trained an MLP; this notebook steps into the two most-used architectural fami
 
 ### A3 · PyTorch: Fine-Tuning a Transformer — `A3_pytorch_fine_tuning.ipynb`
 
-The most useful skill in practical deep learning today: **transfer learning** — adapting a pretrained model to your task with comparatively little data. The running task is business-flavoured text classification: routing customer-support messages into three intents (billing / account / product) with a DistilBERT-class encoder (`distilbert-base-uncased`) via HuggingFace `transformers`. A 🔬 deep dive makes "freeze the body, train the head" concrete with `requires_grad` proofs, then the notebook widens out to LoRA-style PEFT, the fine-tune vs prompt-engineer vs RAG decision map, and serving topics: warmup and schedulers, gradient accumulation, mixed precision (AMP), TorchScript/ONNX export, and dynamic quantization.
+The most useful skill in practical deep learning today: **transfer learning** — adapting a pretrained model to your task with comparatively little data. The running task is business-flavoured text classification: routing customer-support messages into three intents (billing / account / product) with a DistilBERT-class encoder (`distilbert/distilbert-base-uncased`) via HuggingFace `transformers`. A 🔬 deep dive makes "freeze the body, train the head" concrete with `requires_grad` proofs, then the notebook widens out to LoRA-style PEFT, the fine-tune vs prompt-engineer vs RAG decision map, and serving topics: warmup and schedulers, gradient accumulation, mixed precision (AMP), TorchScript/ONNX export, and dynamic quantization.
 
 **Learning objectives:**
 - Load a pretrained transformer + tokenizer from HuggingFace.
@@ -166,7 +166,7 @@ The most useful skill in practical deep learning today: **transfer learning** �
 
 ### A4 · TabPFN: Tabular Foundation Models — `A4_tabpfn_priorlab.ipynb`
 
-Gradient-boosted trees have long been the tabular default — TabPFN (PriorLabs; Hollmann et al., ICLR 2023 / Nature 2025) does something genuinely surprising: a transformer *pretrained on millions of synthetic tabular datasets* solves a new task in a **single forward pass** — no gradient descent, no hyperparameter grid. The notebook explains the prior-fitted-network idea, builds the in-context-learning mental model with a runnable weighted-NN analogy (explicitly flagged as an analogy for the data-flow, *not* the mechanism), benchmarks sklearn baselines on a small tabular task, then shows the local TabPFN API, the PriorLabs cloud API for bigger jobs, and TabPFN-TS for zero-shot time-series forecasting — plus the honest limits (~10 k rows × 100 features × 10 classes).
+Gradient-boosted trees have long been the tabular default — TabPFN (PriorLabs; Hollmann et al., ICLR 2023 / Nature 2025) does something genuinely surprising: a transformer *pretrained on millions of synthetic tabular datasets* solves a new task in a **single forward pass** — no gradient descent, no hyperparameter grid. The notebook explains the prior-fitted-network idea, builds the in-context-learning mental model with a runnable weighted-NN analogy (explicitly flagged as an analogy for the data-flow, *not* the mechanism), benchmarks sklearn baselines on a small tabular task, then shows the local TabPFN API, the PriorLabs cloud API for bigger jobs, and TabPFN-TS for zero-shot time-series forecasting — plus the honest limits (GPU memory for large tables, and weights that are free for non-commercial use only).
 
 **Learning objectives:**
 - Understand the *prior-fitted network* idea: a model pretrained on Bayesian inference itself.
@@ -200,7 +200,7 @@ NB 18 taught you to calibrate probabilities — but a calibrated model still giv
 
 ## How these notebooks work
 
-Every notebook opens with a Colab badge and a metadata line (module · estimated time · difficulty), then teaches in a steady rhythm: short explained code cells, ✋ **Quick exercise (~2 min)** checkpoints with collapsible solutions, 🔬 "what actually happens" deep dives and 🔮 predict-the-output boxes, then a closing block of 🧪 practice exercises (⭐-rated, including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways and a self-assessment. One drumbeat runs through the whole module: always split; never tune on the test set; read the confusion matrix, not just accuracy; treat probabilities — not labels — as the model's real output; and hunt target leakage relentlessly. Everything runs 100% offline on synthetic or sklearn built-in data. The appendices are optional reference-style demos with lighter scaffolding: they showcase real libraries (PyTorch, HuggingFace, TabPFN, MAPIE) but always run end-to-end without them via built-in stand-ins or graceful skips — the heavy dependencies stay commented out at the bottom of `requirements.txt` until you choose to install them.
+Every notebook opens with a Colab badge and a metadata line (module · estimated time · difficulty), then teaches in a steady rhythm: short explained code cells, ✋ **Quick exercise (~2 min)** checkpoints with collapsible solutions, 🔬 "what actually happens" deep dives and 🔮 predict-the-output boxes, then a closing block of 🧪 practice exercises (⭐-rated, in NB 17 and 18 including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways and a self-assessment. One drumbeat runs through the whole module: always split; never tune on the test set; read the confusion matrix, not just accuracy; treat probabilities — not labels — as the model's real output; and hunt target leakage relentlessly. Everything runs 100% offline on synthetic or sklearn built-in data. The appendices are optional reference-style demos with lighter scaffolding: they showcase real libraries (PyTorch, HuggingFace, TabPFN, MAPIE) but always run end-to-end without them via built-in stand-ins or graceful skips — the heavy dependencies stay commented out at the bottom of `requirements.txt` until you choose to install them.
 
 ## Where next
 
@@ -210,4 +210,4 @@ Every notebook opens with a Colab badge and a metadata line (module · estimated
 
 ---
 
-📝 **Finished this module?** Test yourself with the [Module 5 quiz](../quizzes/quiz_05_machine_learning.ipynb) — five questions, ~10 minutes.
+📝 **Finished this module?** Test yourself with the [Module 5 quiz](../quizzes/quiz_05_machine_learning.ipynb) — five questions, ~12 minutes.

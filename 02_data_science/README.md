@@ -77,7 +77,7 @@ The mental model to keep: a DataFrame is a **spreadsheet you can program** — r
 
 ### 08 · NumPy Fundamentals: Vectorised Math for AI Workloads — `08_numpy_fundamentals.ipynb`
 
-NumPy is the bedrock of the Python data-science ecosystem — pandas, scikit-learn, TensorFlow and PyTorch all store data as NumPy arrays under the hood. For AI work specifically, *everything* (token counts, costs, latencies, probabilities, embeddings, model weights) eventually lives in an array. The running example is the **latencies of our LLM API calls**: first a few raw call times, then a matrix of 3 models × 4 latency stats, building up to an end-of-notebook A/B test of two providers.
+NumPy is the bedrock of the Python data-science ecosystem — pandas, scikit-learn, TensorFlow and PyTorch all build on NumPy arrays or exchange data with them directly. For AI work specifically, *everything* (token counts, costs, latencies, probabilities, embeddings, model weights) eventually lives in an array. The running example is the **latencies of our LLM API calls**: first a few raw call times, then a matrix of 3 models × 4 latency stats, building up to an end-of-notebook A/B test of two providers.
 
 The one mental model behind all of it: an array is **one flat, typed block of memory**, not a Python list of boxed objects — the speed, slices-as-views behaviour, broadcasting, and `dtype` surprises all follow from that single fact. "🔬 What actually happens" deep-dives cover why `arr * 2` beats a Python loop and walk the broadcasting algorithm step by step.
 
@@ -113,7 +113,7 @@ The workflow to internalise: **question → one-liner → `hue=`/`ax=`** — mat
 
 **Practice:** 3 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. a "Refactor me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐: the everything-plot, small multiples, stacked shared-axis panels, grouped box plots) · 🎁 mini-project: *Build a 2×2 AI-ops dashboard*.
 
-**Files/datasets:** `../data/penguins.csv` for the Palmer Penguins showcase (falls back to seaborn's built-in copy if the file isn't found); the 500-call dataset is generated in-notebook.
+**Files/datasets:** `../data/penguins.csv` for the Palmer Penguins showcase (if the file isn't found, seaborn downloads a copy); the 500-call dataset is generated in-notebook.
 
 ### 10 · Statistics That Pay for Themselves — `10_statistics_basics.ipynb`
 
@@ -177,7 +177,7 @@ When you have lots of related series, rich covariates, or long horizons with str
 
 ### A4 · Forecasting Foundation Models (TimesFM, Chronos, TabPFN-TS) — `A4_forecasting_foundation_models.ipynb`
 
-In 2024 forecasting had its *ChatGPT moment*: pretrained foundation models that **zero-shot a forecast** on a series they've never seen, often matching or beating well-tuned classical models out of the box. This appendix surveys the three you'll hear about most — **Google TimesFM** (decoder-only patch transformer), **Amazon Chronos** (first a T5 that reads values as tokens, today a patch model) and **PriorLabs TabPFN-TS** — shows each API on the same demand series as A1–A3, and finishes with an honest discussion of when foundation models beat classical and when they don't.
+In 2024 forecasting had its *ChatGPT moment*: pretrained foundation models that **zero-shot a forecast** on a series they've never seen, often matching well-tuned classical models out of the box. This appendix surveys the three you'll hear about most — **Google TimesFM** (decoder-only patch transformer), **Amazon Chronos** (first a T5 that reads values as tokens, today a patch model) and **PriorLabs TabPFN-TS** — shows each API on the same demand series as A1–A3, and finishes with an honest discussion of when foundation models beat classical and when they don't.
 
 **Demos:** `timesfm`, `chronos-forecasting`, `tabpfn-time-series` — each shown as ready-to-uncomment API recipes. Runs offline via §6's stand-in: a strong classical baseline compared against an "ensemble of priors" proxy that mimics the pretrained-then-condition behaviour, plus a tiny offline "history in, forecast out, no fitting" analogy. **Practice:** 3 ✋ checkpoints · 2 🧪 exercises (a "cold-start" sweep; a hybrid foundation-forecast + residual-GBM model).
 
@@ -197,4 +197,4 @@ Every lesson opens with a metadata line (module · estimated time · difficulty)
 
 ---
 
-📝 **Finished this module?** Test yourself with the [Module 2 quiz](../quizzes/quiz_02_data_science.ipynb) — five questions, ~10 minutes.
+📝 **Finished this module?** Test yourself with the [Module 2 quiz](../quizzes/quiz_02_data_science.ipynb) — five questions, ~12 minutes.
