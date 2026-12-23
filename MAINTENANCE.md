@@ -33,8 +33,10 @@ Anything *not* on this list — synthetic-data lessons, statistics, sklearn/pand
 > the counts and cross-references live in prose.
 
 1. **Re-execute edited notebooks in place** — outputs are committed deliberately:
-   `jupyter nbconvert --to notebook --execute --inplace <nb>`
-   (exception: NB 24 hangs under `--inplace`; use `--output tmp` and move back).
+   `jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=120 <nb>`
+   (keep the time limit: without it, a slider cell — `interact(...)` in NB 23, 24, 26 and Module 7 A1 —
+   sometimes waits forever although its output is complete. With the limit, the run continues after
+   at most two minutes; a cell that really needs longer fails, so raise the limit for that notebook).
 2. **Checkpoints:** `python3 scripts/test_checkpoints.py` — must end "All checkpoints OK" (add `--exec` for the full kernel gate on the notebooks you touched).
 3. **Solution fences:** every ```` ```python ```` fence inside a `<details>` block is *never* executed by nbconvert — extract them into a throwaway copy and run them against the notebook's final state (the `run_solutions` pattern) before trusting them.
 4. **Cross-references:** `python3 scripts/check_nb_references.py` — NB numbers, literal notebook filenames, and every relative link / image in the markdown and notebooks must resolve (catches a doc still pointing at a renamed or deleted file).

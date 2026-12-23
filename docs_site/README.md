@@ -14,6 +14,9 @@ make html
 open _build/html/index.html        # Windows: start _build\html\index.html
 ```
 
+Without `make` (for example on Windows), run the two steps of `make html` yourself:
+`python generate.py`, then `python -m sphinx -W --keep-going -b html . _build/html`.
+
 `make html` first runs `generate.py`, which assembles the Sphinx source tree
 (`modules/`, `extras/`, `_static/`) from the repository's markdown and rewrites
 relative links so they resolve in the built site. Those directories and

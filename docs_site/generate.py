@@ -125,7 +125,7 @@ def check_index_covers_modules() -> None:
     The cost of writing them out is that adding a module could silently leave it
     out of the sidebar — so check here instead, where `make html` runs first.
     """
-    index = (HERE / "index.md").read_text()
+    index = (HERE / "index.md").read_text(encoding="utf-8")
     listed = set(re.findall(r"^modules/(\d{2}_[a-z0-9_]+)/index\s*$", index, re.M))
     actual = {m.name for m in MODULE_DIRS}
     missing, extra = actual - listed, listed - actual
@@ -160,7 +160,7 @@ def main() -> None:
         dest_dir.mkdir(parents=True)
         doc_dir = f"modules/{mod.name}"
 
-        raw_readme = readme.read_text()
+        raw_readme = readme.read_text(encoding="utf-8")
         chapters = chapter_order(mod, raw_readme)
         body = rewrite_links(raw_readme, mod, doc_dir)
         if chapters:
@@ -170,17 +170,19 @@ def main() -> None:
                 + entries
                 + "\n```\n"
             )
-        (dest_dir / "index.md").write_text(body)
+        (dest_dir / "index.md").write_text(body, encoding="utf-8")
 
         for ch in chapters:
             (dest_dir / ch).write_text(
-                rewrite_links((mod / ch).read_text(), mod, doc_dir)
+                rewrite_links((mod / ch).read_text(encoding="utf-8"), mod, doc_dir),
+                encoding="utf-8",
             )
         module_pages.append(f"modules/{mod.name}/index")
 
     for slug, src in EXTRAS.items():
         (HERE / "extras" / f"{slug}.md").write_text(
-            rewrite_links(src.read_text(), src.parent, "extras")
+            rewrite_links(src.read_text(encoding="utf-8"), src.parent, "extras"),
+            encoding="utf-8",
         )
 
     print(f"generated {len(module_pages)} module sections + {len(EXTRAS)} extras")

@@ -143,7 +143,9 @@ def run_kernel(path, timeout):
     run_nb = copy.deepcopy(nb)
     run_nb.cells = out
     client = NotebookClient(
-        run_nb, timeout=timeout, allow_errors=True, kernel_name="python3",
+        run_nb, allow_errors=True, kernel_name="python3",
+        # slider cells can miss their reply, see run_all_notebooks.py
+        timeout_func=lambda cell: min(timeout, 15) if "interact(" in cell.source else timeout,
         resources={"metadata": {"path": os.path.dirname(os.path.abspath(path))}},
     )
     problems = []
