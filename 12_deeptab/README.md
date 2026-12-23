@@ -91,7 +91,7 @@ pip install deeptab     # optional — pulls torch + lightning; needs pandas<3, 
 
 The disciplines the notebook keeps hammering:
 
-- **Try gradient boosting first.** On small/medium tabular data, a tuned GBM is usually the bar to beat — on the 400-row churn table the offline neural net is slightly ahead, but with 100 test rows that is noise; on the revenue target plain linear regression wins. Deep tabular models earn their keep with **large data, multimodal inputs, transfer, or distributional needs**.
+- **Try gradient boosting first.** On small/medium tabular data, a tuned GBM is usually the bar to beat — on the 400-row churn table the offline neural net is slightly ahead and the real Mambular model slightly behind, but with 100 test rows that is noise; on the revenue target plain linear regression wins. Deep tabular models earn their keep with **large data, multimodal inputs, transfer, or distributional needs**.
 - **Predict distributions, not just points.** For pricing, risk, demand and inventory, the *spread* matters as much as the mean — that's what the `*LSS` variants give you. Pair with conformal prediction (A5) for calibrated intervals.
 - **One API, many architectures.** Swapping `MambularClassifier` → `FTTransformerClassifier` is a one-word change — so benchmark several, don't marry the first.
 
