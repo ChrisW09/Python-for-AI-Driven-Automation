@@ -61,10 +61,28 @@ def derive_colab_count(readme_text):
     return len(set(links))
 
 
+def section_count_failures(readme_text):
+    """Each collapsible README section says "N notebooks"; compare N with the
+    Colab links listed inside that section."""
+    sections = re.findall(
+        r"<summary><b>(.*?)</b>.*?(\d+) notebooks?</summary>(.*?)</details>",
+        readme_text, flags=re.S,
+    )
+    failures = [] if sections else ["README.md [sections]: no section counts found"]
+    for title, said, body in sections:
+        listed = derive_colab_count(body)
+        if int(said) != listed:
+            failures.append(
+                f"README.md [section '{title}']: says {said}, lists {listed} notebooks"
+            )
+    return failures
+
+
 # (file, human label, regex with ONE capture group, which derived count, expected #matches)
 CHECKS = [
     ("README.md", "badge", r"badge/(\d+)%20checkpoints", "checkpoints", 1),
     ("README.md", "headline notebooks", r"(\d+) runnable notebooks", "notebooks", 1),
+    ("README.md", "one-click links", r"one-click links to all (\d+) notebooks", "notebooks", 1),
     ("README.md", "headline checkpoints", r"(\d+) in-lesson checkpoints", "checkpoints", 1),
     ("README.md", "'across the course'", r"\*\*(\d+) across the course\*\*", "checkpoints", 2),
     ("README.md", "path-table appendices", r"\+ (\d+) optional appendices", "appendices", 1),
@@ -117,12 +135,14 @@ def main():
             f"tree has {derived['notebooks']} — a notebook is missing its Colab row"
         )
 
+    failures += section_count_failures(readme)
+
     if failures:
         print(f"\nFAILED — {len(failures)} stale count(s):")
         for f in failures:
             print("  " + f)
         sys.exit(1)
-    print(f"All {len(CHECKS) + 1} count locations agree with the tree.")
+    print(f"All {len(CHECKS) + 1} count locations and the README section counts agree with the tree.")
 
 
 if __name__ == "__main__":

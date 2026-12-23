@@ -29,9 +29,9 @@ Everything in this module runs **100% offline**: NB 14 parses an inline mock web
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll build |
 |---|---|---|---|---|
-| 47 | `14_web_scraping_fundamentals.ipynb` | ~70 min | Intermediate | A polite, paginated scraper — BeautifulSoup, CSS selectors, tables → pandas, `robots.txt`, throttling & caching |
-| 48 | `15_scraping_with_firecrawl.ipynb` | ~60 min | Intermediate | Managed scraping with Firecrawl — scrape/crawl/map/search, schema-driven **typed JSON** extraction |
-| 49 | `16_openalex_scholarly_data.ipynb` | ~65 min | Intermediate | A scholarly-data pipeline on the **OpenAlex** open API — filtering, cursor pagination, a citations mini-analysis |
+| 14 | `14_web_scraping_fundamentals.ipynb` | ~70 min | Intermediate | A polite, paginated scraper — BeautifulSoup, CSS selectors, tables → pandas, `robots.txt`, throttling & caching |
+| 15 | `15_scraping_with_firecrawl.ipynb` | ~60 min | Intermediate | Managed scraping with Firecrawl — scrape/crawl/map/search, schema-driven **typed JSON** extraction |
+| 16 | `16_openalex_scholarly_data.ipynb` | ~65 min | Intermediate | A scholarly-data pipeline on the **OpenAlex** open API — filtering, cursor pagination, a citations mini-analysis |
 
 ## Notebook guides
 
