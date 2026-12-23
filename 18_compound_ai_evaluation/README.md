@@ -92,13 +92,14 @@ The lab embeds ✋ quick checkpoints, 🧪 practice exercises (including a 🐞 
 Both notebooks (lesson and lab) run end-to-end **without** CAFE — the library sections are guarded and skip gracefully. To run the real thing:
 
 ```bash
-git clone https://github.com/fabian-lu/Cafe.git && cd Cafe
-pip install -e "packages/cafe-core[all]"
+pip install "cafe-core[all]"
 # macOS: brew install r        Debian/Ubuntu: sudo apt install r-base
-Rscript -e 'install.packages(c("ordinal", "lme4"))'
+Rscript -e 'install.packages(c("ordinal", "lme4"), repos="https://cloud.r-project.org")'
 cafe doctor          # verify Python + R + LLM access
 cafe run example     # bundled toy study — no API keys needed
 ```
+
+To get the example notebooks or the web app as well, clone [the repository](https://github.com/fabian-lu/Cafe) and run `pip install -e "packages/cafe-core[all]"` inside it.
 
 CAFE requires **Python ≥ 3.11** and **R** (the ordinal/logistic mixed models run through R's `ordinal` and `lme4` packages).
 
