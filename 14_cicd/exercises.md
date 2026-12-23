@@ -230,7 +230,7 @@ git push origin main
 
 GitHub only runs workflows under the **repository root** `.github/workflows/`.
 The module co-locates the file for teaching; the `APP_DIR` env var already points
-at the module path, so no edits are needed after the copy.
+at the module path, so after the copy you only put your own (lowercase) owner into `IMAGE_PREFIX`.
 </details>
 
 ### 3.3 🔴 Add a lint gate that blocks the build
@@ -241,7 +241,7 @@ at the module path, so no edits are needed after the copy.
 <details>
 <summary>Answer key</summary>
 
-Add `ruff==0.8.4` to `requirements.txt` (or install in the step), then add to the
+Add `ruff==0.17.8` to `requirements.txt` (or install in the step), then add to the
 `test` job:
 
 ```yaml
@@ -315,7 +315,7 @@ tag CI already pushes:
 
 ```yaml
   backend:
-    image: ghcr.io/chrisw09/example-app-backend:9f3c1ab
+    image: ghcr.io/chrisw09/example-app-backend:9f3c1ab   # shortened: use the full 40-character SHA
 ```
 
 Roll back by changing the tag to a previous SHA and re-running `docker compose up
@@ -481,7 +481,7 @@ echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/
 ```
 
 Shows `issuer=...Let's Encrypt...`, `notBefore`, and `notAfter`. Let's Encrypt
-certs last 90 days, which is why renewal must be automated.
+certs last 90 days at most (64 from February 2027), which is why renewal must be automated.
 </details>
 
 ### 7.2 🟡 Obtain a certificate and force HTTPS
@@ -493,8 +493,12 @@ Nginx redirect from port 80 to 443.
 <summary>Answer key</summary>
 
 ```bash
-sudo certbot certonly --standalone -d example.com -d www.example.com
+sudo certbot certonly --standalone -d example.com -d www.example.com \
+  --pre-hook  "docker compose -f /opt/example-app/docker-compose.yml stop nginx" \
+  --post-hook "docker compose -f /opt/example-app/docker-compose.yml start nginx"
 ```
+
+The hooks free port 80 for a moment, because the `nginx` container already uses it.
 
 Then in Nginx, redirect HTTP to HTTPS:
 
@@ -524,7 +528,7 @@ systemctl list-timers | grep certbot   # the certbot.timer runs renew twice dail
 ```
 
 Certbot installs a systemd timer (or cron job) that runs `certbot renew`; it only
-renews certs within 30 days of expiry. A **deploy hook** should reload Nginx after
+renews certs in the last third of their lifetime. A **deploy hook** should reload Nginx after
 renewal: `--deploy-hook "docker compose -f /opt/example-app/docker-compose.yml exec nginx nginx -s reload"`
 (or restart the nginx service) so the new cert is picked up.
 </details>
@@ -666,7 +670,7 @@ exposing `/metrics`), then add to Compose:
     networks: [appnet]
   grafana:
     image: grafana/grafana
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]   # ufw does not cover published ports, so bind to loopback
     networks: [appnet]
 ```
 
@@ -807,6 +811,7 @@ Run two replicas:
 
 ```bash
 docker compose up -d --scale backend=2
+docker compose exec nginx nginx -s reload   # nginx looks up "backend" only at start or reload
 ```
 
 Docker's DNS returns multiple IPs for the `backend` service; Nginx's

@@ -271,8 +271,8 @@ We've met most keys in Stage 2. Here's what's new across the four services:
   container's 80, making it the single public entrance. Its `depends_on:` is the
   *list* form (`- backend` / `- frontend`) — note this waits only for those
   containers to *start*, not to be healthy (they have no compose-level
-  healthcheck here), which is fine because Nginx tolerates a brief upstream
-  hiccup and retries.
+  healthcheck here), which is fine because Nginx only needs the names to
+  resolve when it starts. Until the backend answers, visitors briefly see a 502.
 
 The one new per-service key, used on every service:
 
@@ -318,7 +318,9 @@ Trace a request:
    name to the Postgres container.
 
 Nobody hard-codes an IP. If a container restarts and gets a new IP, the name
-still resolves. This name-based wiring is exactly what the Nginx config relies on
+still resolves. (One caveat: Nginx looks a name up once, when it starts. If a
+container is *recreated* with a new IP, run `docker compose exec nginx nginx -s
+reload`.) This name-based wiring is exactly what the Nginx config relies on
 (`upstream backend_upstream { server backend:8000; }`) — see
 [Reverse proxies](reverse-proxies.md).
 
@@ -477,8 +479,8 @@ SSH-driven flow.
 The backend *must not start querying Postgres until Postgres is truly ready to
 accept connections* — "started" isn't enough, so it waits for the `db`
 healthcheck (`pg_isready`) to pass. Nginx, by contrast, only needs its upstreams
-to *exist*; it tolerates a brief moment where a backend isn't answering yet and
-simply retries the request, so ordering (start `backend`/`frontend` first) is
+to *exist*; it answers 502 for the brief moment in which a backend isn't ready
+yet, so ordering (start `backend`/`frontend` first) is
 sufficient and no health condition is required.
 </details>
 

@@ -130,7 +130,7 @@ server {
     listen 80;
     server_name _;            # match any hostname for now (see https.md for TLS)
 
-    # API traffic -> FastAPI backend. The trailing slashes keep the /api/ prefix.
+    # API traffic -> FastAPI backend. No path after the upstream name, so /api/ is kept.
     location /api/ {
         proxy_pass http://backend_upstream;
         proxy_set_header Host              $host;
@@ -246,10 +246,9 @@ upstream. The subtle part is how Nginx rewrites the path, which depends on wheth
   app does **not** define, yielding `404 Not Found`.
 
 So the rule for our app is: **`location /api/` + `proxy_pass http://backend_upstream;`
-(no trailing slash) preserves the `/api/` prefix.** The comment in the file —
-"The trailing slashes keep the /api/ prefix" — refers to the trailing slash on the
-`location /api/` matcher; combined with the slash-less `proxy_pass`, the prefix is
-carried through to the backend intact.
+(no trailing slash) preserves the `/api/` prefix.** `proxy_pass` carries no
+path of its own here, so Nginx forwards the original URI unchanged. The slash in
+`location /api/` has no influence on that.
 
 > ⚠️ **Common mistake:** Adding a trailing slash to `proxy_pass`
 > (`http://backend_upstream/`) and then getting 404s because the `/api/` prefix
@@ -305,7 +304,7 @@ who *really* called and how.
 > - Keep backends **unpublished** — only the proxy listens on `:80`/`:443`.
 > - Add a **health check** location or rely on the container `HEALTHCHECK` so a
 >   sick backend is noticed before users are.
-> - Pin Nginx to a specific image tag (we use `nginx:1.27-alpine`) for
+> - Pin Nginx to a specific image tag (we use `nginx:1.30-alpine`) for
 >   reproducible builds.
 
 ---
@@ -337,7 +336,7 @@ automatic HTTPS:
 ```yaml
 services:
   traefik:
-    image: traefik:v3.1
+    image: traefik:v3.8
     command:
       # Watch Docker and only expose containers that opt in via labels
       - "--providers.docker=true"

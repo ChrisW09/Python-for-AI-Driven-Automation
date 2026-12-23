@@ -53,11 +53,11 @@ tools:
 docker --version
 ```
 
-Expected output (your version numbers may differ slightly — anything 24.x or
+Expected output (your version numbers may differ slightly — anything 28.x or
 newer is fine):
 
 ```
-Docker version 27.3.1, build ce12230
+Docker version 29.10.2, build ...
 ```
 
 Now run the canonical smoke test. This pulls a tiny official image and runs it:
@@ -82,10 +82,11 @@ This message shows that your installation appears to be working correctly.
 > whale icon to go solid. On Linux, run `sudo systemctl start docker`. Still
 > stuck? See [troubleshooting.md](troubleshooting.md).
 
-### 0.2 Check Docker Compose v2
+### 0.2 Check the Docker Compose plugin
 
-This module always uses **`docker compose`** (v2, a space) — never the old
-`docker-compose` (v1, a hyphen). Confirm v2 is present:
+This module always uses **`docker compose`** (a space; version 2 or newer, currently
+5) — never the old `docker-compose` (version 1, a hyphen). Confirm the plugin is
+present:
 
 ```bash
 docker compose version
@@ -94,7 +95,7 @@ docker compose version
 Expected:
 
 ```
-Docker Compose version v2.30.3
+Docker Compose version v5.8.1
 ```
 
 ### 0.3 Check git
@@ -239,14 +240,15 @@ Expected output (the server starts and stays running in this terminal):
 ```
 INFO:     Started server process [1]
 INFO:     Waiting for application startup.
-[startup] DB init skipped: connection failed: ... (no DATABASE_URL set)
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 ```
 
-The `DB init skipped` line is **expected and correct** — we haven't given the
-backend a database yet, and the code is written to degrade gracefully (see
-`app/main.py` §5.2). The API still serves `/health` and `/message`.
+The log mentions no database, because we haven't given the backend one yet:
+without `DATABASE_URL` it skips the database setup silently and still serves
+`/health` and `/message`. If you set `DATABASE_URL` while Postgres is
+unreachable, you will see a `[startup] DB init skipped: …` line instead (see
+`app/main.py` §5.2).
 
 ### 1.4 Talk to the API
 
@@ -605,15 +607,15 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/example-app
+  IMAGE_PREFIX: ghcr.io/chrisw09/example-app   # lowercase! put your own GitHub owner here
   APP_DIR: 14_cicd/example-app
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install dependencies
@@ -633,16 +635,16 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build & push backend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/backend
           push: true
@@ -650,7 +652,7 @@ jobs:
             ${{ env.IMAGE_PREFIX }}-backend:latest
             ${{ env.IMAGE_PREFIX }}-backend:${{ github.sha }}
       - name: Build & push frontend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/frontend
           push: true
@@ -658,7 +660,7 @@ jobs:
             ${{ env.IMAGE_PREFIX }}-frontend:latest
             ${{ env.IMAGE_PREFIX }}-frontend:${{ github.sha }}
       - name: Build & push nginx
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ env.APP_DIR }}/nginx
           push: true
@@ -702,8 +704,8 @@ quality-control gate does its job.
 >    .github/workflows/ci-cd.yml
 > ```
 >
-> The `APP_DIR` env var already points at the module path, so it works once
-> relocated — no other edits needed.
+> The `APP_DIR` env var already points at the module path, so after the
+> move only the owner in `IMAGE_PREFIX` needs an edit.
 
 ### 4.3 Push and watch it run
 
@@ -777,7 +779,7 @@ ssh deploy@203.0.113.10
 # On the server:
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER      # log out/in so this takes effect
-docker compose version             # confirm v2 is present
+docker compose version             # confirm the plugin is present
 ```
 
 Create the deploy directory (canonical path **`/opt/example-app`**, §6) and put
@@ -865,16 +867,32 @@ Certbot — full version, including auto-renewal and the Nginx 443 server block,
 ```bash
 # On the server:
 sudo apt install -y certbot
-sudo certbot certonly --standalone -d example.com -d www.example.com
+sudo certbot certonly --standalone -d example.com -d www.example.com \
+  --pre-hook  "docker compose -f /opt/example-app/docker-compose.yml stop nginx" \
+  --post-hook "docker compose -f /opt/example-app/docker-compose.yml start nginx"
 # certbot writes certs to /etc/letsencrypt/live/example.com/
 ```
 
-After wiring the certs into the Nginx config (see [https.md](https.md)) and
-publishing port 443, verify the padlock:
+`--standalone` starts a small web server on port 80, which our `nginx` container
+already uses. The two hooks stop the container for a few seconds and start it
+again. Certbot remembers them for every renewal.
+
+Then let the container see the certificates and publish port 443, in
+`docker-compose.yml`:
+
+```yaml
+  nginx:
+    ports: ["80:80", "443:443"]
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+```
+
+After adding the 443 server block to the Nginx config (see [https.md](https.md)),
+verify the padlock:
 
 ```bash
-curl -I https://example.com/api/health
-# HTTP/2 200
+curl -i https://example.com/api/health
+# HTTP/1.1 200 OK
 ```
 
 > ⚠️ **Checkpoint:** Certbot failing with "challenge failed"? DNS must already

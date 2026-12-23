@@ -193,7 +193,8 @@ flowchart TD
 - If the upstream name/port is wrong → the config must say `server backend:8000;`
   and `server frontend:80;` exactly (service names on `appnet`), as in §5.10.
 - If the `wget` from inside nginx works but the browser still 502s → the running
-  nginx config is stale; `docker compose restart nginx`.
+  nginx config is stale, or nginx still holds the old IP of a recreated container;
+  `docker compose restart nginx`.
 
 > ⚠️ **Common mistake:** Pointing an upstream at `localhost:8000`. Inside the
 > nginx container, `localhost` is nginx itself, not the backend. Use the Docker
@@ -254,7 +255,7 @@ answer. You want `example.com` to return `203.0.113.10`.
 sudo ufw status                          # are 80 and 443 allowed?
 dig +short example.com                   # does the domain point here? (Issue 5)
 curl -vI https://example.com 2>&1 | head -n 30   # see the TLS handshake + cert
-sudo nginx -t                            # is the nginx config valid?
+docker compose exec nginx nginx -t        # is the nginx config valid?
 ```
 
 - `curl -v` shows the full TLS handshake, including the certificate's issuer and
@@ -266,8 +267,9 @@ sudo nginx -t                            # is the nginx config valid?
   challenge needs port 80 reachable.
 - Ensure DNS resolves to `203.0.113.10` *first* (Issue 5) — issuance fails
   otherwise.
-- (Re)issue and reload: run your `certbot` flow, then `sudo nginx -t &&
-  sudo systemctl reload nginx`. Let's Encrypt certs last 90 days; ensure
+- (Re)issue and reload: run your `certbot` flow, then
+  `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`.
+  Let's Encrypt certs last 90 days at most; ensure
   auto-renewal is enabled. Full setup is in [https.md](https.md).
 
 > 💡 **Intuition:** A **TLS certificate** is a *tamper-proof ID card* issued by a
@@ -412,9 +414,10 @@ docker system prune -a          # remove ALL unused images/containers (careful!)
 Then prevent recurrence by adding log rotation (`max-size`/`max-file`) per
 service, as covered in [monitoring.md](monitoring.md).
 
-> ⚠️ **Common mistake:** Running `docker system prune -a --volumes` in a panic —
-> that can delete the `db_data` volume and **your database with it**. Never prune
-> volumes unless you are certain they are unused.
+> ⚠️ **Common mistake:** Running `docker compose down -v` or `docker volume
+> prune -a` in a panic — that deletes the named `db_data` volume and **your database
+> with it**. (`docker system prune --volumes` removes only *anonymous* volumes on
+> current Docker.) Never prune volumes unless you are certain they are unused.
 
 ---
 
@@ -503,8 +506,8 @@ root cause and fix it without losing the database.
 Run `df -h` and `docker system df` to confirm the disk is full and see what
 Docker is consuming. The usual culprit is unbounded container logs. Reclaim space
 safely with `docker image prune -f` (dangling images) and clean rotated logs;
-avoid `docker system prune -a --volumes`, which would delete `db_data` and the
-database. Prevent recurrence by adding `logging:` with `max-size`/`max-file` to
+avoid `docker volume prune -a` and `docker compose down -v`, which would delete
+`db_data` and the database. Prevent recurrence by adding `logging:` with `max-size`/`max-file` to
 every service (see monitoring.md §3.4).
 
 </details>

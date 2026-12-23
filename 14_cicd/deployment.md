@@ -279,7 +279,11 @@ Apply the change by restarting the daemon:
 
 ```bash
 sudo systemctl restart ssh
+sudo sshd -T | grep -iE 'passwordauthentication|permitrootlogin'   # must both say "no"
 ```
+
+If the check still says `yes`, a file in `/etc/ssh/sshd_config.d/` overrides your
+setting (some cloud images ship one). Change it there.
 
 > ⚠️ **Common mistake:** Disabling password auth *before* confirming your key
 > works. If your key is misconfigured and passwords are off, you are locked out
@@ -309,14 +313,19 @@ sudo ufw enable
 Postgres (5432) is deliberately **not** opened — the database is only ever
 reached *inside* the Docker `appnet` network, never from the public internet.
 
+> ⚠️ **`ufw` does not filter ports that Docker publishes.** Docker writes its own
+> firewall rules. What keeps `db` and `backend` private here is that Compose
+> publishes only `nginx`.
+
 ### 4.6 Install Docker Engine and the Compose plugin
 
 We install Docker from Docker's **official apt repository** (not Ubuntu's older
-packaged version), so we get current releases and the v2 `compose` plugin.
+packaged version), so we get current releases and the `compose` plugin.
 
 ```bash
 # 1. Remove any old/conflicting packages
-sudo apt-get remove -y docker docker-engine docker.io containerd runc 2>/dev/null
+sudo apt-get remove -y docker.io docker-compose docker-compose-v2 docker-doc \
+  podman-docker containerd runc 2>/dev/null || true
 
 # 2. Install prerequisites and add Docker's GPG key
 sudo apt-get update
@@ -345,7 +354,7 @@ Line notes:
 - `$(. /etc/os-release && echo "$VERSION_CODENAME")` resolves to `noble`, the
   codename for Ubuntu 24.04 — the repo line is built dynamically so it is
   correct on any release.
-- `docker-compose-plugin` gives you the modern **`docker compose`** (v2, a
+- `docker-compose-plugin` gives you the modern **`docker compose`** (a
   space), not the legacy `docker-compose` (a hyphen).
 
 Let the `deploy` user run Docker without `sudo`:
@@ -476,7 +485,7 @@ before it can pull them. On the server, log in once:
 echo "$GHCR_TOKEN" | docker login ghcr.io -u chrisw09 --password-stdin
 ```
 
-- `GHCR_TOKEN` is a **Personal Access Token (PAT)** created on GitHub with the
+- `GHCR_TOKEN` is a **Personal Access Token (classic)** created on GitHub with the
   `read:packages` scope. Generate it under GitHub → Settings → Developer settings
   → Personal access tokens. (The CI pipeline uses the automatic `GITHUB_TOKEN`
   instead — see §8 — but a human/server login needs a PAT.)
@@ -630,8 +639,9 @@ Things break. The mark of a production-ready setup is not "never breaking" but
 "recovering in seconds." Because CI tags every image with the commit hash
 (`…-backend:${{ github.sha }}`), rolling back is just deploying an older tag.
 
-Suppose commit `9f2c1a` is bad and the previous good commit was `1b7d4e`. On the
-server (or by editing the compose file to pin tags):
+Suppose commit `9f2c1a` is bad and the previous good commit was `1b7d4e` (shortened
+here: the real tag is the full 40-character SHA, which `git rev-parse 1b7d4e`
+prints). On the server (or by editing the compose file to pin tags):
 
 ```bash
 cd /opt/example-app
@@ -752,7 +762,7 @@ stay identical?
 <details>
 <summary>Answer</summary>
 
-Remove the four `build: ./backend`, `build: ./frontend`, `build: ./nginx` lines
+Remove the three `build: ./backend`, `build: ./frontend`, `build: ./nginx` lines
 (the `db` service has no `build:`). Keep everything else **identical**: all four
 service names, the `image:` tags, `ports: "80:80"`, the `DATABASE_URL`, the
 Postgres healthcheck, `depends_on`, `restart: unless-stopped`, the `appnet`

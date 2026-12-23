@@ -350,11 +350,11 @@ Once both return `203.0.113.10`, the name half of the journey is done. The next
 step is making sure the server answers correctly for that hostname (reverse proxy)
 and securely (HTTPS).
 
-> ⚠️ **Common mistake:** Forgetting the **AAAA** record. If your provider gives
-> you an IPv6 address and you only set the A record, IPv6-preferring clients may
-> try IPv6, find nothing, and feel "slow" or intermittently broken. Either
-> publish a correct AAAA record **or** publish none at all — never publish a wrong
-> one.
+> ⚠️ **Common mistake:** Publishing a wrong **AAAA** record. If it points to an
+> address your server does not listen on, clients that prefer IPv6 try it first and
+> wait, and your site feels "slow" or intermittently broken. A *missing* AAAA
+> record is harmless: clients then use IPv4. Either publish a correct AAAA record
+> **or** publish none at all.
 
 > ⚠️ **Common mistake:** **Duplicate or stale records.** Leaving an old A record
 > pointing at a decommissioned server (or two A records with different IPs) means

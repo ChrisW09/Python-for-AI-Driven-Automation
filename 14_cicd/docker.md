@@ -614,7 +614,7 @@ junk from leaking into the image.
 ## 11. Best practices and common mistakes (recap)
 
 > ✅ **Production best practices:**
-> - **Use small, official base images** (`python:3.12-slim`, `nginx:1.27-alpine`).
+> - **Use small, official base images** (`python:3.12-slim`, `nginx:1.30-alpine`).
 >   Smaller images pull faster, start faster, and have a smaller attack surface.
 > - **Order layers for caching:** rarely-changing things (deps) above
 >   often-changing things (source). See §5.
