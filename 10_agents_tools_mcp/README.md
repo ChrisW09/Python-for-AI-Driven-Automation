@@ -40,7 +40,7 @@ One running example carries the whole module: an **AI support copilot** for a Sa
 
 Notebook 30 introduced the **call → execute → return** loop; this lesson goes professional. The mental model for the whole module: *an agent is an LLM sitting inside a `while`-loop with a memory and a budget* — the clever model isn't the architecture, the loop around it is. You build the support copilot's brain against a tiny in-memory world (channel-level CSAT scores plus a calculator) and a deterministic `policy()` stand-in that makes the same kind of decisions a real model would, so every run is reproducible.
 
-Concretely you implement four escalating architectures — `react_agent()` (Thought → Action → Observation), `plan_and_execute()` (decompose first, act second), `reflexive_agent()` (a critic that triggers a retry), and `agent_with_memory()` (scratchpad + episodic cache) — then map each common failure mode (loops, hallucinated tools, runaway cost) to its guardrail. Section 9 sketches the one-line swap to a real Anthropic provider.
+Concretely you implement four escalating architectures — `react_agent()` (Thought → Action → Observation), `plan_and_execute()` (decompose first, act second), `reflexive_agent()` (a critic that triggers a retry), and `agent_with_memory()` (scratchpad + episodic cache) — then map each common failure mode (loops, hallucinated tools, runaway cost, an overfull context) to its guardrail. Section 7 also counts what a growing scratchpad costs and introduces **context engineering**. Section 9 shows the complete loop with a real Anthropic model.
 
 **Learning objectives:**
 - Explain the **agent control loop** and why every agent needs a *budget*.
@@ -69,7 +69,7 @@ Concretely you implement four escalating architectures — `react_agent()` (Thou
 
 An agent is only as good as its tools. The copilot gains one consequential new tool — `estimate_refund(order_id, pct)`, a tool that **moves money** — and it becomes the stress test for the whole lesson: what happens when the model sends `pct: "fifty"`, forgets `order_id`, or asks for `pct: 9999`? Mental model: *the schema is the contract you advertise; the validator is the bouncer at the door* — every argument the model sends is untrusted input.
 
-You build the full defensive stack: a `Tool` dataclass (name, description, JSON-Schema parameters, function), a dependency-free `validate_args()` covering missing fields / wrong types / enums / ranges, a consistent `ok()`/`err()` result envelope via `safe_call()`, and a `ToolRegistry` that validates, dispatches, and logs every call. On top come tool selection among many, a human-in-the-loop approval gate (`gated_call()` with pluggable approvers), parallel calls (`call_many()`), and output bounding. The patterns map 1:1 onto OpenAI/Anthropic function-calling and onto MCP tools (NB 39).
+You build the full defensive stack: a `Tool` dataclass (name, description, JSON-Schema parameters, function), a dependency-free `validate_args()` covering missing fields / wrong types / enums / ranges, a consistent `ok()`/`err()` result envelope via `safe_call()`, and a `ToolRegistry` that validates, dispatches, and logs every call. On top come tool selection among many, a human-in-the-loop approval gate (`gated_call()` with pluggable approvers), parallel calls (`call_many()`), and output bounding. Section 9 turns to the results: a customer ticket with a hidden instruction makes the copilot pay a refund (**prompt injection**), and a small `GuardedSession` stops it. The patterns map 1:1 onto OpenAI/Anthropic function-calling and onto MCP tools (NB 39).
 
 **Learning objectives:**
 - Describe a tool with a **JSON-Schema** the model can read.
@@ -78,6 +78,7 @@ You build the full defensive stack: a `Tool` dataclass (name, description, JSON-
 - Build a **ToolRegistry** that validates, dispatches, and logs every call.
 - Add a **human-in-the-loop approval gate** for sensitive tools.
 - Run independent tools **in parallel** and bound output size.
+- Explain **prompt injection** through tool results, and limit the damage it can do.
 
 **Sections:**
 1. Anatomy of a tool
@@ -88,6 +89,7 @@ You build the full defensive stack: a `Tool` dataclass (name, description, JSON-
 6. Approval gate: human-in-the-loop for dangerous tools
 7. Parallel tool calls
 8. Bound the output
+9. Tool *results* are untrusted too — prompt injection
 
 **Practice:** 4 ✋ quick exercises · 4 🧪 practice exercises (⭐–⭐⭐, incl. a Debug me 🐞) · 4 🧠 stretch exercises (⭐⭐⭐: idempotency keys, retry with backoff, timeouts, schema-driven coercion) · 🎁 bonus mini-project: a hardened tool call
 
