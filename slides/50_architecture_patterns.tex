@@ -131,7 +131,7 @@
   {\footnotesize Read left to right as \emph{growing load}, not ``primitive to advanced''. The simplest workable choice wins.}
   \note{%
     \textbf{$\sim$8 min.} Point: four shapes, increasing in operational cost. Read the footnote aloud --- students instinctively read the arrow as a maturity ladder and conclude their notebook is embarrassing.\\[2pt]
-    Give the one-line trigger for each: single-tier until someone else needs it; three-tier when a non-developer must use it; services when a \emph{second team} needs to ship independently; microservices when many teams do.\\[2pt]
+    Give the one-line trigger for each: single-tier until someone else needs it; three-tier when a non-developer must use it; a few services when one team runs several distinct \emph{capabilities} that should deploy separately; microservices when many teams ship on their own schedule.\\[2pt]
     \textbf{Every step right costs you} deployment, monitoring, network failure modes and debugging across process boundaries. Nothing is free, and none of it is model work.\\[2pt]
     Most of this course --- and most real analytics work --- lives happily in the first two boxes.
   }
@@ -199,7 +199,7 @@
     \textbf{$\sim$10 min.} Point: this is the mechanical picture behind ``the tiers talk over HTTP.'' For many students this is the first time client/server is made concrete.\\[2pt]
     Walk one request end to end, out loud: user clicks $\to$ frontend builds JSON $\to$ POST to the endpoint $\to$ backend validates $\to$ model runs $\to$ JSON back with 200 $\to$ UI renders. Then walk a \emph{failure}: bad input $\to$ 422, model crash $\to$ 500.\\[2pt]
     \textbf{The status-code distinction is worth drilling:} 4xx means \emph{you} sent something wrong, 5xx means \emph{I} broke. Students conflate them constantly, and it determines who debugs.\\[2pt]
-    First bullet is the security point: the frontend never touches the database. It runs on the user's machine and cannot be trusted with credentials.
+    First bullet is the security point: the frontend never touches the database. A browser frontend runs on the user's machine and cannot be trusted with credentials. Streamlit runs on the server, but the rule keeps the business logic in one place.
   }
 \end{frame}
 
@@ -207,9 +207,9 @@
 \begin{lstlisting}[style=py]
 from fastapi import FastAPI
 from pydantic import BaseModel
-
+import joblib
 app = FastAPI()
-
+model = joblib.load("churn.joblib")    # trained and saved before
 class Customer(BaseModel):        # validates the incoming JSON
     tenure: int
     monthly_charges: float
@@ -322,20 +322,20 @@ st.metric("Churn risk", resp.json()["churn_probability"])
     \midrule
     Single-tier (script / notebook) & Almost every notebook in the course, by default \\
     Scheduled single-tier           & NB 46 --- scheduling \& orchestration \\
-    Three-tier with AI in the middle& NB 34 (POC 2) and the NB 48 capstone \\
-    Service-oriented                & \texttt{llm\_providers.py} --- pluggable providers \\
-    Microservices                   & \emph{patterns only} --- too big for a teaching course \\
+    Three-tier with AI in the middle& NB 34 (POC 2 and POC 3) \\
+    Service-oriented                & NB 34, section 7 --- gateway $+$ model service \\
+    Microservices, one team each    & \emph{pattern only} --- needs several teams \\
     ML pipeline                     & NB 17--19 $+$ NB 45--46 --- train / evaluate / serve \\
     ML pipeline, deep-learning variant & NB 20--22 --- train / regularise / export \\
     \bottomrule
   \end{tabular}
   \end{center}
   \vspace{4pt}
-  {\footnotesize You \emph{build} the three-tier and ML-pipeline shapes in \textbf{Notebook 34}; the rest you meet as patterns here.}
+  {\footnotesize You \emph{build} the three-tier app and the split into two services in \textbf{Notebook 34}.}
   \note{%
     \textbf{$\sim$6 min --- close.} Point: they have already been using these patterns without naming them. That's the satisfying reveal.\\[2pt]
-    Note honestly that microservices are \emph{patterns only} in this course --- you cannot teach them meaningfully without multiple teams and real traffic, and pretending otherwise would be dishonest.\\[2pt]
-    \texttt{llm\_providers.py} is a nice concrete callback: the pluggable-provider shim they've used all course \emph{is} a service-oriented boundary --- one interface, swappable implementations, no caller changes.\\[2pt]
+    Note honestly that ``one team per service'' stays a \emph{pattern} in this course: it needs several teams and real traffic. NB 34 section 7 shows the technical part, one app split into a gateway and a model service.\\[2pt]
+    A common mix-up: \texttt{llm\_providers.py} looks similar (one interface, swappable implementations), but it is a module inside one process, not a service.\\[2pt]
     \textbf{Send them to Notebook 50}, then NB 34 to build it. Next lecture: NB 51, AI-assisted software development.
   }
 \end{frame}
