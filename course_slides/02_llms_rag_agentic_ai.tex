@@ -619,7 +619,7 @@
     \end{column}
   \end{columns}
   \note{Parameters are the weights of the network (2 minutes). Two historical anchor points are safe to quote: GPT-2 had 1.5 billion parameters (2019), GPT-3 had 175 billion (Brown et al. 2020) -- roughly a hundredfold increase in one year. For today's frontier models the providers do not disclose parameter counts; any number you read online is an estimate, so we do not put one on the slide.\par
-  Contrast this with the small open-weight models you can optionally run on your own laptop in Part 8: models such as llama3.2:3b or qwen3:4b have three to four billion parameters -- small enough for a laptop, still useful for many tasks.\par
+  Contrast this with the small open-weight models you can optionally run on your own laptop in Part 8: models such as qwen3.5:4b or gemma4:e4b have about four billion (effective) parameters -- small enough for a laptop, still useful for many tasks.\par
   The warning box prepares RAG: since knowledge is distributed over all weights, updating a single fact (a new return policy) by retraining is impractical.}
   \source{Brown et al. (2020)}
 \end{frame}
@@ -754,7 +754,7 @@
   \source{OpenAI (2024); DeepSeek-AI (2025)}
   \note{Reasoning models generate a long chain of intermediate reasoning before the final answer. OpenAI (2024) states that the performance of o1 ``consistently improves with more reinforcement learning (train-time compute) and with more time spent thinking (test-time compute)''. Test-time compute simply means: spend more computation when answering, not only when training.\par
   The business trade-off is the core message (2 minutes): thinking tokens take time and are paid for. For ShopCo, classifying about 10,000 emails a month into ``cancellation / return / delivery'' does not need a reasoning model; a complaint that involves three orders, a voucher and a partial refund might.\par
-  Ask: ``Which of your daily tasks would benefit from a model that thinks longer -- and which just need speed?'' Model names change quickly (as of Sep 2026), so name families rather than versions.}
+  Ask: ``Which of your daily tasks would benefit from a model that thinks longer -- and which just need speed?'' The line between the two kinds is fading: many current hosted models can do both, and you choose an \emph{effort} level (for example low, medium, high) instead of a different model. Model names change quickly (as of Dec 2026), so name families rather than versions.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -936,8 +936,7 @@ messages = [
     {"role": "user", "content": "Can I still cancel SC-1042?"},
 ]
 resp = client.chat.completions.create(
-    model=os.environ["LLM_MODEL"], messages=messages,
-    temperature=0.2)
+    model=os.environ["LLM_MODEL"], messages=messages)
 print(resp.choices[0].message.content)
 \end{lstlisting}
     \end{column}
@@ -1058,10 +1057,10 @@ print(resp.choices[0].message.content)
   \end{tabularx}
   \par\vspace{6pt}
   \begin{warnbox}[Temperature 0 is not a guarantee]
-    Outputs can still vary between runs or after a model update. Design for variation: validate, log, pin model versions, test repeatedly.
+    Outputs can still vary between runs or after a model update, and many current models reject the setting. Design for variation: validate, log, pin model versions, test repeatedly.
   \end{warnbox}
-  \takeaway{For automation: low temperature + structured output + validation.}
-  \note{Link back to the sampling loop from Part 1 (2 minutes). Low temperature makes the most likely token even more likely, so extraction and classification become more consistent. Drafting benefits from some variety; brainstorming from a lot. The numbers are rules of thumb, not standards -- providers use different scales and defaults, and some models (for example certain reasoning models) do not let you change the temperature at all; check the documentation (as of Sep 2026).\par
+  \takeaway{For automation: structured output + validation, plus low temperature where the model allows it.}
+  \note{Link back to the sampling loop from Part 1 (2 minutes). Low temperature makes the most likely token even more likely, so extraction and classification become more consistent. Drafting benefits from some variety; brainstorming from a lot. The numbers are rules of thumb, not standards -- providers use different scales and defaults, and most current hosted models reason before they answer and do not let you change the temperature: Claude models reject the parameter, OpenAI models accept it only with reasoning switched off. Local models in Ollama and Gemini still take it (as of Dec 2026).\par
   The warning is important for anyone designing a process: even at temperature 0, results are not guaranteed to be bit-identical, and a model update on the provider's side can change behaviour overnight. That is why we pin model versions in production and run a regression test set (Part 7) before switching.}
 \end{frame}
 
@@ -1212,27 +1211,27 @@ print(resp.choices[0].message.content)
       {\footnotesize\textbf{Defend:} treat external content as untrusted, no powerful tools on untrusted input, human approval for actions, output checks.\par}
     \end{column}
   \end{columns}
-  \source{Greshake et al. (2023); OWASP (2024)}
+  \source{Greshake et al. (2023); OWASP (2026)}
   \note{Prompt injection is number one in the OWASP Top 10 for LLM applications (3 minutes). Direct injection: a user tries to override the system prompt. Indirect injection, analysed by Greshake et al. (2023, AISec), is more dangerous: the malicious instruction is hidden in content the application processes -- an email, a web page, a PDF, a product review. The user of the system may not even see it.\par
   In the ShopCo example the attacker hides text in white font. A support bot that only drafts replies might produce an odd draft; an agent with a refund tool might actually issue the voucher. That is why the combination of untrusted input plus powerful tools is the critical risk.\par
   There is no complete technical fix today; defence in depth is required (last slide of this part).}
 \end{frame}
 
 % ------------------------------------------------------------------
-\begin{frame}{OWASP Top 10 for LLM Applications 2025}{A checklist for anyone who builds or buys an LLM application}
+\begin{frame}{OWASP Top 10 for LLM Applications 2026}{A checklist for anyone who builds or buys an LLM application}
   \footnotesize
   \renewcommand{\arraystretch}{1.6}
   \begin{tabularx}{\linewidth}{@{}l Y @{\hspace{12pt}} l Y@{}}
     \toprule
-    \textbf{LLM01} & \textbf{Prompt injection} -- inputs hijack the model's behaviour & \textbf{LLM06} & \textbf{Excessive agency} -- too many tools, rights or autonomy\\
-    \textbf{LLM02} & \textbf{Sensitive information disclosure} -- leaks personal or confidential data & \textbf{LLM07} & \textbf{System prompt leakage} -- hidden rules or secrets exposed\\
-    \textbf{LLM03} & \textbf{Supply chain} -- compromised models, data or packages & \textbf{LLM08} & \textbf{Vector and embedding weaknesses} -- attacks on the RAG store\\
-    \textbf{LLM04} & \textbf{Data and model poisoning} -- manipulated training or fine-tuning data & \textbf{LLM09} & \textbf{Misinformation} -- hallucinations and over-reliance\\
-    \textbf{LLM05} & \textbf{Improper output handling} -- output used unchecked downstream & \textbf{LLM10} & \textbf{Unbounded consumption} -- runaway cost, denial of service\\
+    \textbf{LLM01} & \textbf{Prompt injection} -- inputs hijack the model's behaviour & \textbf{LLM06} & \textbf{Unbounded consumption} -- runaway cost, denial of service\\
+    \textbf{LLM02} & \textbf{Sensitive information disclosure} -- leaks personal or confidential data & \textbf{LLM07} & \textbf{Misinformation} -- hallucinations and over-reliance\\
+    \textbf{LLM03} & \textbf{Excessive agency} -- too many tools, rights or autonomy & \textbf{LLM08} & \textbf{Hidden context exposure} -- system prompt, tool descriptions or secrets revealed\\
+    \textbf{LLM04} & \textbf{Supply chain} -- compromised models, data or packages & \textbf{LLM09} & \textbf{Vector and embedding weaknesses} -- attacks on the RAG store\\
+    \textbf{LLM05} & \textbf{Data and model poisoning} -- manipulated training or fine-tuning data & \textbf{LLM10} & \textbf{Improper output handling} -- output used unchecked downstream\\
     \bottomrule
   \end{tabularx}
-  \source{OWASP (2024)}
-  \note{The Open Worldwide Application Security Project (OWASP) publishes the Top 10 for LLM Applications; the 2025 edition was released in late 2024 (2 minutes). Do not read all ten -- highlight four that map onto this lecture: LLM01 prompt injection (previous slide), LLM05 improper output handling (validate JSON before use, Part 2), LLM06 excessive agency (guardrails for agents, Part 6) and LLM08 vector and embedding weaknesses (who may retrieve which documents in RAG, Part 4).\par
+  \source{OWASP (2026)}
+  \note{The Open Worldwide Application Security Project (OWASP) publishes the Top 10 for LLM Applications; the 2026 edition was released in August 2026 (2 minutes). Compared with the 2025 edition, excessive agency moved up from 6 to 3, and ``system prompt leakage'' became the broader ``hidden context exposure''. Do not read all ten -- highlight four that map onto this lecture: LLM01 prompt injection (previous slide), LLM03 excessive agency (guardrails for agents, Part 6), LLM09 vector and embedding weaknesses (who may retrieve which documents in RAG, Part 4) and LLM10 improper output handling (validate JSON before use, Part 2).\par
   The short descriptions are our paraphrases; the official list has detailed explanations and mitigations for each entry.\par
   Practical tip for business students: use this list as a procurement checklist when a vendor pitches an ``AI assistant'' -- ask how each risk is handled.}
 \end{frame}
@@ -1722,8 +1721,9 @@ q @ d / (norm(q) * norm(d))
   \end{columns}
   \source{Robertson \& Zaragoza (2009); Gao et al. (2023)}
   \note{Four upgrades that production systems commonly add (3 minutes). Query rewriting lets an LLM turn a vague or conversational follow-up into a self-contained search query. Hybrid search combines classic keyword ranking -- BM25, from the probabilistic relevance framework described by Robertson \& Zaragoza (2009) -- with vector search; keywords are much better at exact identifiers such as SC-1042 or a product code. The two result lists are merged into one ranking.\par
-  Metadata filters restrict the search to valid, permitted documents -- this is also a security measure (OWASP LLM08). A re-ranker (typically a cross-encoder) reads question and candidate together and re-orders the list more precisely than the fast first search.\par
-  The survey by Gao et al. (2023) gives a good overview of these ``advanced RAG'' techniques.}
+  Metadata filters restrict the search to valid, permitted documents -- this is also a security measure (OWASP LLM09). A re-ranker (typically a cross-encoder) reads question and candidate together and re-orders the list more precisely than the fast first search.\par
+  The survey by Gao et al. (2023) gives a good overview of these ``advanced RAG'' techniques.\par
+  Three points if students ask what came after 2023 (as of Dec 2026). Contextual retrieval: an LLM adds a sentence of context to each chunk before it is indexed; Anthropic reported that this, with hybrid search and re-ranking, cut failed retrievals from 5.7\,\% to 1.9\,\%. Agentic RAG: the agent decides when and what to search and may search again -- with a cap on the rounds. And no RAG at all: a knowledge base below roughly 200{,}000 tokens (about 500 pages) may simply fit into the prompt.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -2136,7 +2136,7 @@ print(resp.choices[0].message.content)
     \end{column}
   \end{columns}
   \note{The same round trip in code (3 minutes; do not expect students to write this themselves -- Copilot will in POC C). Left: the tool is described with a name, a description the model reads to decide when to use it, and a JSON Schema for its parameters. Right: if the response contains tool\_calls, the code appends the model's request to the history, parses the arguments, runs the Python function, and appends the result with role ``tool'' and the matching tool\_call\_id. A second call lets the model formulate the answer. (The snippet assumes \texttt{import json}, the client and \texttt{MODEL = os.environ["LLM\_MODEL"]} from the earlier slide.)\par
-  This is the OpenAI-compatible format, supported by Ollama for tool-capable models such as qwen3 or llama3.2 and by Gemini's compatibility layer. A real agent wraps this in a loop with a step limit and dispatches on call.function.name -- that is exactly POC C.}
+  This is the OpenAI-compatible format, supported by Ollama for tool-capable models such as qwen3.5 or gemma4 and by Gemini's compatibility layer. With OpenAI's own current models, tools on this endpoint need \texttt{reasoning\_effort="none"}; with reasoning switched on, OpenAI expects the newer Responses API. A real agent wraps this in a loop with a step limit and dispatches on call.function.name -- that is exactly POC C.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -2255,7 +2255,7 @@ print(resp.choices[0].message.content)
   \end{warnbox}
   \source{Yao et al. (2023a, b); Shinn et al. (2023)}
   \note{How do agents plan (2 minutes)? ReAct decides one step at a time -- flexible, but it can wander. Plan-and-execute writes the whole plan first and then works through it, re-planning when a step fails; plans are easier to review. Tree of Thoughts (Yao et al. 2023b) explores and evaluates several reasoning paths. Reflexion (Shinn et al. 2023) lets the agent write a verbal self-critique after a failed attempt and use it in the next try.\par
-  The warning box matters most in practice: without a maximum number of steps and a cost budget, an agent can loop forever on a task it cannot solve -- OWASP calls this ``unbounded consumption'' (LLM10). POC C uses max\_steps = 6 -- without such a budget, neither the cost nor the risk of a loop has an upper bound.}
+  The warning box matters most in practice: without a maximum number of steps and a cost budget, an agent can loop forever on a task it cannot solve -- OWASP calls this ``unbounded consumption'' (LLM06). POC C uses max\_steps = 6 -- without such a budget, neither the cost nor the risk of a loop has an upper bound.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -2445,7 +2445,7 @@ print(resp.choices[0].message.content)
   \source{MCP documentation (2026)}
   \note{MCP solves an integration problem (3 minutes). Without a standard, every AI application needs a custom connector for every tool: M apps times N tools. With MCP, each application implements an MCP client once and each tool provider an MCP server once: M plus N. In the words of the MCP documentation: ``Think of MCP like a USB-C port for AI applications.''\par
   Architecture (modelcontextprotocol.io): the host is the AI application (VS Code, Claude Desktop); it creates one MCP client per server; servers provide tools (actions), resources (data) and prompts (templates). Messages use JSON-RPC 2.0; local servers typically run via stdio, remote ones via Streamable HTTP.\par
-  Facts (as of Sep 2026): MCP was open-sourced by Anthropic on 25 Nov 2024 and donated on 9 Dec 2025 to the Linux Foundation's Agentic AI Foundation. Google announced A2A on 9 Apr 2025; it became a Linux Foundation project on 23 Jun 2025.}
+  Facts (as of Dec 2026): the current protocol revision is 2026-07-28; it removed the connection handshake and sessions, so every request stands on its own. Older tutorials still show an ``initialize'' step. MCP was open-sourced by Anthropic on 25 Nov 2024 and donated on 9 Dec 2025 to the Linux Foundation's Agentic AI Foundation. Google announced A2A on 9 Apr 2025; it became a Linux Foundation project on 23 Jun 2025.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -2474,7 +2474,7 @@ print(resp.choices[0].message.content)
 \end{frame}
 
 % ------------------------------------------------------------------
-\begin{frame}{Guardrails for agents}{Countering OWASP LLM06 ``Excessive Agency''}
+\begin{frame}{Guardrails for agents}{Countering OWASP LLM03 ``Excessive Agency''}
   \centering
   \begin{tikzpicture}[x=1cm,y=1cm]
     \node[tile=cOrange] at (0,0)       {{\color{cOrange}\faLock}\ \ \textbf{Least privilege}\\ only needed tools; read-only first};
@@ -2488,10 +2488,11 @@ print(resp.choices[0].message.content)
   \begin{keybox}
     Enforce guardrails \textbf{in code}, not only in the prompt -- a prompt can be injected, a code check cannot.
   \end{keybox}
-  \source{OWASP (2024)}
-  \note{OWASP LLM06 ``Excessive Agency'' describes the root causes of agent incidents: too much functionality (tools the agent does not need), too many permissions (a tool that can delete when it only needs to read) and too much autonomy (irreversible actions without a human check). Each guardrail on the slide addresses one of these (3 minutes).\par
+  \source{OWASP (2026)}
+  \note{OWASP LLM03 ``Excessive Agency'' describes the root causes of agent incidents: too much functionality (tools the agent does not need), too many permissions (a tool that can delete when it only needs to read) and too much autonomy (irreversible actions without a human check). Each guardrail on the slide addresses one of these (3 minutes).\par
   For ShopCo: read access to orders and policies; a human ``yes'' inside cancel\_order; a step and cost budget; development on a copy of the order data; every tool call logged; and cancel\_order checks that the order belongs to the requesting customer.\par
-  The key box connects back to prompt injection: a system prompt saying ``never cancel without approval'' can be overridden by a malicious email -- a check in code cannot.}
+  The key box connects back to prompt injection: a system prompt saying ``never cancel without approval'' can be overridden by a malicious email -- a check in code cannot.\par
+  For the deeper version, OWASP also publishes a Top 10 for Agentic Applications (2026): it covers hijacked agent goals, tool misuse and poisoned memory, among others.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -2729,7 +2730,7 @@ print(resp.choices[0].message.content)
     \end{column}
   \end{columns}
   \source{Regulation (EU) 2024/1689; Regulation (EU) 2026/1744}
-  \note{The legal frame (3 minutes; not legal advice). The AI Act (Regulation (EU) 2024/1689) entered into force on 1 Aug 2024; prohibitions and AI literacy apply since 2 Feb 2025, general-purpose AI rules since 2 Aug 2025, most other provisions since 2 Aug 2026. The Digital Omnibus on AI (Regulation (EU) 2026/1744, in force 27 Jul 2026) postponed the high-risk obligations: Annex III systems now from 2 Dec 2027, AI in regulated products (Annex I) from 2 Aug 2028.\par
+  \note{The legal frame (3 minutes; not legal advice). The AI Act (Regulation (EU) 2024/1689) entered into force on 1 Aug 2024; prohibitions and AI literacy apply since 2 Feb 2025, general-purpose AI rules since 2 Aug 2025, most other provisions since 2 Aug 2026. Since 2 Dec 2026, AI systems that generate non-consensual intimate images or child-abuse material are banned as well, and older systems must also label synthetic content. The Digital Omnibus on AI (Regulation (EU) 2026/1744, in force 27 Jul 2026) postponed the high-risk obligations: Annex III systems now from 2 Dec 2027, AI in regulated products (Annex I) from 2 Aug 2028.\par
   The Omnibus also rewrote Article 4: deployers and providers ``shall take measures to support the development of AI literacy'' of staff -- no specific level is guaranteed. Customer-service chatbots are typically not high-risk, but users must be told they are talking to an AI (Art. 50). GDPR applies to every customer email in prompts, logs or memory -- involve the DPO early.}
 \end{frame}
 
@@ -2783,7 +2784,7 @@ print(resp.choices[0].message.content)
     \textbf{Option} & \textbf{Cost} & \textbf{Data \& privacy} & \textbf{What you need -- example models}\\
     \midrule
     \textbf{\color{cNavy}Course API key} & provided by the course & sent to a provider -- no confidential data & key and settings from the course email; smaller and larger models\\
-    \textbf{\color{cTeal}Ollama (local)} & free & stays on your laptop & a few GB of disk and RAM; \texttt{qwen3:4b} or \texttt{llama3.2:3b} (tool calling), \texttt{nomic-embed-text}\\
+    \textbf{\color{cTeal}Ollama (local)} & free & stays on your laptop & a few GB of disk and RAM; \texttt{qwen3.5:4b} or \texttt{gemma4:e2b} (tool calling), \texttt{nomic-embed-text}\\
     \textbf{\color{cBlue}Google Gemini API} & free tier with limits & sent to Google -- check the terms & own API key per student (18+); Flash / Flash-Lite models\\
     \textbf{\color{cOrange}Paid API} & pay per token & provider contract & OpenAI or Anthropic account and payment method\\
     \bottomrule
@@ -2793,7 +2794,7 @@ print(resp.choices[0].message.content)
     \textbf{Same code} for all options -- only \texttt{LLM\_BASE\_URL}, \texttt{LLM\_API\_KEY} and \texttt{LLM\_MODEL} change.
   \end{keybox}
   \note{Practical options for students (as of Sep 2026; 3 minutes). The default is the course API key, sent to the course by email: it gives access to smaller and larger models and may also be used in students' own projects. Send the base URL and model names with the key, so that students can fill in all three .env variables.\par
-  Alternatives: Ollama runs open-weight models locally with an OpenAI-compatible endpoint at http://localhost:11434/v1/ (the API key is ignored); small tool-capable models: llama3.2:3b (2.0 GB) and qwen3:4b (2.5 GB), embeddings nomic-embed-text (274 MB); gemma3 has no tool support, so use POC C's text fallback with it. Google's Gemini API has a free tier for Flash and Flash-Lite models (18+, one key per student; compatibility layer still beta). Paid APIs need an account and a payment method.\par
+  Alternatives: Ollama runs open-weight models locally with an OpenAI-compatible endpoint at http://localhost:11434/v1/ (the API key is ignored); small tool-capable models: qwen3.5:4b (3.3 GB), qwen3.5:2b (2.7 GB) and gemma4:e2b (4.6 GB), embeddings nomic-embed-text (274 MB); the older gemma3 has no tool support, so use POC C's text fallback with it. Google's Gemini API has a free tier for Flash and Flash-Lite models (18+, one key per student; compatibility layer still beta). Paid APIs need an account and a payment method.\par
   Never paste real customer or personal data into a free or test service. GitHub Models, used in earlier versions of this course, was retired on 30 Jul 2026 -- ignore old tutorials that rely on it.}
 \end{frame}
 
@@ -2812,16 +2813,16 @@ print(resp.choices[0].message.content)
     \begin{column}{0.44\textwidth}
       {\small\bfseries\color{cNavy}Optional: Ollama (from ollama.com)}
 \begin{lstlisting}[language=bash,basicstyle=\ttfamily\footnotesize\color{cInk}]
-ollama pull qwen3:4b   # chat + tools
-ollama run qwen3:4b "Hello"
+ollama pull qwen3.5:4b  # chat, tools
+ollama run qwen3.5:4b "Hello"
 \end{lstlisting}
       \begin{warnbox}
         \footnotesize 8 GB RAM is tight for local models -- close other apps or use the course key. The embedding model for POC A (MiniLM) downloads automatically on first use.
       \end{warnbox}
     \end{column}
   \end{columns}
-  \note{Losing the first half hour of a lab to setup problems is avoidable (1 minute; send this slide in advance). First check that every student has received the course API key by email and has tested it with the snippet from Part 2. Ollama is installed from ollama.com; \texttt{ollama pull} downloads a model once (qwen3:4b is about 2.5 GB), \texttt{ollama run} tests it in the terminal. The OpenAI-compatible endpoint is then available at http://localhost:11434/v1/.\par
-  Performance on laptops without a dedicated GPU varies a lot; small models answer in seconds to tens of seconds. qwen3 ``thinks'' before answering by default, which makes it slower on CPU -- acceptable for the POCs. Ollama is optional: students who use the course key can skip it. If a laptop is too slow for local models, switch to the course key by changing three lines in .env.\par
+  \note{Losing the first half hour of a lab to setup problems is avoidable (1 minute; send this slide in advance). First check that every student has received the course API key by email and has tested it with the snippet from Part 2. Ollama is installed from ollama.com; \texttt{ollama pull} downloads a model once (qwen3.5:4b is about 3.3 GB), \texttt{ollama run} tests it in the terminal. The OpenAI-compatible endpoint is then available at http://localhost:11434/v1/.\par
+  Performance on laptops without a dedicated GPU varies a lot; small models answer in seconds to tens of seconds. qwen3.5 can ``think'' before answering, which makes it slower on CPU -- acceptable for the POCs. Ollama is optional: students who use the course key can skip it. If a laptop is too slow for local models, switch to the course key by changing three lines in .env.\par
   POC A computes embeddings locally with sentence-transformers; the all-MiniLM-L6-v2 model (about 90 MB) is downloaded from Hugging Face the first time it is used.}
 \end{frame}
 
@@ -2832,7 +2833,7 @@ ollama run qwen3:4b "Hello"
 LLM_BASE_URL=<base URL from the email>
 LLM_API_KEY=<course API key>
 LLM_MODEL=<model name from the email>
-# local Ollama instead: http://localhost:11434/v1/, key ollama, model qwen3:4b
+# local Ollama instead: http://localhost:11434/v1/, key ollama, model qwen3.5:4b
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
 from dotenv import load_dotenv      # pip install python-dotenv
@@ -2900,7 +2901,7 @@ load_dotenv()                       # reads .env into os.environ
     \numdot{5} & \textbf{Commit} & check \cmd{git status} (no \file{.env}!) $\rightarrow$ \cmd{git add .} $\rightarrow$ \mbox{\cmd{git commit -m "POC A: chat with your PDF"}} $\rightarrow$ \cmd{git push}\\
   \end{tabularx}
   \takeaway{Success test: the off-topic question must return ``I don't know'' -- not a guess.}
-  \note{Walk through the steps (2 minutes; students then work 30--45 minutes). Step 1 needs Python 3.13 and, for the local option, a running Ollama with a pulled model (for example ``ollama pull qwen3:4b''). Step 2 uses Plan mode so that students see what will happen before files change; step 3 hands the plan to the agent with \emph{Implement Plan}. Step 3 builds and tests only the retrieval part -- if test\_rag.py prints sensible chunks with page numbers, retrieval works, independently of any LLM. Step 4 adds the UI and generation.\par
+  \note{Walk through the steps (2 minutes; students then work 30--45 minutes). Step 1 needs Python 3.13 and, for the local option, a running Ollama with a pulled model (for example ``ollama pull qwen3.5:4b''). Step 2 uses Plan mode so that students see what will happen before files change; step 3 hands the plan to the agent with \emph{Implement Plan}. Step 3 builds and tests only the retrieval part -- if test\_rag.py prints sensible chunks with page numbers, retrieval works, independently of any LLM. Step 4 adds the UI and generation.\par
   The three test questions check the three behaviours we designed: a correct answer, a correct page citation, and ``I don't know'' for questions outside the document. The first run downloads the MiniLM model from the internet -- plan for this in class.}
 \end{frame}
 
@@ -3049,7 +3050,7 @@ load_dotenv()                       # reads .env into os.environ
     \footnotesize\textbf{Steps:} folder \file{poc\_c\_support\_agent} + \file{.venv} $\rightarrow$ prompt C1 in Plan $\rightarrow$ Implement Plan $\rightarrow$ \mbox{\cmd{python test\_tools.py}} $\rightarrow$ \mbox{prompt C2 (Agent)} $\rightarrow$ \mbox{\cmd{pip install -r requirements.txt}} $\rightarrow$ \mbox{copy \file{.env.example} to \file{.env}} (course key) $\rightarrow$ \mbox{\cmd{python agent.py}} with the test requests $\rightarrow$ commit. Every tool call is printed.
   \end{graybox}
   \note{POC C implements the agent from Part 6 (2 minutes; about 45 minutes of work). The data is fictional: a small orders.json and a policies.md. Four tools: three read-only, one with a side effect -- cancel\_order, which asks the human operator in the terminal and proceeds only on an exact ``yes''. That is autonomy level 3 from Part 7.\par
-  The agent loop uses native tool calling through the openai client's tools parameter, prints every tool call with arguments and result (a minimal audit log), and stops after at most six steps. With the course key, pick one of the larger models for the most reliable tool calls; locally, qwen3:4b or llama3.2:3b support tool calling in Ollama (as of Sep 2026). Be honest about the design: Lena's case is mostly a workflow (Part 7); we build it as an agent here to learn the mechanics of tool calling and guardrails.\par
+  The agent loop uses native tool calling through the openai client's tools parameter, prints every tool call with arguments and result (a minimal audit log), and stops after at most six steps. With the course key, pick one of the larger models for the most reliable tool calls; locally, qwen3.5:4b or gemma4:e2b support tool calling in Ollama (as of Dec 2026). Be honest about the design: Lena's case is mostly a workflow (Part 7); we build it as an agent here to learn the mechanics of tool calling and guardrails.\par
   Running test\_tools.py checks the tools before the agent exists -- the same ``test retrieval first'' logic as in POC A.}
 \end{frame}
 
@@ -3118,7 +3119,7 @@ load_dotenv()                       # reads .env into os.environ
   \end{promptbox}
   \vspace{5pt}
   \begin{promptbox}[Stretch 2 -- tools as an MCP server]
-    \raggedright Wrap \texttt{get\_order\_status} and \texttt{search\_policy} from \texttt{tools.py} as an MCP server with the official MCP Python SDK (stdio transport; never \texttt{print()} to stdout in the server -- log to stderr). Add an entry to \texttt{.vscode/mcp.json} so that Copilot agent mode can call these tools, and a README section on how to test it. Do \textbf{not} expose \texttt{cancel\_order}.
+    \raggedright Wrap \texttt{get\_order\_status} and \texttt{search\_policy} from \texttt{tools.py} as an MCP server with the official MCP Python SDK, version 2 (class \texttt{MCPServer}; stdio transport; never \texttt{print()} to stdout in the server -- log to stderr). Add an entry to \texttt{.vscode/mcp.json} so that Copilot agent mode can call these tools, and a README section on how to test it. Do \textbf{not} expose \texttt{cancel\_order}.
   \end{promptbox}
   \note{Two optional extensions (1 minute to present). Stretch 1 combines Parts 4 and 6: RAG becomes one tool among others -- the agent decides when to consult the handbook. This is how most real assistants are built today. Students place their own non-confidential handbook.pdf in the POC C folder; rag.py is copied, not imported, because each POC has its own .venv.\par
   Stretch 2 makes the tools reusable through MCP: after the change, Copilot agent mode in VS Code can call get\_order\_status directly -- the ``one standard connector'' idea in practice. The last sentence is deliberate: exposing only read-only tools is least privilege; a write tool behind a generic MCP connection would bypass the terminal approval.\par
@@ -3198,7 +3199,7 @@ load_dotenv()                       # reads .env into os.environ
   \takeaway{AI-driven automation is process design with building blocks -- you stay accountable.}
   \note{Final recap (2 minutes). Ask students to pick the one take-away they find most relevant for their future job and share it with their neighbour -- a quick way to consolidate.\par
   Exam hint: be able to explain each building block in two sentences, draw the RAG pipeline and the tool-calling round trip, and argue for an autonomy level and guardrails for a given business case.\par
-  Point to the references for self-study: Anthropic (2024) on agents, Lewis et al. (2020) on RAG, OWASP (2024) for security, and Alammar \& Grootendorst (2024) as a textbook.}
+  Point to the references for self-study: Anthropic (2024) on agents, Lewis et al. (2020) on RAG, OWASP (2026) for security, and Alammar \& Grootendorst (2024) as a textbook.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -3230,7 +3231,7 @@ load_dotenv()                       # reads .env into os.environ
   \refitem{OpenAI (n.d.). Understanding and counting tokens. OpenAI Help Center. \url{https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them}}
   \refitem{OpenAI (n.d.). tiktoken (version 0.14.0) [Computer software]. \url{https://github.com/openai/tiktoken}}
   \refitem{Ouyang, L., et al. (2022). Training language models to follow instructions with human feedback. \textit{NeurIPS~35}, 27730--27744.}
-  \refitem{OWASP (2024). OWASP Top 10 for LLM Applications 2025. \url{https://genai.owasp.org/llm-top-10/}}
+  \refitem{OWASP (2026). Top 10 for LLM Applications 2026. \href{https://genai.owasp.org/top-10-for-llm-applications-2026/}{\texttt{genai.owasp.org}}}
   \refitem{Packer, C., et al. (2023). MemGPT: Towards LLMs as Operating Systems. arXiv:2310.08560.}
   \refitem{Reimers, N., \& Gurevych, I. (2019). Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. \textit{Proc. EMNLP-IJCNLP 2019}, 3982--3992.}
   \refitem{Robertson, S., \& Zaragoza, H. (2009). The Probabilistic Relevance Framework: BM25 and Beyond. \textit{Foundations and Trends in IR} 3(4), 333--389.}
