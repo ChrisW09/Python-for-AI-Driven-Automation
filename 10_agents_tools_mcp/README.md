@@ -95,17 +95,18 @@ You build the full defensive stack: a `Tool` dataclass (name, description, JSON-
 
 ### 39 · The Model Context Protocol (MCP) — `39_model_context_protocol.ipynb`
 
-Every framework wires tools *differently* — an OpenAI tool, a LangChain tool, and a Claude tool are described in three incompatible ways. **MCP**, open-sourced by Anthropic in late 2024, is the single open standard that fixes this: write one MCP **server** and it works in Claude Desktop, Claude Code, and any other MCP host. Mental model: *MCP is a USB-C port for AI* — it turns M×N bespoke glue into M+N standard plugs, and the plug is just two messages: "what can you do?" (discover) and "do this now" (invoke).
+Every framework wires tools *differently* — an OpenAI tool, a LangChain tool, and a Claude tool are described in three incompatible ways. **MCP**, open-sourced by Anthropic in late 2024 and now run by the Linux Foundation's Agentic AI Foundation, is the single open standard that fixes this: write one MCP **server** and it works in Claude Desktop, Claude Code, and any other MCP host. Mental model: *MCP is a USB-C port for AI* — it turns M×N bespoke glue into M+N standard plugs, and the plug is just two messages: "what can you do?" (discover) and "do this now" (invoke).
 
-This notebook builds a **working MCP server and client from scratch, in process**, speaking the real protocol — JSON-RPC 2.0, the real method names (`initialize` → `tools/list` → `tools/call` → …) and message shapes — so the official SDK holds no surprises. You populate a **"support-ops" server** (`get_csat`, `count_tickets`, a tickets resource, a triage prompt), connect `MCPClient` over an `InProcessTransport`, and finish with `mcp_agent()`: an agent that discovers and calls tools it never hard-coded. Section 9 maps everything onto the real `mcp` SDK (FastMCP) and the Claude Desktop / Claude Code host config.
+This notebook builds a **working MCP server and client from scratch, in process**, speaking the real protocol — JSON-RPC 2.0, the method names (`server/discover` → `tools/list` → `tools/call` → …) and message shapes of the current 2026-07-28 revision — so the official SDK holds no surprises. You populate a **"support-ops" server** (`get_csat`, `count_tickets`, a tickets resource, a triage prompt), connect `MCPClient` over an `InProcessTransport`, and finish with `mcp_agent()`: an agent that discovers and calls tools it never hard-coded. Section 9 maps everything onto the real `mcp` SDK (`MCPServer`, `Client`) and the Claude Desktop / Claude Code host config, and translates what older tutorials show. Section 10 covers which servers to trust.
 
 **Learning objectives:**
 - Explain MCP's **host / client / server** architecture and when to use it.
 - Name the three server **primitives** — **tools**, **resources**, **prompts** — and who controls each.
-- Trace the **JSON-RPC** lifecycle: `initialize` → `tools/list` → `tools/call` → …
+- Trace the **JSON-RPC** messages: `server/discover` → `tools/list` → `tools/call` → …
 - Implement a minimal MCP **server** and **client** and exchange messages over a transport.
 - Connect an **agent** to a server so it discovers and calls tools it never hard-coded.
 - Map the offline build onto the real **`mcp` SDK** and a **Claude Desktop / Claude Code** config.
+- Decide which servers to **trust**, and what to check before you connect one.
 
 **Sections:**
 1. Why MCP exists
@@ -114,13 +115,14 @@ This notebook builds a **working MCP server and client from scratch, in process*
 4. A minimal MCP server
 5. Populate a server: the "support-ops" server
 6. The transport + client
-7. The full lifecycle — discover, then use
+7. The full tour — discover, then use
 8. Connect an agent to the MCP server
 9. The real thing — `mcp` SDK & Claude hosts
+10. Before you connect a server — trust
 
 **Practice:** 4 ✋ quick exercises · 4 🧪 practice exercises (⭐–⭐⭐, incl. a Debug me 🐞) · 4 🧠 stretch exercises (⭐⭐⭐: unknown-method errors, a logging transport, a two-server router, resource templates) · 🎁 bonus mini-project: a capability report
 
-**Files/datasets:** none — server data (tickets, CSAT) lives in-memory and the protocol runs in process, no API key needed; the real `mcp` SDK (`pip install "mcp[cli]"`) and host configs appear as commented references.
+**Files/datasets:** none — server data (tickets, CSAT) lives in-memory and the protocol runs in process, no API key needed; the real `mcp` SDK (`pip install "mcp[cli]>=2"`) and host configs appear as commented references.
 
 ### 40 · Multi-Agent Systems & Capstone — `40_multi_agent_systems.ipynb`
 
@@ -156,7 +158,7 @@ Every notebook runs **100% offline** — the agent "brain", every tool call, and
 
 ## Where next
 
-Turn the capstone into a real **FastMCP** server (NB 39 §9) and register it with **Claude Desktop** (`claude_desktop_config.json`) or **Claude Code** (`claude mcp add`). Then carry on to [Module 11 — NLP](../11_nlp/).
+Turn the capstone into a real MCP server with the `mcp` SDK (NB 39 §9) and register it with **Claude Desktop** (`claude_desktop_config.json`) or **Claude Code** (`claude mcp add`). Then carry on to [Module 11 — NLP](../11_nlp/).
 
 ---
 
