@@ -64,7 +64,7 @@
   \end{center}
   \note{%
     \textbf{$\sim$5 min.} Point: show the whole shape once, so everything later has somewhere to attach.\\[2pt]
-    Trace the spine with a finger --- Python $\to$ data $\to$ ML $\to$ AI $\to$ shipping --- and say the one sentence that matters: \textbf{each module is a prerequisite for the next, so the order is not arbitrary.}\\[2pt]
+    Trace the spine with a finger --- Python $\to$ data $\to$ ML $\to$ AI $\to$ shipping --- and say the one sentence that matters: \textbf{the later stages build on the earlier ones, so the order is not arbitrary.}\\[2pt]
     Point out the starred optional modules now to defuse the intimidation: 20 modules is not 20 obligations.\\[2pt]
     \textbf{Do not read the boxes aloud.} They will read faster than you can speak, and the detail comes three slides later.
   }
@@ -137,7 +137,7 @@
   {\footnotesize \textbf{Every module folder has its own README} --- goals, prerequisites, what you'll build. Read it before the module's first notebook. Module and lesson numbers follow the learning order.}
   \note{%
     \textbf{$\sim$8 min.} Point: the full map. Let them \emph{scan} --- don't narrate 20 rows.\\[2pt]
-    Call out only the shape: modules 1--5 are the skill spine, 7--12 the applications, 13--19 the shipping and judgement half. Then name the optional ones (11, 12, 14, 17, 18, 19) explicitly --- that's the anxiety reducer.\\[2pt]
+    Call out only the shape: modules 1--6 are the skill spine, 7--12 the applications, 13--19 the shipping and judgement half. Then name the optional ones (11, 12, 14, 17, 18, 19) explicitly --- that's the anxiety reducer.\\[2pt]
     \textbf{The footnote is the actionable instruction:} every module has a README with goals and prerequisites. Students who skip them get lost; students who read them never wonder whether they're ready.\\[2pt]
     \textbf{Ask the room:} ``Anything here you're surprised to see in an AI course?'' Usually CI/CD or Django --- and the answer is the whole thesis: shipping is the job.\\[2pt]
     \emph{Maintainer note:} the counts on this slide and the study slide are hand-maintained. If you've added a module, re-check them against the repo README.
@@ -165,7 +165,7 @@
     \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{images/02_learning_paths.png}
   \end{center}
   \note{%
-    \textbf{$\sim$4 min.} Point: five paths, wildly different time budgets --- 10 h to 125 h. Nobody does all of it unless they want to.\\[2pt]
+    \textbf{$\sim$4 min.} Point: five paths, wildly different time budgets --- 10 h to 129 h. Nobody does all of it unless they want to.\\[2pt]
     Let them find their row and read across. The greyed dots are modules that path skips, and skipping is \emph{endorsed}, not a compromise.\\[2pt]
     For a taught cohort, say plainly which path your syllabus follows and which modules are examinable --- otherwise this slide creates uncertainty rather than removing it.\\[2pt]
     Next slide has the detail; keep this one to orientation.
@@ -174,18 +174,18 @@
 
 \begin{frame}{When to pick which path}
   \begin{block}{Complete beginner}
-    Never written code before. Take all modules in \textbf{spiral order} (see it work first, then the skills, then the builds). Time-budget: \textbf{about 125 hours} — the interactive estimator in \texttt{00b} computes yours.
+    Never written code before. Take all modules in \textbf{spiral order} (see it work first, then the skills, then the builds). Time-budget: \textbf{about 129 hours} — the interactive estimator in \texttt{00b} computes yours.
   \end{block}
   \begin{exampleblock}{Analyst who knows Excel and SQL}
-    Skim Module 1 (Python basics); Module 3's SQL will feel familiar. Focus on Modules 2 (data science), 4 (web scraping), 5 (ML), 7 (industry applications), 15 (capstone). Time-budget: \textbf{about 47 hours}.
+    Skim Module 1 (Python basics); Module 3's SQL will feel familiar. Focus on Modules 2 (data science), 4 (web scraping), 5 (ML), 7 (industry applications), 15 (capstones). Time-budget: \textbf{about 54 hours}.
   \end{exampleblock}
   \begin{block}{ML practitioner adding AI engineering}
-    Skip foundations and data science. Focus on Modules 6 (PyTorch), 8 (AI engineering), 10 (agents \& MCP), 13 (production), 15 (capstone). Time-budget: \textbf{about 38 hours}.
+    Skip foundations and data science. Focus on Modules 6 (PyTorch), 8 (AI engineering), 10 (agents \& MCP), 13 (production), 15 (capstones). Time-budget: \textbf{about 48 hours}.
   \end{block}
   \note{%
     \textbf{$\sim$8 min.} Point: give explicit permission to skip. The most common failure is a capable analyst grinding through Module 1 out of duty and quitting from boredom.\\[2pt]
     The instruction that matters: \textbf{skim, don't skip blind.} Open the module README, check the goals, and if you can already do all of them, move on --- and come back the moment something doesn't parse.\\[2pt]
-    \textbf{The hour figures are honest and worth defending} --- 125 hours for a true beginner. Underselling it produces dropouts at week three. The estimator in notebook 00b computes a personal number from their answers.\\[2pt]
+    \textbf{The hour figures are honest and worth defending} --- 129 hours for a true beginner. Underselling it produces dropouts at week three. The estimator in notebook 00b computes a personal number from their answers.\\[2pt]
     \textbf{Ask the room:} ``Which of these three is closest to you?'' Hands up per path --- tells you instantly what pace the cohort needs.
   }
 \end{frame}
@@ -308,7 +308,7 @@
     \textbf{Provider} & \textbf{Class} & \textbf{Best for} \\
     \midrule
     OpenAI    & \texttt{OpenAILLM("gpt-6-luna")}              & Reliable default \\
-    Anthropic & \texttt{AnthropicLLM("claude-haiku-5-5")}    & Long context, careful tone \\
+    Anthropic & \texttt{AnthropicLLM("claude-haiku-5-5")}    & Careful tone, coding, agents \\
     Google    & \texttt{GoogleLLM("gemini-3.5-flash-lite")}  & Free tier to start with \\
     Ollama    & \texttt{OllamaLLM("llama3.2:3b")}            & \textbf{Local} -- no internet, no key \\
     \bottomrule
@@ -327,7 +327,7 @@
   \note{%
     \textbf{$\sim$6 min.} Point: the course is \textbf{100\,\% offline by default}. Say this early and clearly --- it removes the biggest barrier and the biggest anxiety.\\[2pt]
     \textbf{Nobody needs an API key, a credit card, or an account to complete this course.} Every AI notebook runs against a built-in MockLLM. Repeat it; students who half-heard it will worry for weeks.\\[2pt]
-    Swapping in a real provider is a one-line change through the shared interface in \texttt{llm\_providers.py} --- that's a service-oriented boundary, and NB 50 names it as one.\\[2pt]
+    Swapping in a real provider is a one-line change through the shared interface in \texttt{llm\_providers.py}: every provider class has the same \texttt{chat()} method.\\[2pt]
     \emph{Maintainer note:} the model names here mirror the defaults in \texttt{llm\_providers.py}. If you update one, update the other --- and expect this table to date quickly.
   }
 \end{frame}
@@ -335,14 +335,14 @@
 
 \begin{frame}[fragile]{What you need to install}
   \begin{block}{For Google Colab}
-    Nothing. All required libraries are pre-installed. Open the notebook, hit Shift+Enter.
+    Nothing to start with: open the notebook, hit Shift+Enter. Notebook 0 tells you if a package is too old (scikit-learn was in December 2026).
   \end{block}
   \begin{exampleblock}{For local Jupyter}
 \small
 \begin{verbatim}
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv             # Windows: py -m venv .venv
+source .venv/bin/activate         # Windows: .venv\Scripts\activate
+pip install -r requirements.txt   # in the folder of the cloned repo
 jupyter lab
 \end{verbatim}
   \end{exampleblock}
@@ -390,7 +390,7 @@ jupyter lab
     \texttt{(Debug me)} intentional bug — find it.
   \end{exampleblock}
   \begin{alertblock}{When you're stuck for 15 minutes}
-    Copy the full error into a search engine. 95\% of beginner errors are
+    Copy the full error into a search engine. Most beginner errors are
     well-documented. The course is designed to teach you to debug, not to
     spare you the experience.
   \end{alertblock}

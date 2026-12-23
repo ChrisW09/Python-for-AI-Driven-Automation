@@ -197,10 +197,10 @@ def dependency_graph():
 
 
 PATHS = [  # (label, color, hours, set of module numbers touched)
-    ("Complete beginner", "#4C72B0", "~125 h", {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16}),
-    ("Analyst (Excel + SQL)", "#64B5CD", "~47 h", {0, 2, 3, 4, 5, 7, 15}),
-    ("Developer (Python)", "#55A868", "~55 h", {0, 2, 3, 5, 8, 13, 15}),
-    ("ML practitioner", "#DD8452", "~38 h", {0, 6, 8, 10, 13, 15}),
+    ("Complete beginner", "#4C72B0", "~129 h", {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16}),
+    ("Analyst (Excel + SQL)", "#64B5CD", "~54 h", {0, 2, 3, 4, 5, 7, 15}),
+    ("Developer (Python)", "#55A868", "~57 h", {0, 2, 3, 5, 8, 13, 15}),
+    ("ML practitioner", "#DD8452", "~48 h", {0, 6, 8, 10, 13, 15}),
     ("Manager (curious)", "#8172B2", "~10 h", {0, 15}),
 ]
 SHORT = {0: "Onbd", 1: "Fnd", 2: "DS", 3: "I/O", 4: "Scr", 5: "ML", 6: "PyT", 7: "Ind",

@@ -75,8 +75,8 @@ from textwrap import shorten
 #   text, model, tokens_in, tokens_out, latency_s
 #
 # `temperature` is a request, not a guarantee: most current hosted models reason
-# before they answer and reject sampling parameters. The wrappers send it only
-# to models that accept it.
+# before they answer and reject or ignore sampling parameters. The wrappers do
+# not send it to models that reject it.
 # =========================================================================
 
 
@@ -453,7 +453,8 @@ class GoogleLLM:
             message becomes the system instruction; user and assistant turns
             become the conversation.
         temperature : float or None, default 0.0
-            Sampling temperature; ``None`` leaves the model default.
+            Sampling temperature; ``None`` leaves the model default. Gemini
+            3.5 and later ignore the value without a warning.
         max_tokens : int or None, default 512
             Sent as ``max_output_tokens`` (for thinking models it also covers
             the thinking tokens, so a small cap can leave ``text`` empty).
