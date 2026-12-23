@@ -67,7 +67,7 @@ docker image inspect python:3.12-slim   # Id, RepoDigests, Config.Cmd, RootFS.La
 docker history python:3.12-slim         # layers with sizes; 0B rows are metadata-only
 ```
 
-`Id` = digest of the **config blob**; `RepoDigests` = the pinnable **manifest digest** (what `FROM …@sha256:` uses); `RootFS.Layers` = the ordered **diff-ID stack** (typically ~5 layers for slim); `Config.Cmd` = `["python3"]`, living in the config, not in any filesystem layer.
+`Id` = digest of the **config blob** (with the containerd store, the default on fresh installs since Docker 29, it is the manifest digest instead); `RepoDigests` = the pinnable **manifest digest** (what `FROM …@sha256:` uses); `RootFS.Layers` = the ordered **diff-ID stack** (4 layers for slim in December 2026); `Config.Cmd` = `["python3"]`, living in the config, not in any filesystem layer.
 </details>
 
 ### 2.2 🟢 [python] Digest ≠ tag, in eight lines
@@ -94,19 +94,26 @@ The dict is the **tag**: a mutable name → digest pointer anyone can re-aim. Th
 **Deliverable:** for the Dockerfile below, list which layers rebuild after each independent change: (a) edit `src/train.py`; (b) add one package to `requirements.txt`; (c) change `ENV LOG_LEVEL=debug` to `info`; (d) `touch requirements.txt` (timestamp only).
 
 ```dockerfile
-FROM python:3.12-slim          # L1
-ENV LOG_LEVEL=debug            # L2
-WORKDIR /app                   # L3
-COPY requirements.txt .        # L4
-RUN pip install -r requirements.txt   # L5
-COPY src/ ./src/               # L6
-CMD ["python", "src/train.py"] # L7
+# L1
+FROM python:3.12-slim
+# L2
+ENV LOG_LEVEL=debug
+# L3
+WORKDIR /app
+# L4
+COPY requirements.txt .
+# L5
+RUN pip install -r requirements.txt
+# L6
+COPY src/ ./src/
+# L7
+CMD ["python", "src/train.py"]
 ```
 
 <details>
 <summary>Answer key</summary>
 
-(a) **L6–L7** rebuild (L6's copied content changed; L7 follows because its parent changed — cheap). (b) **L4–L7** (L4's content hash changed; the expensive L5 re-runs — this is the edit that hurts). (c) **L2–L7** — instruction text changed near the top, so *everything below* rebuilds, including the pip install, even though no dependency changed; a reason to put volatile `ENV`s *below* the heavy layers when they don't affect them. (d) **Nothing** — `COPY`'s cache key hashes file *content*, not metadata ([images-and-layers.md §7](images-and-layers.md)).
+(a) **L6–L7** rebuild (L6's copied content changed; L7 follows because its parent changed — cheap). (b) **L4–L7** (L4's content hash changed; the expensive L5 re-runs — this is the edit that hurts). (c) **L2–L7** — instruction text changed near the top, so *everything below* rebuilds, including the pip install, even though no dependency changed (BuildKit may still show L3 and L4 as `CACHED`, because creating a folder and copying a file do not use the environment; L5 runs again in any case); a reason to put volatile `ENV`s *below* the heavy layers when they don't affect them. (d) **Nothing** — `COPY`'s cache key ignores the modification time ([images-and-layers.md §7](images-and-layers.md)).
 </details>
 
 ### 2.4 🟡 [docker] Prove that deleting doesn't shrink
@@ -117,15 +124,23 @@ CMD ["python", "src/train.py"] # L7
 <summary>Answer key</summary>
 
 ```dockerfile
-# Dockerfile.two-layers                      # Dockerfile.one-layer
-FROM debian:bookworm-slim                    FROM debian:bookworm-slim
-RUN dd if=/dev/zero of=/big bs=1M count=50   RUN dd if=/dev/zero of=/big bs=1M count=50 \
-RUN rm /big                                      && rm /big
+# Dockerfile.two-layers
+FROM debian:bookworm-slim
+RUN dd if=/dev/urandom of=/big bs=1M count=50
+RUN rm /big
 ```
+
+```dockerfile
+# Dockerfile.one-layer
+FROM debian:bookworm-slim
+RUN dd if=/dev/urandom of=/big bs=1M count=50 && rm /big
+```
+
+(Random bytes, not `/dev/zero`: layers are compressed for the download, and 50 MB of zeros shrink to about 50 KB.)
 
 ```bash
 docker build -f Dockerfile.two-layers -t demo:two . && docker build -f Dockerfile.one-layer -t demo:one .
-docker images demo   # demo:two ≈ base + 50MB; demo:one ≈ base
+docker images demo   # demo:two ≈ base + 50MB (up to +100MB with Docker 29's containerd store); demo:one ≈ base
 ```
 
 Layers are immutable and additive: the second Dockerfile's `rm` in a *later* layer only adds a **whiteout** hiding `/big` — the 50 MB still ships in the earlier layer. Deleting within the same `RUN` means the file never exists when that single layer is snapshotted.
@@ -173,7 +188,7 @@ Ten lines, and it *is* the [images-and-layers.md §5](images-and-layers.md) moun
 
 ### 3.1 🟢 [docker] Catalog the illusion
 
-**Deliverable:** run five commands inside `docker run -it --rm python:3.12-slim bash` — `ps aux`, `hostname`, `whoami`, `ip addr` (or `cat /proc/net/dev`), `uname -r` — and label each output with the namespace responsible, plus the one output that is *not* namespaced and why.
+**Deliverable:** run five commands inside `docker run -it --rm python:3.12-slim bash` — `ps aux`, `hostname`, `whoami`, `ip addr` (or `cat /proc/net/dev`), `uname -r` — and label each output with the namespace responsible, plus the one output that is *not* namespaced and why. (The slim image has neither `ps` nor `ip`: run `apt-get update -qq && apt-get install -y -qq procps iproute2` first.)
 
 <details>
 <summary>Answer key</summary>
@@ -199,14 +214,14 @@ Ten lines, and it *is* the [images-and-layers.md §5](images-and-layers.md) moun
 <summary>Answer key</summary>
 
 ```bash
-docker run --name oomtest --memory=256m python:3.12-slim \
+docker run --name oomtest --memory=256m --memory-swap=256m python:3.12-slim \
   python -c "x = bytearray(400 * 1024 * 1024)"
 echo $?                                                    # 137  (128 + SIGKILL)
 docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' oomtest   # true 137
 docker rm oomtest
 ```
 
-The cgroup's `memory.max` was 268435456; the allocation crossed it; the kernel's OOM killer sent SIGKILL — no Python traceback possible. Exit 137 + `OOMKilled: true` is the fingerprint to check whenever a training container "vanishes overnight" ([container-internals.md §4](container-internals.md)).
+The cgroup's `memory.max` was 268435456; the allocation crossed it; the kernel's OOM killer sent SIGKILL — no Python traceback possible. (`--memory-swap` set to the same value forbids swapping. Without it, a host with swap grants another 256 MB there, and the 400 MB would survive.) Exit 137 + `OOMKilled: true` is the fingerprint to check whenever a training container "vanishes overnight" ([container-internals.md §4](container-internals.md)).
 </details>
 
 ### 3.4 🔴 [paper] Four errors, four mechanisms
@@ -279,7 +294,7 @@ Expected shape: cold ≈ full download+install either way; warm = instant either
 <details>
 <summary>Answer key</summary>
 
-Dockerfile: `nvidia/cuda:12.4.1-devel` **builder** stage — venv, lockfile copy, cache-mounted `pip install` (extension compiles here) → `nvidia/cuda:12.4.1-runtime` **final** stage — system Python, `COPY --from=builder /opt/venv`, `useradd --uid 1000`, `COPY src/` last, exec-form `CMD`. Run line:
+Dockerfile: `nvidia/cuda:12.9.2-devel` **builder** stage — venv, lockfile copy, cache-mounted `pip install` (extension compiles here) → `nvidia/cuda:12.9.2-runtime` **final** stage — system Python, `COPY --from=builder /opt/venv`, `userdel -r ubuntu` (Ubuntu 24.04 already uses UID 1000) and `useradd --uid 1000 appuser`, `RUN install -d -m 1777 /checkpoints` (a new named volume takes over owner and mode; `1777`, as on `/tmp`, lets any UID write, because on a shared server your own UID is usually not 1000), `COPY src/` last, exec-form `CMD`. Run line:
 
 ```bash
 docker run --rm -d --name maria-train \
@@ -365,7 +380,7 @@ One user-defined network `labnet` with all three attached. **Postgres:** no `-p`
 <details>
 <summary>Answer key</summary>
 
-(a) **containerd** (or CRI-O) — the K8s-native lifecycle managers. (b) **Apptainer** (Singularity) — unprivileged HPC runtime that consumes OCI images. (c) **Podman** — daemonless, rootless, CLI-compatible. (d) **BuildKit / kaniko / Buildah** — daemonless builders. Common thread: one OCI image format throughout; only the runner changes.
+(a) **containerd** (or CRI-O) — the K8s-native lifecycle managers. (b) **Apptainer** (Singularity) — unprivileged HPC runtime that consumes OCI images. (c) **Podman** — daemonless, rootless, CLI-compatible. (d) **Buildah** (no daemon) or **BuildKit** (its own small daemon, which can run rootless). (Older pipelines still use Google's kaniko, which was archived in 2025.) Common thread: one OCI image format throughout; only the runner changes.
 </details>
 
 ### 6.2 🟡 [paper] The Kubernetes decision memo
@@ -385,7 +400,7 @@ Model memo: *Recommend against, for now. (1) Everything K8s would give us at our
 <details>
 <summary>Answer key</summary>
 
-Typical findings and their one-line fixes: base pinned to a tag only → append `@sha256:…` from `docker images --digests`; `pip install -r requirements.txt` where the file has loose pins → generate a lock (`uv lock` / `pip-compile`) and install `--frozen`/from the lock; `data/` not in `.dockerignore` → add it (and mount at runtime); network-dependent run (model downloads at import time) → pre-fetch into a cached volume and pin the revision, then test under `--network none`; no digest recorded → paste the image digest into the README's "reproduce" section next to the one-command `docker run`. The audit itself — six binary checks — is the deliverable worth keeping in your team's PR (pull-request) template ([ecosystem.md §4](ecosystem.md)).
+Typical findings and their one-line fixes: base pinned to a tag only → append `@sha256:…` from `docker images --digests`; `pip install -r requirements.txt` where the file has loose pins → generate a lock (`uv lock` / `pip-compile`) and install with `uv sync --locked`/from the lock; `data/` not in `.dockerignore` → add it (and mount at runtime); network-dependent run (model downloads at import time) → pre-fetch into a cached volume and pin the revision, then test under `--network none`; no digest recorded → paste the image digest into the README's "reproduce" section next to the one-command `docker run`. The audit itself — six binary checks — is the deliverable worth keeping in your team's PR (pull-request) template ([ecosystem.md §4](ecosystem.md)).
 </details>
 
 ---
@@ -409,7 +424,7 @@ FROM python:3.12-slim@sha256:<digest>
 RUN useradd --create-home --uid 1000 runner
 WORKDIR /work
 COPY requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt jupyterlab
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt   # includes jupyterlab, pinned
 USER runner
 EXPOSE 8888
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--no-browser"]
@@ -418,22 +433,23 @@ CMD ["jupyter", "lab", "--ip=0.0.0.0", "--no-browser"]
 ```bash
 # interactive
 docker run --rm -p 127.0.0.1:8888:8888 -v "$PWD":/work course-analysis
-# headless, provably offline
-docker run --rm --network none -v "$PWD":/work -v "$PWD/out":/out course-analysis \
+# headless, provably offline, inputs read-only (create out/ first, or Docker creates it as root)
+mkdir -p out
+docker run --rm --network none -v "$PWD":/work:ro -v "$PWD/out":/out course-analysis \
   jupyter nbconvert --to notebook --execute lesson.ipynb --output /out/lesson-run.ipynb
 ```
 
-Success criteria: rebuild after editing the notebook touches only the code layer (ordering!); the offline run passing proves no hidden downloads; outputs land host-side, owned by UID 1000 = you.
+Success criteria: editing the notebook needs no rebuild at all, because it is mounted and not copied; the offline run passing proves no hidden downloads; outputs land host-side, owned by UID 1000 = you.
 </details>
 
 ### 7.B 🔴 The image-diet ticket
 
-**Deliverable:** a written optimization plan (target: < 1.5 GB and < 60 s warm rebuilds) for this inherited image, with each step tied to its mechanism: `FROM nvidia/cuda:12.4.1-devel-ubuntu22.04`, `COPY . .` (repo contains `data/` 12 GB, `.git/` 800 MB), unpinned `pip install torch transformers fastapi` (CPU-only service in production!), `RUN apt-get install` of build tools kept in the final image, `COPY weights/model.safetensors` (2.2 GB, retrained weekly), root user, `:latest` deploys.
+**Deliverable:** a written optimization plan (target: < 1.5 GB and < 60 s warm rebuilds) for this inherited image, with each step tied to its mechanism: `FROM nvidia/cuda:12.9.2-devel-ubuntu24.04`, `COPY . .` (repo contains `data/` 12 GB, `.git/` 800 MB), unpinned `pip install torch transformers fastapi` (CPU-only service in production!), `RUN apt-get install` of build tools kept in the final image, `COPY weights/model.safetensors` (2.2 GB, retrained weekly), root user, `:latest` deploys.
 
 <details>
 <summary>Answer key</summary>
 
-(1) **Base:** CPU service needs no CUDA at all → `python:3.12-slim` by digest (−7 GB; mechanism: base choice, §1 of the DS chapter). (2) **`.dockerignore`** for `data/`, `.git/`, checkpoints (−12.8 GB of context; §5). (3) **Lockfile + CPU wheel index** for torch (−~2.5 GB of bundled CUDA libs; §2, §6). (4) **Multi-stage**: build tools in a builder, `COPY --from` the venv (whiteout economics; [images-and-layers.md §2](images-and-layers.md)/§4). (5) **Model out of the image**: weekly weights → startup download pinned to a model version, cached on a volume (decoupled cadences; §8) — this alone removes 2.2 GB from every code deploy. (6) **Ordering + cache mount**: lockfile→install→code gives the <60 s warm rebuild ([images-and-layers.md §7](images-and-layers.md)). (7) **Hygiene:** non-root `USER`, exec-form CMD, deploy by SHA tag/digest not `:latest`. Landing zone: ~400–700 MB, seconds-scale rebuilds.
+(1) **Base:** CPU service needs no CUDA at all → `python:3.12-slim` by digest (−10 GB; mechanism: base choice, §1 of the DS chapter). (2) **`.dockerignore`** for `data/`, `.git/`, checkpoints (−12.8 GB of context; §5). (3) **Lockfile + CPU wheel index** for torch (−~2.5 GB of bundled CUDA libs; §2, §6). (4) **Multi-stage**: build tools in a builder, `COPY --from` the venv (whiteout economics; [images-and-layers.md §2](images-and-layers.md)/§4). (5) **Model out of the image**: weekly weights → startup download pinned to a model version, cached on a volume (decoupled cadences; §8) — this alone removes 2.2 GB from every code deploy. (6) **Ordering + cache mount**: lockfile→install→code gives the <60 s warm rebuild ([images-and-layers.md §7](images-and-layers.md)). (7) **Hygiene:** non-root `USER`, exec-form CMD, deploy by SHA tag/digest not `:latest`. Landing zone: about 1.1 GB on disk (about 320 MB to download; the CPU version of torch alone unpacks to 800 MB), seconds-scale rebuilds.
 </details>
 
 ### 7.C 🔴 Teach-back: the whiteboard hour
@@ -443,7 +459,7 @@ Success criteria: rebuild after editing the notebook touches only the code layer
 <details>
 <summary>Answer key</summary>
 
-A strong version: **Drawings** — (i) VM-vs-container stacks (where the kernel line sits — [why-containers.md §3](why-containers.md)); (ii) the layer stack with a writable top, one copy-up arrow, one whiteout ([images-and-layers.md §3](images-and-layers.md)); (iii) the `docker run` chain client→dockerd→containerd→shim→runc→process with namespaces/cgroups annotated ([container-internals.md §2](container-internals.md)). **Terms** — image, layer, digest vs tag, namespace, cgroup. **Commands** — `docker history python:3.12-slim` (layers are visible, some 0B); `docker run -it --rm python:3.12-slim bash` + `ps aux` + `uname -r` (the illusion and its one crack); `docker run --rm --memory=64m python:3.12-slim python -c "bytearray(10**9)"` + `echo $?` (cgroups are real: 137). **Closing question** — "Your image deletes a 5 GB file in its last layer. How big is the download, and why?" — because answering it requires the whole model: layers, immutability, whiteouts, content addressing.
+A strong version: **Drawings** — (i) VM-vs-container stacks (where the kernel line sits — [why-containers.md §3](why-containers.md)); (ii) the layer stack with a writable top, one copy-up arrow, one whiteout ([images-and-layers.md §3](images-and-layers.md)); (iii) the `docker run` chain client→dockerd→containerd→shim→runc→process with namespaces/cgroups annotated ([container-internals.md §2](container-internals.md)). **Terms** — image, layer, digest vs tag, namespace, cgroup. **Commands** — `docker history python:3.12-slim` (layers are visible, some 0B); `docker run -it --rm python:3.12-slim bash` + `ps aux` (after installing `procps`) + `uname -r` (the illusion and its one crack); `docker run --rm --memory=64m python:3.12-slim python -c "bytearray(10**9)"` + `echo $?` (cgroups are real: 137). **Closing question** — "Your image deletes a 5 GB file in its last layer. How big is the download, and why?" — because answering it requires the whole model: layers, immutability, whiteouts, content addressing.
 </details>
 
 ---

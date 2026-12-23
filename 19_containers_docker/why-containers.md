@@ -94,7 +94,7 @@ Docker (originally a side project inside a PaaS — Platform as a Service — co
 2. **The `Dockerfile`** — a short text file that *builds* that artifact reproducibly. Environments became code you could review and diff.
 3. **The registry** (Docker Hub) — `docker push` / `docker pull`, a package manager for entire environments. `docker run postgres` replaced an afternoon of database installation.
 
-> 💡 **Intuition:** LXC was the shipping container with no crane, no standard corner fittings, and no port infrastructure. Docker built the cranes, the fittings, and the ports. The metal box barely changed; the *logistics system around it* is what changed the world — exactly like physical shipping containers, whose corner-casting standard (ISO 668) mattered more than the box.
+> 💡 **Intuition:** LXC was the shipping container with no crane, no standard corner fittings, and no port infrastructure. Docker built the cranes, the fittings, and the ports. The metal box barely changed; the *logistics system around it* is what changed the world — exactly like physical shipping containers, whose corner-casting standard (ISO 1161) mattered more than the box.
 
 ### 2015 — the OCI: containers become a standard, not a product
 
@@ -150,14 +150,14 @@ Everything else in the comparison falls out of that one difference:
 
 There is no meaningful runtime penalty for CPU-bound work in a container: your NumPy code executes as ordinary instructions on the real CPU, scheduled by the real kernel. Disk and network I/O cross a little extra plumbing (overlay filesystem, virtual network bridge) with usually-small costs — and [volumes-and-networking.md](volumes-and-networking.md) shows how to bypass exactly those layers when they matter (volumes for write-heavy data, host networking where appropriate). A VM, by contrast, pays for every privileged operation crossing the hypervisor boundary, and holds a whole OS in RAM before your app allocates its first byte.
 
-One honest asterisk for this course's audience: on **macOS and Windows there is no Linux kernel**, so Docker Desktop runs your containers inside a hidden Linux VM — meaning you pay VM costs (fixed RAM reservation, slower file sharing across the VM boundary) *on your laptop*, even though the production Linux server pays none of them. That asymmetry surprises people; [container-internals.md §7](container-internals.md) explains the machinery.
+One honest asterisk for this course's audience: on **macOS and Windows there is no Linux kernel**, so Docker Desktop runs your containers inside a hidden Linux VM — meaning you pay VM costs (fixed RAM reservation, slower file sharing across the VM boundary) *on your laptop*, even though the production Linux server pays none of them. That asymmetry surprises people; [container-internals.md §6](container-internals.md) explains the machinery.
 
 ### Security: the shared kernel cuts both ways
 
 Because every container calls into the same host kernel, a kernel vulnerability is a potential **container-escape** vulnerability — a hostile process breaking out of its namespace jail into the host. Such bugs are rare and quickly patched, but they exist in a way that hardware-enforced VM boundaries mostly don't. The practical rules:
 
 - Containers isolate **your own workloads from each other** excellently — crashes, resource hogging, dependency conflicts, port clashes.
-- For running **untrusted third-party code** (a public "run any code" service, a multi-tenant platform), serious operators put containers *inside* VMs or use micro-VM runtimes (Firecracker, gVisor, Kata) — VM-grade walls with near-container ergonomics.
+- For running **untrusted third-party code** (a public "run any code" service, a multi-tenant platform), serious operators put containers *inside* VMs or use sandboxed runtimes: micro-VMs (Firecracker, Kata) or a user-space kernel (gVisor) — much stronger walls with near-container ergonomics.
 - Defense-in-depth inside a container — dropped capabilities, seccomp filters, non-root users — narrows the kernel attack surface substantially; [container-internals.md](container-internals.md) covers each.
 
 > 💡 **Intuition:** Namespaces are the apartment walls; the kernel is the building's shared foundation and plumbing. Walls stop noise and nosy neighbors fine. But a flaw in the shared plumbing touches every apartment at once — and if a neighbor is actively hostile and skilled, you'd rather they were in a different *building* (a VM).

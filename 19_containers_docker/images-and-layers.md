@@ -47,12 +47,12 @@ You can watch the layer stack of any image with `docker history`, which shows on
 docker history python:3.12-slim
 # IMAGE          CREATED BY                                      SIZE
 # <missing>      CMD ["python3"]                                 0B
-# <missing>      RUN ... apt-get install ... python3.12 ...      ~45MB
-# <missing>      ADD rootfs.tar.xz /                             ~75MB   <- the Debian base
+# <missing>      RUN ... ./configure ... make install ...        ~40MB   <- Python, built from source
+# <missing>      # debian.sh --arch 'amd64' out/ 'trixie' ...    ~80MB   <- the Debian base
 # ...
 ```
 
-Rows with `0B` are **metadata-only layers** — instructions like `ENV`, `WORKDIR`, `CMD`, `EXPOSE`, `USER` change the image's *config* (§6), not its filesystem, so they add no tarball. Only `FROM`'s base, `COPY`/`ADD`, and filesystem-touching `RUN`s carry weight.
+Rows with `0B` are **metadata-only layers** — instructions like `ENV`, `CMD`, `EXPOSE`, `USER` change the image's *config* (§6), not its filesystem, so they add no tarball. (`WORKDIR` does both: it sets the config and creates the folder, which gives a tiny layer.) Only `FROM`'s base, `COPY`/`ADD`, and filesystem-touching `RUN`s carry weight.
 
 ### Why diff-stacking is worth the complexity
 
@@ -141,7 +141,7 @@ Find any local image's digest with `docker images --digests`, or in the `RepoDig
 
 ## 5. OverlayFS: the union filesystem that does the stacking
 
-§3 said reads search "down the stack." Something concrete must implement that, and on Linux it's **OverlayFS**, a **union filesystem** built into the kernel (Docker's default storage driver, `overlay2`, drives it). A union filesystem presents several directories as if merged into one. OverlayFS takes:
+§3 said reads search "down the stack." Something concrete must implement that, and on Linux it's **OverlayFS**, a **union filesystem** built into the kernel (Docker drives it through its `overlay2` storage driver or, on fresh installs since Docker 29, through containerd's `overlayfs` snapshotter). A union filesystem presents several directories as if merged into one. OverlayFS takes:
 
 - **`lowerdir`** — one or more read-only directories: the unpacked image layers, listed top-to-bottom;
 - **`upperdir`** — one writable directory: the container layer;
@@ -166,7 +166,7 @@ ls upper/                        # config.txt (the copied-up file) + the whiteou
 ls lower/                        # untouched: base.txt, config.txt — read-only survives it all
 ```
 
-The lookup rule is exactly the §3 rule, now with its real implementation: **upper wins over lower; among lowers, higher wins; whiteouts terminate the search** (OverlayFS represents a whiteout on disk as a character device with device number 0:0 — the tar-level `.wh.` prefix from §2 is how the same idea is *serialized* into layer archives). When Docker starts a container, it unpacks any not-yet-unpacked layers under `/var/lib/docker/overlay2/`, constructs precisely this mount, and hands `merged` to the container as its root. "Starting from an image" is a **mount**, not a copy — which is the other half of why containers start in milliseconds.
+The lookup rule is exactly the §3 rule, now with its real implementation: **upper wins over lower; among lowers, higher wins; whiteouts terminate the search** (OverlayFS represents a whiteout on disk as a character device with device number 0:0 — the tar-level `.wh.` prefix from §2 is how the same idea is *serialized* into layer archives). When Docker starts a container, it unpacks any not-yet-unpacked layers under `/var/lib/docker/overlay2/` (or in containerd's own directory with the newer store), constructs precisely this mount, and hands `merged` to the container as its root. "Starting from an image" is a **mount**, not a copy — which is the other half of why containers start in milliseconds.
 
 In [`lab01_container_anatomy.ipynb`](lab01_container_anatomy.ipynb) you implement this lookup — upper/lower search order, copy-up, whiteouts — in about twenty lines of Python, and it behaves byte-for-byte like the rules above.
 
@@ -211,17 +211,17 @@ The fields worth knowing cold:
 
 | Field | Meaning |
 |---|---|
-| `Id` | Digest of the config blob — the image's local identity |
+| `Id` | The image's local identity: digest of the config blob, or of the manifest with the containerd store |
 | `RepoTags` / `RepoDigests` | The tags, and the pinnable manifest digests, this image is known by |
 | `Config.Env`, `Config.Cmd`, `Config.Entrypoint`, `Config.WorkingDir`, `Config.User` | The `ENV`/`CMD`/`ENTRYPOINT`/`WORKDIR`/`USER` your Dockerfile set — this is where they *live* |
 | `RootFS.Layers` | The ordered diff-ID stack — §2 made literal |
-| `GraphDriver` | The actual `overlay2` `LowerDir`/`UpperDir`/`MergedDir` paths from §5 |
+| `GraphDriver` | Classic `overlay2` store only (missing with the containerd store): the actual `LowerDir`/`UpperDir`/`MergedDir` paths from §5 |
 
 Trace one setting end-to-end and the format clicks: `ENV PYTHONUNBUFFERED=1` in a Dockerfile → a line in `Config.Env` in the config blob → an environment variable in every container's process at `docker run`. The Dockerfile is *source code*; the config is the *compiled artifact*; `docker run` is the *loader*.
 
 ### The blobs on disk
 
-Locally, Docker stores every blob under `/var/lib/docker/image/.../blobs/sha256/<digest>` and unpacked layers under `/var/lib/docker/overlay2/` — a plain content-addressed store you now know how to read. (On macOS/Windows these paths live inside Docker Desktop's Linux VM — see [container-internals.md §7](container-internals.md).)
+Fresh installs since Docker 29 use containerd's store. It keeps every blob under `/var/lib/containerd/io.containerd.content.v1.content/blobs/sha256/<digest>` — a plain content-addressed store you now know how to read. Docker's classic store keeps only the configs by digest (`/var/lib/docker/image/overlay2/imagedb/content/sha256/`) and the unpacked layers under `/var/lib/docker/overlay2/`; it does not keep the compressed layer files. (On macOS/Windows these paths live inside Docker Desktop's Linux VM — see [container-internals.md §6](container-internals.md).)
 
 ---
 
@@ -231,7 +231,7 @@ You know Module 14's rule — *stable instructions high, volatile instructions l
 
 1. **the parent layer's identity** — a hit requires the whole chain above to have hit; the first miss invalidates everything after it, unconditionally;
 2. **the instruction text**, verbatim — change `RUN pip install -r requirements.txt` to add a single flag and that layer misses;
-3. **for `COPY`/`ADD`: the *content checksum* of every copied file** — not names, not timestamps. Docker hashes the files; `touch requirements.txt` does **not** bust the cache, editing one byte in it does. (This is also why a broad `COPY . .` is cache-poison: *any* file changing anywhere in the context misses that layer — and everything below it.)
+3. **for `COPY`/`ADD`: a checksum over every copied file** — content, name and permissions, but not the modification time. `touch requirements.txt` does **not** bust the cache; editing one byte, renaming a file or `chmod +x` does. (This is also why a broad `COPY . .` is cache-poison: *any* file changing anywhere in the context misses that layer — and everything below it.)
 
 Two subtleties the simple rule hides:
 
