@@ -26,9 +26,9 @@ Everything in this module runs **100% offline** — PyTorch is a local library, 
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll build |
 |---|---|---|---|---|
-| 50 | `20_pytorch_fundamentals.ipynb` | ~80 min | Intermediate → Advanced | Tensors, autograd, `nn.Module` and the five-step training loop — gradient descent watched live, then an MLP churn classifier racing a logistic baseline |
-| 51 | `21_training_neural_networks.ipynb` | ~70 min | Intermediate → Advanced | The training craft: `DataLoader`s, the two-curve overfitting diagnostic, dropout/weight decay/early stopping, LR schedules, `state_dict` save/load, seeds & devices, a live four-bug clinic |
-| 52 | `22_pytorch_in_practice.ipynb` | ~65 min | Advanced | `nn.Embedding` for categoricals (watch the model map its own regions), an honest bake-off vs gradient boosting, a sklearn-style `TorchTabularClassifier`, model export with `torch.export` |
+| 20 | `20_pytorch_fundamentals.ipynb` | ~80 min | Intermediate → Advanced | Tensors, autograd, `nn.Module` and the five-step training loop — gradient descent watched live, then an MLP churn classifier racing a logistic baseline |
+| 21 | `21_training_neural_networks.ipynb` | ~70 min | Intermediate → Advanced | The training craft: `DataLoader`s, the two-curve overfitting diagnostic, dropout/weight decay/early stopping, LR schedules, `state_dict` save/load, seeds & devices, a live four-bug clinic |
+| 22 | `22_pytorch_in_practice.ipynb` | ~65 min | Advanced | `nn.Embedding` for categoricals (watch the model map its own regions), an honest bake-off vs gradient boosting, a sklearn-style `TorchTabularClassifier`, model export with `torch.export` |
 
 ## Notebook guides
 
