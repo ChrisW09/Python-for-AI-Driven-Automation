@@ -142,7 +142,7 @@ Every notebook is listed with its own Colab link in [Open any notebook in Colab]
 ### ⌥ Local Jupyter
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv             # Windows: py -m venv .venv
 source .venv/bin/activate         # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 jupyter lab
