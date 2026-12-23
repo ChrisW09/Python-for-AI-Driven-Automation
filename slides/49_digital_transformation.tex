@@ -87,12 +87,12 @@
   \end{tikzpicture}
   \end{center}
   \begin{itemize}
-    \item \textbf{Cheap intelligence} --- an LLM call costs cents and needs no in-house ML team.
+    \item \textbf{Cheap intelligence} --- an LLM call often costs less than a cent and needs no in-house ML team.
     \item \textbf{Natural-language interface} --- an organisational change, not just a technical one.
   \end{itemize}
   \note{%
     \textbf{$\sim$8 min.} Point: name what actually changed, so ``AI is different now'' stops being a slogan.\\[2pt]
-    The two shifts that matter: \textbf{general} capability (one model, many tasks --- no bespoke model per problem) and \textbf{near-zero marginal cost} (cents per call, no in-house ML team).\\[2pt]
+    The two shifts that matter: \textbf{general} capability (one model, many tasks --- no bespoke model per problem) and \textbf{near-zero marginal cost} (often less than a cent per call, no in-house ML team).\\[2pt]
     \textbf{The under-appreciated line is the second bullet:} a natural-language interface means the people who understand the work can now build with it directly. That is an organisational change, and it is why this lecture exists at all.\\[2pt]
     \textbf{Ask the room:} ``Who here has automated something at work with an LLM without asking IT?'' Usually several hands --- that is stage 0/1 of the maturity model, arriving four slides early.\\[2pt]
     \textbf{Stay honest:} earlier waves also felt inevitable. The claim is that the economics changed, not that the hype is new.
@@ -123,21 +123,21 @@
   \begin{center}
   \begin{tikzpicture}[scale=1]
     % quadrant fills
-    \fill[cgreen!22]  (3,0) rectangle (6,2.6);
+    \fill[cgreen!22]  (0,2.6) rectangle (3,5.2);
     \fill[corange!18] (3,2.6) rectangle (6,5.2);
-    \fill[gray!10]    (0,0) rectangle (3,2.6);
-    \fill[cred!14]    (0,2.6) rectangle (3,5.2);
+    \fill[hsbilight]  (0,0) rectangle (3,2.6);
+    \fill[cred!14]    (3,0) rectangle (6,2.6);
     % grid + axes
     \draw[hsbiblue,line width=1pt] (0,0) rectangle (6,5.2);
     \draw[hsbiblue,line width=0.6pt] (3,0)--(3,5.2);
     \draw[hsbiblue,line width=0.6pt] (0,2.6)--(6,2.6);
-    \draw[arr] (0,-0.15) -- (6,-0.15) node[midway,below,font=\scriptsize]{how \textbf{patternable} $\to$};
-    \draw[arr] (-0.15,0) -- (-0.15,5.2) node[midway,above,rotate=90,font=\scriptsize]{how \textbf{high-stakes} $\to$};
+    \draw[arr] (0,-0.15) -- (6,-0.15) node[midway,below,font=\scriptsize]{how \textbf{high-stakes} $\to$};
+    \draw[arr] (-0.15,0) -- (-0.15,5.2) node[midway,above,rotate=90,font=\scriptsize]{how \textbf{patternable} $\to$};
     % labels
-    \node[align=center,font=\scriptsize\bfseries] at (4.5,1.3) {Start here\\ \scriptsize\mdseries automate};
+    \node[align=center,font=\scriptsize\bfseries] at (1.5,3.9) {Start here\\ \scriptsize\mdseries automate};
     \node[align=center,font=\scriptsize] at (4.5,3.9) {augment\\ (human in loop)};
-    \node[align=center,font=\scriptsize] at (1.5,1.3) {maybe later};
-    \node[align=center,font=\scriptsize] at (1.5,3.9) {keep human\\ decides};
+    \node[align=center,font=\scriptsize] at (1.5,1.3) {AI drafts,\\ human finishes};
+    \node[align=center,font=\scriptsize] at (4.5,1.3) {human decides,\\ AI finds evidence};
   \end{tikzpicture}
   \end{center}
   \vspace{-2pt}
@@ -146,7 +146,7 @@
     \textbf{$\sim$10 min.} Point: a placement tool they will reuse all course --- it comes back in NB 52's readiness checklist (question 4).\\[2pt]
     The logic of the green corner: high-pattern means it'll probably work; low-stakes means a wrong answer is survivable. You want \emph{both} for a first project, because you are also buying organisational trust, not just shipping a feature.\\[2pt]
     \textbf{Put the tasks from the previous slide into the quadrants} --- with the room, not for them. Disagreements about where something sits are the valuable part; ``high-stakes'' is often assumed rather than argued.\\[2pt]
-    \textbf{The top-right is the trap:} patternable \emph{and} high-stakes (medical, credit, legal) is exactly where a confident demo is most seductive and most dangerous. Augment, don't automate --- and note that the top-left never becomes an AI project at all.
+    \textbf{The top-right is the trap:} patternable \emph{and} high-stakes (medical, credit, legal) is exactly where a confident demo is most seductive and most dangerous. Augment, don't automate. In the bottom right, AI may collect evidence but never makes the decision.
   }
 \end{frame}
 
@@ -163,7 +163,7 @@
   \end{tikzpicture}
   \end{center}
   \vspace{2pt}
-  {\footnotesize Most organisations sit between \textbf{1} and \textbf{2}. The model names the \emph{next realistic step} --- not the destination.}
+  {\footnotesize Most organisations that use AI sit between \textbf{1} and \textbf{2}; many are still at \textbf{0}. The model names the \emph{next realistic step} --- not the destination.}
   \note{%
     \textbf{$\sim$6 min} (this slide and the next together $\sim$12).\\[2pt]
     Point: the model's use is \emph{diagnostic} --- it names the next realistic step. Nobody jumps from 1 to 4.\\[2pt]
@@ -229,7 +229,7 @@
     \toprule
     \textbf{Pitfall} & \textbf{Prevention} \\
     \midrule
-    \textcolor{cred}{\textbf{Solutionism}}        & fix the process \emph{before} you automate it \\
+    \textcolor{cred}{\textbf{Solutionism}}        & start from a measured problem \\
     \textcolor{cred}{\textbf{Pilot purgatory}}    & define a production owner on day one \\
     \textcolor{cred}{\textbf{No monitoring}}       & ship the eval dashboard \emph{with} the feature \\
     \textcolor{cred}{\textbf{No change management}}& budget for adoption, training, incentives \\
@@ -241,7 +241,7 @@
   {\footnotesize ``92\,\% accurate at launch'' means nothing if nobody is watching the number six months later.}
   \note{%
     \textbf{$\sim$10 min.} Point: every one of these is an \emph{organisational} failure, not a modelling one. That's the thread --- none is fixed by a better model.\\[2pt]
-    \textbf{Solutionism} deserves the most time: automating a broken process makes it broken faster. If nobody can describe the current process, that's the project, not the AI.\\[2pt]
+    \textbf{Solutionism} deserves the most time: a pitch that begins with ``AI'' instead of a problem. And automating a broken process makes it broken faster. If nobody can describe the current process, that's the project, not the AI.\\[2pt]
     \textbf{The footnote is the line to land the section on} --- accuracy is a measurement at a moment, and models degrade as the world moves. This is exactly what Module 18 is about, and NB 32 builds the dashboard.\\[2pt]
     \textbf{Ask the room:} ``Which of these five have you personally watched happen?'' Pilot purgatory wins nearly every time.
   }
@@ -277,7 +277,7 @@
   \note{%
     \textbf{$\sim$4 min --- close.} Point: hand off to the notebook, which is where the judgement is actually practised.\\[2pt]
     Name the four exercises so they know what's coming: task inventory, placing an organisation on the maturity model, the pre-mortem, and the strategy-map 2$\times$2 --- all with worked solutions.\\[2pt]
-    \textbf{The pre-mortem is worth selling:} ``it's 12 months from now and the project failed --- write the reasons.'' It surfaces the pitfalls from two slides ago in the room's own words.\\[2pt]
+    \textbf{The pre-mortem is worth selling:} ``it's 18 months from now and the project failed --- write the reasons.'' It surfaces the pitfalls from two slides ago in the room's own words.\\[2pt]
     Remind them this notebook is prerequisite-free --- they can send it to a non-technical colleague, which is unusual for this course.
   }
 \end{frame}

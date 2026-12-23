@@ -143,7 +143,7 @@
   \end{alertblock}
   \note{%
     \textbf{$\sim$10 min.} Point: nine commands, and they are enough. Students overestimate how much Git they need and freeze.\\[2pt]
-    Frame Git as the \emph{safety net that makes AI assistance usable}: you can accept a big generated change precisely because you can throw it away. Committing before you prompt is the habit to instil --- a clean working tree turns any bad generation into one \texttt{git checkout}.\\[2pt]
+    Frame Git as the \emph{safety net that makes AI assistance usable}: you can accept a big generated change precisely because you can throw it away. Committing before you prompt is the habit to instil --- with a clean working tree, \texttt{git restore .} undoes any bad generation (new files: delete them).\\[2pt]
     \textbf{The force-push warning is the one that saves someone's week.} Explain \emph{why}: rewriting shared history means everyone else's clone disagrees about what happened, and recovery is genuinely painful.\\[2pt]
     \textbf{Ask the room:} ``The assistant rewrote a working file and made it worse. What's the recovery?'' If they can't answer, that's why we commit first.
   }
@@ -232,10 +232,10 @@
   \end{center}
   \note{%
     \textbf{$\sim$10 min --- the heart of the lecture.}\\[2pt]
-    Point: four \emph{distinct} failure modes, in rising order of danger --- and note that danger rises as detectability falls.\\[2pt]
-    \textbf{A} is usually cheap: it crashes immediately, you fix it. The exception is an invented \emph{package} name: attackers register such names (``slopsquatting''), so look a package up before you install it. \textbf{B} is the expensive one --- it runs, returns plausible numbers, and is wrong; only tests or domain knowledge catch it. \textbf{C} compounds over months into a codebase with five conventions. \textbf{D} is the worst: \texttt{except Exception: pass} means the failure never surfaces at all.\\[2pt]
+    Point: four \emph{distinct} failure modes. The less you see of a failure, the more dangerous it is.\\[2pt]
+    \textbf{A} is usually cheap: it crashes immediately, you fix it. The exception is an invented \emph{package} name: attackers register such names (``slopsquatting''), so look a package up before you install it. \textbf{B} is the expensive one --- it runs, returns plausible numbers, and is wrong; only tests or domain knowledge catch it. \textbf{C} compounds over months into a codebase with five conventions. \textbf{D} hides failures: with \texttt{except Exception: pass} they never surface at all.\\[2pt]
     \textbf{Tie back to NB 27:} the model predicts \emph{plausible} continuations. Plausible-but-wrong isn't a bug in the assistant --- it is the objective function, showing up in your codebase.\\[2pt]
-    \textbf{Ask the room:} ``Which is most dangerous?'' Most say A (it's the most visible). The realisation that D is worse because it is invisible is the moment worth engineering.
+    \textbf{Ask the room:} ``Which is most dangerous?'' Most say A (it's the most visible). B and D are worse, because nothing crashes: that is the moment worth engineering.
   }
 \end{frame}
 
@@ -253,7 +253,7 @@
   \note{%
     \textbf{$\sim$8 min.} Point: the practical takeaway of the deck --- five questions, one minute, and each maps onto a failure mode from the previous slide.\\[2pt]
     Make the mapping explicit: Q1 catches \textbf{A}, Q2 catches \textbf{B}, Q3 catches \textbf{C}, Q4 catches \textbf{D}, and Q5 catches scope creep --- the assistant helpfully refactoring things you never asked about.\\[2pt]
-    \textbf{Q4 is the one to demonstrate:} literally search the diff for \texttt{except Exception}, \texttt{pass}, \texttt{or \{\}}. Ten seconds, and it catches the most dangerous category.\\[2pt]
+    \textbf{Q4 is the one to demonstrate:} literally search the diff for \texttt{except Exception}, \texttt{pass}, \texttt{or \{\}}. Ten seconds, and it catches a category that no error message will show you.\\[2pt]
     \textbf{Be honest about the limit} --- this is a filter, not a guarantee. It is what stands between ``I skimmed it'' and ``I reviewed it''; tests and real code review do the rest.\\[2pt]
     Tell them to photograph this slide. It's the one they'll actually reuse on Monday.
   }
