@@ -17,7 +17,7 @@ GitHub Actions can do both. By the end of this chapter you will fully understand
 
 ## 1. The vocabulary, from the outside in
 
-GitHub Actions has a small set of nested concepts. Learn these five words and the rest is detail. We will go from the biggest box to the smallest.
+GitHub Actions has a small set of nested concepts. Learn these six words and the rest is detail. We will go from the biggest box to the smallest.
 
 | Term | Factory analogy | What it is |
 |---|---|---|
@@ -110,7 +110,7 @@ Line by line:
 4. `test:` — the **job id**. You invent this name. It is how other jobs refer to this one (via `needs: test`).
 5. `runs-on:` — the runner. `ubuntu-latest` asks GitHub for a fresh, current Ubuntu VM.
 6. `steps:` — an ordered list. Each `- ` is one step.
-7. `uses: actions/checkout@v7` — invoke the `checkout` action. **A fresh runner does not have your code on it** — it is a blank machine. This action git-clones your repository onto it. The `@v4` pins the major version (more on pinning in best practices).
+7. `uses: actions/checkout@v7` — invoke the `checkout` action. **A fresh runner does not have your code on it** — it is a blank machine. This action git-clones your repository onto it. The `@v7` selects the major version (more on pinning in best practices).
 8. `uses: actions/setup-python@v7` — install a specific Python onto the runner.
 9. `with:` — inputs for the action immediately above. `python-version: "3.12"` tells `setup-python` which interpreter to install. (We pin **3.12** everywhere — see [the example app](example-app/backend/Dockerfile).)
 10. `run:` — execute a shell command directly on the runner. This is the other way (besides `uses:`) to do work in a step.
@@ -209,7 +209,7 @@ sequenceDiagram
 
 Below is the exact workflow we ship for the example app. It is reproduced **verbatim** from the module's source of truth. After it, we explain every field.
 
-> ⚠️ **Path caveat (read this!):** GitHub only runs workflows located at the **repository root** in `.github/workflows/`. This module keeps the file at `example-app/.github/workflows/ci-cd.yml` so it lives *next to* the app it builds, which is great for teaching. **To actually run it, copy or move it to the repo-root `.github/workflows/` directory.** The `APP_DIR` environment variable already points at the module path, so after the move only one line needs your attention: the owner in `IMAGE_PREFIX`.
+> ⚠️ **Path caveat (read this!):** GitHub only runs workflows located at the **repository root** in `.github/workflows/`. This module keeps the file at `example-app/.github/workflows/ci-cd.yml` so it lives *next to* the app it builds, which is great for teaching. **To actually run it, copy or move it to the repo-root `.github/workflows/` directory.** The `APP_DIR` environment variable already points at the module path, so after the move only one line of the workflow needs your attention: the owner in `IMAGE_PREFIX`. Use the same owner in the `image:` lines of `docker-compose.yml`, because the server pulls the names written there.
 
 ```yaml
 name: CI/CD
@@ -295,6 +295,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            set -e
             cd /opt/example-app
             docker compose pull
             docker compose up -d
@@ -433,6 +434,7 @@ The `frontend` and `nginx` steps are identical in shape, just pointing at their 
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            set -e
             cd /opt/example-app
             docker compose pull
             docker compose up -d
@@ -442,7 +444,7 @@ The `frontend` and `nginx` steps are identical in shape, just pointing at their 
 - `if: github.ref == 'refs/heads/main'` — again, **never deploy from a pull request.** Only a real merge to `main` ships to production.
 - `appleboy/ssh-action@v1` — a community action that opens an SSH connection to a server and runs a script there.
 - `host` / `username` / `key` come from `secrets.SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`. These are **repository secrets you create** in Settings → Secrets and variables → Actions. They are encrypted and never printed in logs. The key is the private SSH key authorized to log into the [Ubuntu server](deployment.md) at `203.0.113.10`.
-- The `script:` runs *on the server*: change into `/opt/example-app`, `docker compose pull` to download the freshly-pushed `:latest` images, `docker compose up -d` to recreate containers with the new images in the background, and `docker image prune -f` to delete the now-unused old image layers and reclaim disk.
+- The `script:` runs *on the server*. `set -e` stops at the first failing command. Without it a failed `pull` would go unnoticed: the old containers keep running and the job is still green. Then: change into `/opt/example-app`, `docker compose pull` to download the freshly-pushed `:latest` images, `docker compose up -d` to recreate containers with the new images in the background, and `docker image prune -f` to delete the now-unused old image layers and reclaim disk.
 
 That is the full **CI → CD** journey: quality-control line (`test`) → packaging (`build-and-push`) → delivery truck (`deploy`).
 
@@ -456,7 +458,7 @@ That is the full **CI → CD** journey: quality-control line (`test`) → packag
 
 > ⚠️ **Common mistake — No `needs:` ordering.** Jobs run in **parallel by default**. Omit `needs: test` on the build job and you may build and push images *before the tests finish* — shipping code you haven't validated. Always make `deploy` need `build-and-push`, and `build-and-push` need `test`.
 
-> ⚠️ **Common mistake — Running deploy on pull requests.** Without `if: github.ref == 'refs/heads/main'`, the deploy job fires on *every* PR. Since anyone can open a PR against a public repo, this could let an outsider trigger a production deployment — or just thrash your server. Test on PRs; build and deploy only from `main`.
+> ⚠️ **Common mistake — Running deploy on pull requests.** Without `if: github.ref == 'refs/heads/main'`, the deploy job fires on *every* PR. A PR from a branch of your own repository has access to the secrets, so unreviewed code would go to production. (GitHub does not pass secrets to PRs from forks, so there the job only fails.) Test on PRs; build and deploy only from `main`.
 
 > ⚠️ **Common mistake — Putting the workflow in the wrong folder.** A workflow under `example-app/.github/workflows/` will **never run**, because GitHub only reads `.github/workflows/` at the **repository root**. See the caveat in §5.
 
@@ -466,11 +468,13 @@ That is the full **CI → CD** journey: quality-control line (`test`) → packag
 
 > ✅ **Best practice — Least-privilege permissions.** Add an explicit `permissions:` block. Start from `contents: read` and add only what each job genuinely needs (`packages: write` for the registry push). The narrower the token, the smaller the blast radius if something goes wrong.
 
-> ✅ **Best practice — Pin action versions.** Use a major version such as `@v7` (or, for maximum safety, a full commit SHA like `actions/checkout@<sha>`). Never depend on a floating `@main` of someone else's action — a surprise update could change behavior or, worse, run malicious code with access to your secrets. Pinned versions age as well: when GitHub retires a Node version (Node 20 in September 2026), actions built for it need an update. Let **Dependabot** propose these updates for you.
+> ✅ **Best practice — Pin action versions.** Use a major version such as `@v7` (or, for maximum safety, a full commit SHA like `actions/checkout@<sha>`). A tag like `@v7` can still be moved by its owner, so use the commit SHA at least for third-party actions that see your secrets, here `appleboy/ssh-action`. Never depend on a floating `@main` of someone else's action — a surprise update could change behavior or, worse, run malicious code with access to your secrets. Pinned versions age as well: when GitHub retires a Node version (Node 20 in September 2026), actions built for it need an update. Let **Dependabot** propose these updates for you.
 
 > ✅ **Best practice — Cache dependencies.** Re-downloading pip/npm packages on every run is slow. `actions/setup-python` supports a `cache: pip` input; `docker/build-push-action` supports layer caching. Faster runs mean faster feedback.
 
 > ✅ **Best practice — Use a build matrix and branch protection.** A **matrix** runs the same job across several configurations at once (e.g. Python 3.11, 3.12, 3.13) — parallel quality control. Pair this with **branch protection rules** on `main` that *require* the CI checks to pass before a PR can merge: now broken code physically cannot reach `main`.
+
+> ✅ **Best practice — One deployment at a time.** Two quick pushes start two runs, and the older one may finish last. Add `concurrency: production` to the `deploy` job: then the second deployment waits for the first.
 
 > ✅ **Best practice — Use Environments and required reviewers.** GitHub **Environments** (e.g. a `production` environment) let you attach **required reviewers** and **secrets scoped to that environment**. Set `environment: production` on the `deploy` job, and a human must click "Approve" before the delivery truck leaves the depot — a safety gate for production.
 

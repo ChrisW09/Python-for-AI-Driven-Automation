@@ -287,6 +287,13 @@ who *really* called and how.
   the user arrived over HTTPS so it builds `https://` links and sets `Secure`
   cookies. See [https.md](https.md).
 
+> ⚠️ **Sending the headers is only half of the work.** Uvicorn believes them only
+> if they come from a trusted address, by default `127.0.0.1` and `::1`. Our Nginx
+> runs in another container, so the backend still sees `http`. Add
+> `"--forwarded-allow-ips", "*"` to the `CMD` in the backend `Dockerfile` if your
+> app builds redirects or logs client IPs. `*` is acceptable here only because
+> the backend port is not published and nobody but Nginx can reach it.
+
 > ⚠️ **Common mistake:** Missing `X-Forwarded-Proto`. After you add HTTPS, the
 > backend (only seeing internal HTTP) thinks the user is on HTTP and issues
 > `http://` redirects — which the browser then upgrades or blocks, causing
@@ -387,7 +394,9 @@ Line notes:
 - The **`certificatesresolvers.le.acme...`** lines configure automatic Let's
   Encrypt via the HTTP-01 challenge, storing issued certs in `acme.json`.
 - The **`/var/run/docker.sock`** volume lets Traefik read the Docker API to watch
-  containers. (Mount it read-only, `:ro`.)
+  containers. `:ro` protects only the socket *file*. Whoever takes over Traefik can
+  still send any command to Docker, which means root on the server. Real setups put
+  a filtering socket proxy in between.
 - The backend's **labels** declare its route: the **`rule`** matches
   `Host(`example.com`) && PathPrefix(`/api`)` — the Traefik equivalent of Nginx's
   `server_name` + `location /api/`. The **`server.port=8000`** label is Traefik's
@@ -455,7 +464,8 @@ relying on Nginx to add/strip it. The first is simpler and matches what we ship.
 </details>
 
 **Exercise 3 — Diagnose a 502.**
-After a deploy, every page returns **502 Bad Gateway**. `docker compose ps` shows
+After a deploy, the start page still loads, but it shows "Error contacting
+backend: HTTP 502", and every `/api/` call returns **502 Bad Gateway**. `docker compose ps` shows
 the `backend` container is "restarting." What does the 502 mean, what's the likely
 cause, and where do you look?
 

@@ -70,7 +70,7 @@ docker build -t test-backend ./backend --progress=plain --no-cache
 - `--no-cache` rules out a stale cached layer hiding the problem.
 
 Read the **last** failing step. For `COPY` errors, check the path is relative to
-the context directory (`./backend`), and that `.dockerignore` (§5.7) is not
+the context directory (`./backend`), and that `.dockerignore` is not
 excluding it — note our `.dockerignore` excludes `tests/`, which is correct
 because tests are not needed in the runtime image.
 
@@ -105,11 +105,11 @@ The logs almost always contain the Python traceback or the missing-variable
 message. The exit code helps too: `0` = clean exit (maybe the command finished
 instead of staying up), non-zero = an error.
 
-**Fix.** Address the crash reason from the logs. For our app, a common one is
-that `backend` started before `db` — but our compose already guards this with
-`depends_on: db: condition: service_healthy`, so confirm that block is present.
-If you removed it, the backend may race the database. Restart cleanly after
-fixing:
+**Fix.** Address the crash reason from the logs. Many apps crash because they
+start before the database; `depends_on: db: condition: service_healthy` prevents
+this. Our backend does not crash in that case. It prints `[startup] DB init
+skipped`, never creates its table, and `/api/visits` keeps failing until the
+backend starts again. Restart cleanly after fixing:
 
 ```bash
 docker compose up -d --force-recreate backend
@@ -191,7 +191,7 @@ flowchart TD
 **Fix.**
 - If `backend` is down → fix it (Issue 2) and `docker compose up -d`.
 - If the upstream name/port is wrong → the config must say `server backend:8000;`
-  and `server frontend:80;` exactly (service names on `appnet`), as in §5.10.
+  and `server frontend:80;` exactly (service names on `appnet`).
 - If the `wget` from inside nginx works but the browser still 502s → the running
   nginx config is stale, or nginx still holds the old IP of a recreated container;
   `docker compose restart nginx`.
@@ -302,7 +302,7 @@ GitHub Actions failures fall into four sub-categories. Open the failed run in th
 - *Symptom:* `denied: permission_denied` or `unauthorized` when pushing.
 - *Diagnosis:* Confirm the job has `permissions: packages: write` and logs in
   with `username: ${{ github.actor }}` / `password: ${{ secrets.GITHUB_TOKEN }}`
-  (see §5.13). Confirm the image name owner is lowercase (`chrisw09`).
+  (see [github-actions.md](github-actions.md) §5.3). Confirm the image name owner is lowercase (`chrisw09`).
 - *Fix:* Add the `permissions:` block; ensure the package's visibility/access
   settings allow the repo to push.
 
@@ -315,12 +315,11 @@ GitHub Actions failures fall into four sub-categories. Open the failed run in th
   denied (publickey)` means the key does not match `authorized_keys`.
 - *Fix:* Re-paste the full private key (BEGIN/END lines included), confirm its
   public half is in `/home/deploy/.ssh/authorized_keys`, and confirm port 22 is
-  open. **Remember the repo-root caveat** (§5.13): the workflow only runs if it
+  open. **Remember the repo-root caveat**: the workflow only runs if it
   lives at the repository-root `.github/workflows/`, not inside `example-app/`.
 
 > ⚠️ **Common mistake:** Putting the *public* key in `SERVER_SSH_KEY`, or using a
-> passphrase-protected key (CI cannot type a passphrase, so the step hangs then
-> fails). Use a dedicated passphrase-less deploy key.
+> passphrase-protected key (CI cannot type a passphrase, so the login fails). Use a dedicated passphrase-less deploy key.
 
 ---
 
@@ -348,7 +347,7 @@ The correct URL for our app is exactly
 `postgresql://app:app@db:5432/app` — host `db` (the service name), port `5432`,
 user/password/dbname all `app`.
 
-**Fix.** Make `DATABASE_URL` match §5.12 / §6 exactly. The host must be the
+**Fix.** Make `DATABASE_URL` match this value exactly. The host must be the
 service name `db`, **not** `localhost` (inside the backend container, `localhost`
 is the backend itself). Ensure both services are on `appnet`. If the db is just
 slow to start, the `depends_on: condition: service_healthy` guard already handles
@@ -401,7 +400,7 @@ accumulated old/dangling images, stopped containers, and unused volumes.
 ```bash
 df -h                       # which filesystem is full?
 docker system df            # how much disk is Docker using, by category?
-du -sh /var/lib/docker/*    # break it down further
+sudo sh -c 'du -sh /var/lib/docker/*'   # break it down further (needs root)
 ```
 
 **Fix.**
@@ -452,7 +451,7 @@ different host/port (the cause)?
   (`fetch("/api/message")`, exactly as our [index.html](example-app/frontend/index.html)
   does), so CORS never applies.
 - If you genuinely need cross-origin access, the backend already enables a
-  permissive CORS middleware (§5.2 sets `allow_origins=["*"]`); for production you
+  permissive CORS middleware (`app/main.py` sets `allow_origins=["*"]`); for production you
   should restrict that to your real domain rather than `*`.
 
 > ✅ **Best practice:** Same-origin via the reverse proxy is the cleanest design —

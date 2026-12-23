@@ -71,7 +71,7 @@ to Git, exactly as you already do in normal development.
 When you run `git push`, your local commits travel to the shared repository on
 GitHub. This is the **trigger**: GitHub watches the repository, and a push to
 the `main` branch is the event that starts the assembly line. (Look again at the
-top of the workflow in §5.13: `on: push: branches: [main]`.)
+top of the workflow in [GitHub Actions §5](github-actions.md): `on: push: branches: [main]`.)
 
 > 💡 **Intuition:** Pushing to `main` is like placing a finished order on the
 > conveyor belt of the **automated factory**. From here on, no human touches it.
@@ -103,10 +103,10 @@ for `backend`, `frontend`, and `nginx`.
 > instructions for producing a running program. Building the image is writing
 > the recipe card down so it can be reproduced identically anywhere.
 
-Crucially, the image is built **once**, in the factory. The exact same bytes
-that were tested are the bytes that will run in production. You never rebuild on
-the server — that would risk producing a *different* meal from the one you
-approved.
+Crucially, the image is built **once**, in the factory, from the commit that
+passed the tests. You never rebuild on the server — that would risk producing a
+*different* meal from the one you approved. (Our `test` job tests the source code,
+not the finished image. Larger pipelines also start the image and test it.)
 
 ### Step 6 — Push to GHCR (store the recipe in the warehouse)
 
@@ -159,11 +159,10 @@ A beginner's instinct is often: "Why not just `git pull` on the server and run
 > ⚠️ **Common mistake:** Building images on the production server. The build
 > would (a) consume CPU/RAM that should serve users, (b) pull build-time
 > dependencies onto the production box, and (c) potentially produce a *different*
-> image than the one your tests validated, because the server's environment
-> differs from the CI runner. The image you ship must be the image you tested,
-> byte-for-byte.
+> image than the one CI built, for example because a base image changed in the
+> meantime. The image you ship must be the image CI built, byte-for-byte.
 
-> ✅ **Best practice:** Treat images as immutable artifacts. CI builds and tests
+> ✅ **Best practice:** Treat images as immutable artifacts. CI builds
 > them once; every environment (staging, production) *pulls* the identical image
 > by tag. This is the foundation of reliable, reproducible deployments.
 
@@ -244,7 +243,10 @@ ssh-copy-id deploy@203.0.113.10
 ```
 
 `ssh-copy-id` appends your public key to `/home/deploy/.ssh/authorized_keys` on
-the server. Now test it — you should log in **without a password**:
+the server. If it answers `Permission denied (publickey)`, your provider has
+switched password logins off. Then copy the key that already works for `root`, on
+the server as `root`:
+`rsync -a --chown=deploy:deploy /root/.ssh /home/deploy`. Now test it — you should log in **without a password**:
 
 ```bash
 ssh deploy@203.0.113.10
@@ -363,7 +365,9 @@ Let the `deploy` user run Docker without `sudo`:
 sudo usermod -aG docker deploy
 ```
 
-Log out and back in for the group change to take effect, then verify:
+Be aware that the `docker` group is as powerful as `root`, so protect the SSH key
+of this user like an admin key. Log out and back in for the group change to take
+effect, then verify:
 
 ```bash
 docker --version
@@ -395,9 +399,11 @@ We `chown` it to `deploy` so the deployment can write there without `sudo`.
 
 Locally, our [example-app/docker-compose.yml](example-app/docker-compose.yml)
 has both `build:` and `image:` keys so `docker compose up --build` can build from
-source. On the **server**, we never build — so we use a **production variant**
-that drops every `build:` line and keeps only the `image:` tags. The server pulls
-exactly those tags from GHCR.
+source. On the **server**, we never build. The shipped file works there too, as
+long as `docker compose pull` succeeds before `up -d` (the
+[tutorial](tutorial.md) does it this way). Safer is a **production variant** that
+drops every `build:` line and keeps only the `image:` tags, so that a build on the
+server is impossible.
 
 Create `/opt/example-app/docker-compose.yml` on the server with this content:
 
@@ -464,10 +470,14 @@ What changed versus the local file:
   Consistency between local and prod is exactly what makes "it works on my
   machine" become "it works in production."
 
-> ⚠️ **Common mistake:** Leaving `build:` keys in the production file. If the
-> server has no source code (it should not!), `docker compose up` will fail
-> trying to build, or — worse — silently build a stale local image instead of
-> pulling the tested one.
+> ⚠️ **Common mistake:** Running `up -d` without a successful `pull` while the
+> file still has `build:` keys. If an image is missing, Compose tries to build it.
+> Without source code on the server this fails; with old source code it silently
+> builds the wrong image.
+
+> 📌 This file serves plain HTTP. For HTTPS add port 443 and the certificates as
+> in the [tutorial, §5.5](tutorial.md). CI does not copy the file: if you change it
+> in the repository, copy it to the server again.
 
 > ✅ **Best practice:** Pin to a specific commit tag in production
 > (`…-backend:${SHA}`) rather than `:latest`, so a deploy is an explicit,
@@ -479,9 +489,12 @@ What changed versus the local file:
 ## 6. Log in to GHCR on the server and pull
 
 Our GHCR images are **private by default**, so the server must authenticate
-before it can pull them. On the server, log in once:
+before it can pull them. The images must also exist already, so let the workflow
+run once first (§7.2). Its `deploy` job fails until the server is ready, but the
+images are pushed. On the server, log in once with your own GitHub name:
 
 ```bash
+read -rs GHCR_TOKEN     # run this line alone, paste the token, press Enter (nothing is shown)
 echo "$GHCR_TOKEN" | docker login ghcr.io -u chrisw09 --password-stdin
 ```
 
@@ -534,7 +547,7 @@ sequenceDiagram
 ## 7. Automating the deploy: how the GitHub Actions `deploy` job works
 
 Now we automate everything in §6 so a `git push` does it for us. Recall the
-`deploy` job from the workflow (§5.13):
+`deploy` job from the workflow ([GitHub Actions §5](github-actions.md)):
 
 ```yaml
   deploy:
@@ -549,6 +562,7 @@ Now we automate everything in §6 so a `git push` does it for us. Recall the
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            set -e
             cd /opt/example-app
             docker compose pull
             docker compose up -d
@@ -566,7 +580,8 @@ Line by line:
   runs a script on the remote host. It is the *delivery truck* arriving at the
   kitchen door.
 - `host`, `username`, `key` — pulled from **GitHub Secrets** (never hard-coded).
-- `script:` — the exact commands run on the server: pull the new images, restart
+- `script:` — the exact commands run on the server: stop at the first error
+  (`set -e`; otherwise a failed pull still ends green), pull the new images, restart
   changed containers, and prune dangling old images to reclaim disk.
 
 ### 7.1 The three secrets you must set
@@ -593,8 +608,9 @@ ssh-copy-id -i ci_deploy_key.pub deploy@203.0.113.10
 
 > ⚠️ **Common mistake:** Pasting the **public** key (`.pub`) into
 > `SERVER_SSH_KEY`. The action needs the *private* key; the public half lives on
-> the server. Also: a passphrase-protected key will hang CI, because the runner
-> cannot type the passphrase — use a passphrase-less key dedicated to deployment.
+> the server. Also: a passphrase-protected key makes the login fail, because the
+> runner cannot type the passphrase — use a passphrase-less key dedicated to
+> deployment (or store the passphrase as a secret and pass it as `passphrase:`).
 
 > ✅ **Best practice:** Use a dedicated, passphrase-less deploy key per project,
 > and remove it from the server's `authorized_keys` if the project is retired.
@@ -641,20 +657,29 @@ Things break. The mark of a production-ready setup is not "never breaking" but
 
 Suppose commit `9f2c1a` is bad and the previous good commit was `1b7d4e` (shortened
 here: the real tag is the full 40-character SHA, which `git rev-parse 1b7d4e`
-prints). On the server (or by editing the compose file to pin tags):
+prints). First let the production compose file read the tag from a variable, for
+all three images:
+
+```yaml
+    image: ghcr.io/chrisw09/example-app-backend:${TAG:-latest}
+```
+
+`:-latest` is the default. The CI job does not set `TAG`, and without a default
+the image name would end in a bare `:` and every normal deploy would fail. Now
+roll back on the server:
 
 ```bash
 cd /opt/example-app
 export TAG=1b7d4e
 docker compose pull
 docker compose up -d
+docker compose exec nginx nginx -s reload   # look up the new container addresses
 ```
 
-If your production compose pins images by variable, e.g.
-`image: ghcr.io/chrisw09/example-app-backend:${TAG}`, then setting `TAG` and
-re-running `up -d` instantly reverts to the known-good build. Because the old
-image is still in GHCR (the warehouse keeps old recipes), no rebuild is needed —
-the rollback takes only as long as a pull.
+Because the old image is still in GHCR (the warehouse keeps old recipes), no
+rebuild is needed — the rollback takes only as long as a pull. Two limits: the
+next push to `main` deploys `:latest` again, so revert the bad commit too. And a
+rollback changes the code, not the database.
 
 > ✅ **Best practice:** Never delete old `:sha` tags from the registry too
 > eagerly — they are your rollback targets. Keep at least the last several
@@ -715,8 +740,14 @@ Lock it down so only the owner can read it:
 chmod 600 /opt/example-app/.env
 ```
 
-Then reference the variables in compose, e.g.
-`POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}`.
+Then reference the variables in compose:
+`POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}` and `DATABASE_URL: ${DATABASE_URL}`.
+
+> ⚠️ **Common mistake:** Changing `POSTGRES_PASSWORD` for an existing database.
+> Postgres reads it only when the `db_data` volume is still empty. Afterwards the
+> backend fails with "password authentication failed". Change the password in the
+> database as well, then run `docker compose up -d`:
+> `docker compose exec db psql -U app -c "ALTER USER app PASSWORD 'a-long-random-secret'"`
 
 > ⚠️ **Common mistake:** Committing `.env` to Git. Add it to `.gitignore`. A
 > leaked database password in your repository history is very hard to fully
@@ -729,15 +760,34 @@ Then reference the variables in compose, e.g.
 
 ---
 
+### Back up the database
+
+The `db_data` volume survives a deployment, but not a broken disk or a wrong
+`down -v`. So dump the database regularly and copy the file to another machine:
+
+```bash
+cd /opt/example-app
+docker compose exec -T db pg_dump -U app -Fc app > "backup_$(date +%F).dump"
+
+# restore (replaces the current tables!)
+docker compose exec -T db pg_restore -U app -d app --clean --if-exists < backup_2026-01-31.dump
+```
+
+`-T` switches the terminal off, so that the redirected file stays intact. `-Fc` is
+the compressed format that `pg_restore` reads. A backup counts only after you have
+tested the restore once.
+
+---
+
 ## 12. Putting it all together
 
 Here is the complete first-time-then-automated workflow:
 
-1. **One time:** provision the server (§4), create the prod compose file (§5),
-   `docker login ghcr.io` (§6), and do a manual `pull && up -d` to confirm it
-   works.
-2. **One time:** set the three GitHub Secrets (§7.1) and relocate the workflow to
-   the repo root (§7.2).
+1. **One time:** relocate the workflow to the repo root (§7.2) and push, so that
+   the images exist in GHCR. The `deploy` job fails for now.
+2. **One time:** provision the server (§4), create the prod compose file (§5),
+   `docker login ghcr.io` (§6), do a manual `pull && up -d` to confirm it works,
+   and set the three GitHub Secrets (§7.1).
 3. **Forever after:** `git push` to `main`. CI tests, builds, pushes, SSHes in,
    pulls, and restarts — and `https://example.com` shows the new version, with no
    manual steps.
@@ -807,7 +857,7 @@ and the classic error people make with `SERVER_SSH_KEY`.
 `SERVER_SSH_KEY` = the **private** key (full file, BEGIN/END lines included)
 whose public half is in the server's `authorized_keys`. The classic error is
 pasting the public `.pub` key instead of the private one, or using a
-passphrase-protected key (which hangs CI).
+passphrase-protected key (the login fails).
 
 </details>
 

@@ -287,7 +287,7 @@ You can query any record type the same way:
 
 ```bash
 dig +short example.com AAAA     # IPv6 address
-dig +short www.example.com      # follows the CNAME to the apex A record
+dig +short www.example.com      # prints the CNAME target, then its IP
 dig +short example.com MX       # mail servers
 dig example.com NS              # authoritative nameservers
 ```
@@ -343,10 +343,10 @@ After saving, verify from a couple of resolvers:
 
 ```bash
 dig +short example.com A          # expect 203.0.113.10
-dig +short www.example.com        # expect 203.0.113.10 (resolved via the CNAME)
+dig +short www.example.com        # expect two lines: example.com. and 203.0.113.10
 ```
 
-Once both return `203.0.113.10`, the name half of the journey is done. The next
+Once both end in `203.0.113.10`, the name half of the journey is done. The next
 step is making sure the server answers correctly for that hostname (reverse proxy)
 and securely (HTTPS).
 

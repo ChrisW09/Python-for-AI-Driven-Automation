@@ -152,7 +152,7 @@ New keys, explained:
 - `depends_on:` — declare start-order dependencies. `backend` depends on `db`.
 - `condition: service_healthy` — and crucially, don't just wait for `db` to
   *start*, wait for it to report **healthy** (per its `healthcheck`). Without
-  this condition, `depends_on` only waits for the container to be *created*, not
+  this condition, `depends_on` only waits for the container to be *started*, not
   for Postgres to actually be ready to accept connections — a classic race.
 - `db.healthcheck:` — how Compose decides the database is healthy:
   - `test: ["CMD-SHELL", "pg_isready -U app"]` — run `pg_isready` (Postgres's
@@ -250,7 +250,8 @@ networks:
 The top comment is doing real work: this *one* file serves both **local
 development** (`docker compose up --build` builds everything from source) and as
 the **production template** (the server pulls the `image:` tags instead of
-building). Same file, two modes.
+building). Same file, two modes. ([Deployment](deployment.md) §5 shows a stricter
+copy without the `build:` lines.)
 
 We've met most keys in Stage 2. Here's what's new across the four services:
 
@@ -448,7 +449,7 @@ SSH-driven flow.
 > - **Assuming `depends_on` waits for readiness.** Plain `depends_on` waits only
 >   for the container to *start*. Postgres can be "started" but still
 >   initializing; without `condition: service_healthy` the backend connects too
->   early and crashes. (The list-form `depends_on` under `nginx` has *no*
+>   early. Many apps then crash; ours skips the table setup. (The list-form `depends_on` under `nginx` has *no*
 >   condition — it only orders startup.)
 > - **Putting secrets in the Compose file.** Our demo hard-codes `app/app` for
 >   teaching, but real passwords and API keys belong in environment files or a
@@ -461,8 +462,8 @@ SSH-driven flow.
 >   no change — because Compose reused the old image. Add `--build`.
 
 > 🔧 **Troubleshooting:** `docker compose ps` shows the backend restarting in a
-> loop? Run `docker compose logs backend`. If it's failing to connect to
-> Postgres, confirm `db` is `healthy` (`docker compose ps` shows health) and that
+> loop? Run `docker compose logs backend` and read the traceback. If the backend
+> runs but `/api/visits` answers `database unavailable`, confirm `db` is `healthy` (`docker compose ps` shows health) and that
 > `DATABASE_URL` uses the host `db`, not `localhost`.
 
 ---
@@ -497,7 +498,7 @@ Reserve `down -v` for throwaway dev environments.
 </details>
 
 **Exercise 3.** The backend logs show
-`could not translate host name "localhost" to address`. The `DATABASE_URL` reads
+`connection to server at "127.0.0.1", port 5432 failed: Connection refused`. The `DATABASE_URL` reads
 `postgresql://app:app@localhost:5432/app`. What's wrong and what's the fix?
 
 <details>

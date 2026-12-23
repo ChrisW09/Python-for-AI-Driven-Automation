@@ -247,7 +247,7 @@ The [example app](example-app/) is deliberately tiny so the *infrastructure* is 
 To run the whole stack on your own machine:
 
 ```bash
-# 1. Clone the repository and enter the example app
+# 1. In your clone of the course repository, enter the example app
 cd 14_cicd/example-app
 
 # 2. Build the images and start all four containers

@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
     # /health and /message even when Postgres is not ready yet.
     try:
         _init_db()
-    except Exception as exc:  # pragma: no cover - depends on runtime env
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - depends on runtime env
         print(f"[startup] DB init skipped: {exc}")
     yield
 
@@ -65,5 +65,5 @@ def visits():
             conn.execute("INSERT INTO visits DEFAULT VALUES")
             row = conn.execute("SELECT count(*) FROM visits").fetchone()
         return {"visits": row[0]}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - answer even without the database
         return {"visits": None, "detail": f"database unavailable: {exc}"}

@@ -163,6 +163,7 @@ GHCR lives at `ghcr.io` and is tightly integrated with GitHub: images ("packages
 
 ```bash
 # 1. Log in to GHCR with a classic Personal Access Token (PAT)
+read -rs GHCR_TOKEN     # run this line alone, paste the token, press Enter (nothing is shown)
 echo "$GHCR_TOKEN" | docker login ghcr.io -u ChrisW09 --password-stdin
 
 # 2. Build (or already have) the image, tagged for GHCR
@@ -228,7 +229,7 @@ Registries gate access at the image level:
 
 ## 6. ⚠️ Common mistakes
 
-> ⚠️ **Common mistake — Relying on `:latest` in production.** Two servers pulling `:latest` at different moments may run different code. Worse, `docker compose pull` will only fetch a new `:latest` if it changed — and Docker may keep a stale cached one. Pin to immutable tags (SHA or version) when you need certainty, and keep the SHA tag around for rollbacks.
+> ⚠️ **Common mistake — Relying on `:latest` in production.** Two servers pulling `:latest` at different moments may run different code. And `docker compose up -d` alone does not look for a newer `:latest`: it keeps using the copy on the server until somebody runs `docker compose pull`. Pin to immutable tags (SHA or version) when you need certainty, and keep the SHA tag around for rollbacks.
 
 > ⚠️ **Common mistake — Uppercase owner on GHCR.** `ghcr.io/ChrisW09/…` is rejected. GHCR demands a **lowercase** owner: `ghcr.io/chrisw09/…`. The expression `${{ github.repository_owner }}` does **not** lowercase it for you, which is why our workflow spells the owner out in lowercase.
 
@@ -244,7 +245,7 @@ Registries gate access at the image level:
 
 > ✅ **Best practice — Scan images for vulnerabilities.** Registries (GHCR, Docker Hub, ACR) and tools like Trivy or `docker scout` can scan pushed images for known CVEs. Wire a scan into CI so a vulnerable base image fails the build before it ships.
 
-> ✅ **Best practice — Set retention / cleanup policies.** Pushing a SHA tag on every commit means images pile up fast and consume storage. Configure retention rules (GHCR package retention, ACR purge tasks) to delete old untagged or stale images automatically. Our deploy step also runs `docker image prune -f` on the server to reclaim local disk.
+> ✅ **Best practice — Set retention / cleanup policies.** Pushing a SHA tag on every commit means images pile up fast and consume storage. Clean up regularly (GHCR: a scheduled workflow with `actions/delete-package-versions`; ACR: purge tasks) to delete old untagged or stale images automatically. Our deploy step also runs `docker image prune -f` on the server to reclaim local disk.
 
 > ✅ **Best practice — Least-privilege tokens.** The CI push job gets `packages: write` and nothing else; the server only needs read access to pull. Never reuse one all-powerful token everywhere. Rotate tokens periodically and immediately if one is exposed.
 

@@ -209,7 +209,7 @@ Line by line:
 - `volumes: - db_data:/var/lib/postgresql/data` — mounts the named volume `db_data` over Postgres's data directory. Now the *data lives in the volume*, on the host's disk, independent of the container's life. Destroy and recreate the container all day; the pantry stays stocked.
 - The top-level `volumes: db_data:` block declares that named volume so Docker manages it.
 
-> ⚠️ **Common mistake:** Forgetting the volume, then losing your whole database the first time you run `docker compose down -v` or recreate the container. **Data that must survive belongs in a volume.**
+> ⚠️ **Common mistake:** Forgetting the volume, then losing your whole database the first time you run `docker compose down` and start again. **Data that must survive belongs in a volume.** (`docker compose down -v` deletes the volume as well, so never use `-v` on data you need.)
 
 ---
 

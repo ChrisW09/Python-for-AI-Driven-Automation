@@ -114,7 +114,7 @@ git version 2.46.0
 
 The whole module ships the example app under
 `14_cicd/example-app/`. If you cloned the course repo,
-you already have it. Move into the backend so the commands below work as written:
+you already have it. Move into the app folder so the commands below work as written:
 
 ```bash
 cd 14_cicd/example-app
@@ -225,6 +225,9 @@ REPOSITORY            TAG   IMAGE ID       CREATED          SIZE
 example-app-backend   dev   a1b2c3d4e5f6   10 seconds ago   210MB
 ```
 
+(Docker 29 and newer show the columns `IMAGE`, `ID`, `DISK USAGE` and
+`CONTENT SIZE` instead.)
+
 ### 1.3 Run the container
 
 ```bash
@@ -248,7 +251,7 @@ The log mentions no database, because we haven't given the backend one yet:
 without `DATABASE_URL` it skips the database setup silently and still serves
 `/health` and `/message`. If you set `DATABASE_URL` while Postgres is
 unreachable, you will see a `[startup] DB init skipped: …` line instead (see
-`app/main.py` §5.2).
+`app/main.py`).
 
 ### 1.4 Talk to the API
 
@@ -305,7 +308,7 @@ flowchart TD
 
 ### 2.1 The Compose file
 
-This is the canonical `docker-compose.yml` (§5.12). It is used **both** for local
+This is the canonical `docker-compose.yml`. It is used **both** for local
 development and as the production template. Full teaching breakdown lives in
 [docker-compose.md](docker-compose.md).
 
@@ -495,7 +498,7 @@ curl http://localhost/api/visits
 ### 3.2 Look at the rows directly in Postgres
 
 Use `docker compose exec` to open a `psql` shell *inside* the running `db`
-container. The db credentials are `app` / `app` / database `app` (§6).
+container. The db credentials are `app` / `app` / database `app`.
 
 ```bash
 docker compose exec db psql -U app -d app -c "SELECT count(*) FROM visits;"
@@ -529,11 +532,12 @@ Expected (timestamps will be yours):
 
 ### 3.3 Prove the volume persists data
 
-This is the *pantry* in action. Restart just the db container and confirm the
-rows survive:
+This is the *pantry* in action. A plain restart would prove nothing, because it
+keeps the same container. So replace the db container by a new one and confirm
+the rows survive:
 
 ```bash
-docker compose restart db
+docker compose up -d --force-recreate --wait db
 docker compose exec db psql -U app -d app -c "SELECT count(*) FROM visits;"
 ```
 
@@ -593,7 +597,7 @@ flowchart LR
 
 ### 4.1 The workflow file
 
-This is the canonical `ci-cd.yml` (§5.13). Full teaching breakdown is in
+This is the canonical `ci-cd.yml`. Full teaching breakdown is in
 [github-actions.md](github-actions.md).
 
 ```yaml
@@ -680,6 +684,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            set -e
             cd /opt/example-app
             docker compose pull
             docker compose up -d
@@ -704,13 +709,18 @@ quality-control gate does its job.
 >    .github/workflows/ci-cd.yml
 > ```
 >
-> The `APP_DIR` env var already points at the module path, so after the
-> move only the owner in `IMAGE_PREFIX` needs an edit.
+> The `APP_DIR` env var already points at the module path. Put your own
+> **lowercase** GitHub name in two places: `IMAGE_PREFIX` in the workflow and the
+> three `ghcr.io/chrisw09/…` lines in `docker-compose.yml`. Otherwise CI pushes
+> your images, but the server pulls somebody else's.
 
 ### 4.3 Push and watch it run
 
+You need your own copy of the repository (a fork). GitHub switches workflows off
+in a new fork: open its **Actions** tab once and enable them.
+
 ```bash
-git add .github/workflows/ci-cd.yml
+git add .github/workflows/ci-cd.yml 14_cicd/example-app/docker-compose.yml
 git commit -m "Add CI/CD workflow"
 git push origin main
 ```
@@ -723,9 +733,11 @@ run named **CI/CD** for your commit. Click into it:
 - **build-and-push** runs only after tests pass and only on `main`. It logs in to
   GHCR and builds/pushes all three images with two tags each: `:latest` and the
   commit SHA.
-- **deploy** runs last (we set up its secrets in Phase 5).
+- **deploy** runs last. It **fails for now**, because the server and its secrets
+  come only in Phase 5. The run is therefore red, but the images are already
+  pushed.
 
-A green check on the commit means the whole pipeline passed.
+After Phase 5 a green check on the commit means the whole pipeline passed.
 
 ### 4.4 View the pushed images (packages)
 
@@ -740,8 +752,11 @@ stored. After `build-and-push` succeeds, find them on GitHub:
 You can also pull one locally to confirm it's really there:
 
 ```bash
-docker pull ghcr.io/chrisw09/example-app-backend:latest
+docker pull --platform linux/amd64 ghcr.io/chrisw09/example-app-backend:latest
 ```
+
+The package is private at first, so log in before (§5.2). `--platform` matters on a
+Mac with an Apple chip: CI builds for `amd64` (Intel/AMD) processors only.
 
 > ⚠️ **Checkpoint:** `build-and-push` failing with `denied: permission_denied`?
 > The job needs `permissions: packages: write` (it's in the file above) and, for
@@ -771,8 +786,9 @@ flowchart TD
 
 ### 5.1 Prepare the server (one-time)
 
-SSH in and install Docker (full hardening checklist in
-[deployment.md](deployment.md)):
+A new server knows only `root`. First create the user `deploy`, its SSH key and the
+firewall rules as in [deployment.md](deployment.md) §4.1–4.5. Then SSH in and
+install Docker:
 
 ```bash
 ssh deploy@203.0.113.10
@@ -782,7 +798,7 @@ sudo usermod -aG docker $USER      # log out/in so this takes effect
 docker compose version             # confirm the plugin is present
 ```
 
-Create the deploy directory (canonical path **`/opt/example-app`**, §6) and put
+Create the deploy directory (canonical path **`/opt/example-app`**) and put
 the Compose file there:
 
 ```bash
@@ -798,7 +814,8 @@ Because the packages may be private, the server authenticates with a
 **Personal Access Token** that has `read:packages`:
 
 ```bash
-echo "$GHCR_TOKEN" | docker login ghcr.io -u chrisw09 --password-stdin
+read -rs GHCR_TOKEN     # run this line alone, paste the token, press Enter (nothing is shown)
+echo "$GHCR_TOKEN" | docker login ghcr.io -u chrisw09 --password-stdin   # your GitHub name
 cd /opt/example-app
 docker compose pull
 ```
@@ -877,20 +894,25 @@ sudo certbot certonly --standalone -d example.com -d www.example.com \
 already uses. The two hooks stop the container for a few seconds and start it
 again. Certbot remembers them for every renewal.
 
-Then let the container see the certificates and publish port 443, in
-`docker-compose.yml`:
+The Nginx config is baked into the image and knows only port 80. So save the
+config with the 443 server block from [https.md](https.md) (§7, "The resulting
+Nginx TLS config") as `/opt/example-app/default.conf` on the server. Then let the
+container see this file and the certificates, and publish port 443, in the
+server's `docker-compose.yml`:
 
 ```yaml
   nginx:
     ports: ["80:80", "443:443"]
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./default.conf:/etc/nginx/conf.d/default.conf:ro   # replaces the baked-in config
 ```
 
-After adding the 443 server block to the Nginx config (see [https.md](https.md)),
-verify the padlock:
+Apply the change and verify the padlock:
 
 ```bash
+docker compose up -d
+docker compose exec nginx nginx -t        # is the new config valid?
 curl -i https://example.com/api/health
 # HTTP/1.1 200 OK
 ```

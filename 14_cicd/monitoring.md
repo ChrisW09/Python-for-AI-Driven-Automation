@@ -158,7 +158,7 @@ Before reaching for fancy tools, note that the app already monitors itself with
 **health checks** — a command Docker runs periodically to ask a container "are
 you alive?"
 
-Recall the backend's `HEALTHCHECK` from the [Dockerfile](docker.md) (§5.6):
+Recall the backend's `HEALTHCHECK` from the [Dockerfile](docker.md) (§10):
 
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
@@ -171,8 +171,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
 - After **3** consecutive failures (`--retries`), the container is marked
   `unhealthy`.
 
-And the database's healthcheck from the [compose file](example-app/docker-compose.yml)
-(§5.12):
+And the database's healthcheck from the [compose file](example-app/docker-compose.yml):
 
 ```yaml
     healthcheck:
@@ -394,12 +393,16 @@ A typical incident flow:
 1. A Grafana alert fires: backend 5xx error rate jumped to 8%.
 2. You glance at the latency graph — p95 also spiked at the same moment.
 3. You drop to logs: `docker compose logs -f backend` shows
-   `database unavailable` errors (our `/api/visits` returns that gracefully).
+   `database unavailable` errors.
 4. You check `docker compose ps` — `db` is `unhealthy`.
 5. You read `docker compose logs db` and find Postgres ran out of disk.
 
 Metrics pointed you to the problem in seconds; logs and health status told you
 the root cause. That is the payoff of observability.
+
+> ⚠️ **Our demo app would hide this incident.** `/api/visits` answers a database
+> failure with status **200** and writes no log line, so neither the 5xx alert nor
+> the log shows it. In a real app, log the exception and return a 503.
 
 ---
 

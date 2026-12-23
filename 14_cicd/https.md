@@ -182,9 +182,9 @@ flowchart LR
 
 This is standard and safe: the internal traffic never leaves the host or crosses
 the public internet — it stays on Docker's private `appnet`. We manage **one**
-certificate, at one place, instead of one per service. The backend still learns
-the request was originally HTTPS thanks to the **`X-Forwarded-Proto`** header set
-by the proxy (see [reverse-proxies.md](reverse-proxies.md)).
+certificate, at one place, instead of one per service. The backend can still learn
+that the request was originally HTTPS from the **`X-Forwarded-Proto`** header set
+by the proxy, if Uvicorn trusts the proxy (see [reverse-proxies.md](reverse-proxies.md)).
 
 ---
 
@@ -196,6 +196,8 @@ Nginx lives, it can obtain a certificate **and** edit the Nginx config for you.
 > 📌 This path assumes that Nginx is installed **on the host**. In our example app
 > Nginx runs in a container, which `certbot --nginx` cannot see. There, use
 > `certbot certonly` with the two hooks from the [tutorial, §5.5](tutorial.md).
+> The complete config below is written for this container setup: the names
+> `frontend` and `backend` exist only on the Docker network.
 
 ### Install and run
 
@@ -229,7 +231,7 @@ When it succeeds, Certbot:
 
 ### The resulting Nginx TLS config
 
-This is the §5.10 [`default.conf`](example-app/nginx/default.conf) extended for
+This is the shipped [`default.conf`](example-app/nginx/default.conf) extended for
 TLS. The `upstream` blocks are unchanged; the single `server` block becomes two —
 one redirecting HTTP, one serving HTTPS:
 
@@ -299,6 +301,8 @@ Explaining the new lines (the `location`/`proxy_*` lines are identical to
 - **`add_header Strict-Transport-Security ... always;`** — **HSTS (HTTP Strict
   Transport Security)** tells browsers to use HTTPS for this domain for the given
   duration, even if a user types `http://` — closing a downgrade-attack window.
+  You cannot take this back: browsers remember it until the time is over. Start with
+  `max-age=300` and raise the value when HTTPS and the renewal work reliably.
 - **`server_name example.com www.example.com;`** — now pinned to our real names
   (we replaced the catch-all `_`), so the right certificate is selected.
 
@@ -331,6 +335,7 @@ services:
     image: traefik:v3.8
     command:
       - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"   # only containers with traefik.enable=true
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
       # Define a Let's Encrypt resolver named "le" using the HTTP-01 challenge

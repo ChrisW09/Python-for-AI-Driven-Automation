@@ -9,8 +9,11 @@ Every exercise targets the **same app** you build in [tutorial.md](tutorial.md):
 backend (`:8000`), frontend (`:80`), `nginx` (publishes `:80`/`:443`), Postgres
 `db`, network `appnet`, volume `db_data`, images
 `ghcr.io/chrisw09/example-app-{backend,frontend,nginx}`, domain `example.com`,
-server `203.0.113.10`, deploy path `/opt/example-app`. Keep these names exactly —
-consistency is the point.
+server `203.0.113.10`, deploy path `/opt/example-app`. Three of them are
+placeholders: use your own domain, your own server IP and your own GitHub name
+instead of `example.com`, `203.0.113.10` and `chrisw09`. (The real `example.com`
+belongs to IANA and shows another address and another certificate.) Keep all other
+names exactly.
 
 **Difficulty tiers** (look for the badge on each task):
 
@@ -63,7 +66,7 @@ but is unreachable.
 **Deliverable:** two build timings showing the second build is near-instant after
 an app-only code change, and a one-sentence explanation.
 
-Build the image once. Then add a blank line to `app/main.py` (a code change, not
+Build the image once without the cache. Then add a blank line to `app/main.py` (a code change, not
 a dependency change) and rebuild. Time both builds and explain why the second is
 faster.
 
@@ -71,7 +74,7 @@ faster.
 <summary>Answer key</summary>
 
 ```bash
-time docker build -t example-app-backend:dev .   # full build
+time docker build --no-cache -t example-app-backend:dev .   # full build
 echo "" >> app/main.py
 time docker build -t example-app-backend:dev .   # much faster
 ```
@@ -85,7 +88,7 @@ COPYs would bust the cache on every code edit.
 ### 1.3 🔴 Shrink and harden the image
 
 **Deliverable:** a short report comparing image size and listing two security
-improvements already present in the canonical Dockerfile (§5.6), plus one you'd
+improvements already present in the canonical Dockerfile, plus one you'd
 add.
 
 Inspect the built image's size and layers, identify the non-root user and
@@ -101,10 +104,12 @@ docker history example-app-backend:dev         # see per-layer sizes
 
 Already present: (1) `python:3.12-slim` base keeps size down; (2) `USER appuser`
 runs as non-root; (3) `--no-cache-dir` on pip avoids a cache layer; (4) a
-`HEALTHCHECK`. One more step: a **multi-stage build** that installs into a venv in
+`HEALTHCHECK`. One more step: move `pytest` and `httpx2` into a separate
+`requirements-dev.txt`, because test tools do not belong in the production image
+(CI then installs both files). Or a **multi-stage build** that installs into a venv in
 a builder stage and copies only the venv into a slim runtime stage, or pinning to
 a digest (`python:3.12-slim@sha256:...`) for reproducibility. The `.dockerignore`
-(§5.7) also keeps `tests/`, `.venv/`, and caches out of the build context.
+also keeps `tests/`, `.venv/`, and caches out of the build context.
 </details>
 
 **Next / Related:** [docker.md](docker.md) · [tutorial.md](tutorial.md) Phase 1.
@@ -178,7 +183,7 @@ curl http://localhost:8000/api/health   # {"status":"ok"}
 ```
 
 Compose auto-merges `docker-compose.override.yml` on top of the base file. This
-keeps the production template (§5.12) clean — in production the backend stays
+keeps the production template clean — in production the backend stays
 unpublished behind Nginx. Don't commit the override into the deploy bundle.
 </details>
 
@@ -214,7 +219,7 @@ factory does.
 ### 3.2 🟡 Relocate the workflow so it actually runs
 
 **Deliverable:** the workflow living at the repo-root `.github/workflows/ci-cd.yml`
-and a green Actions run.
+and an Actions run with green `test` and `build-and-push` jobs.
 
 <details>
 <summary>Answer key</summary>
@@ -230,7 +235,9 @@ git push origin main
 
 GitHub only runs workflows under the **repository root** `.github/workflows/`.
 The module co-locates the file for teaching; the `APP_DIR` env var already points
-at the module path, so after the copy you only put your own (lowercase) owner into `IMAGE_PREFIX`.
+at the module path, so after the copy you put your own (lowercase) owner into
+`IMAGE_PREFIX` and into the `image:` lines of `docker-compose.yml`. `deploy` stays
+red until a server and its three secrets exist (tutorial §5.6).
 </details>
 
 ### 3.3 🔴 Add a lint gate that blocks the build
@@ -241,13 +248,15 @@ at the module path, so after the copy you only put your own (lowercase) owner in
 <details>
 <summary>Answer key</summary>
 
-Add `ruff==0.17.8` to `requirements.txt` (or install in the step), then add to the
-`test` job:
+Add this step to the `test` job. (Do not put `ruff` into `requirements.txt`: that
+file is also installed into the production image.)
 
 ```yaml
       - name: Lint
         working-directory: ${{ env.APP_DIR }}/backend
-        run: ruff check .
+        run: |
+          pip install ruff==0.17.8
+          ruff check .
 ```
 
 Because `build-and-push` already declares `needs: test`, any failing step in
@@ -291,11 +300,15 @@ namespaces.
 
 ```bash
 cd example-app/frontend
-docker build -t ghcr.io/chrisw09/example-app-frontend:latest \
+docker build --platform linux/amd64 \
+             -t ghcr.io/chrisw09/example-app-frontend:latest \
              -t ghcr.io/chrisw09/example-app-frontend:manual-1 .
 docker push ghcr.io/chrisw09/example-app-frontend:latest
 docker push ghcr.io/chrisw09/example-app-frontend:manual-1
 ```
+
+`--platform linux/amd64` matters on a Mac with an Apple chip: without it you would
+replace `:latest` by an ARM image that a normal server cannot start.
 
 In CI we tag with both `:latest` and `${{ github.sha }}` so every build is
 traceable to a commit while `:latest` always points at the newest main build.
@@ -528,9 +541,11 @@ systemctl list-timers | grep certbot   # the certbot.timer runs renew twice dail
 ```
 
 Certbot installs a systemd timer (or cron job) that runs `certbot renew`; it only
-renews certs in the last third of their lifetime. A **deploy hook** should reload Nginx after
-renewal: `--deploy-hook "docker compose -f /opt/example-app/docker-compose.yml exec nginx nginx -s reload"`
-(or restart the nginx service) so the new cert is picked up.
+renews certs in the last third of their lifetime. Nginx reads a certificate only when it
+starts or reloads. With the hooks from 7.2 this happens by itself: Certbot saved them, and
+the post-hook starts `nginx` again after each renewal. If Nginx keeps running during the
+renewal (`--webroot`), you need a **deploy hook** instead:
+`--deploy-hook "docker compose -f /opt/example-app/docker-compose.yml exec nginx nginx -s reload"`.
 </details>
 
 **Next / Related:** [https.md](https.md) · [dns.md](dns.md) ·
@@ -573,12 +588,14 @@ curl -s http://localhost/api/health   # {"status":"ok"}
 #   image: ghcr.io/chrisw09/example-app-backend:<previous-sha>
 docker compose pull backend
 docker compose up -d backend
+docker compose exec nginx nginx -s reload   # the new container may have a new IP
 docker compose logs -f backend
 ```
 
 Because CI tags every image with its commit SHA, rolling back is just selecting an
 older immutable tag and re-upping that one service. This is why SHA tags matter
-(see Exercise 4.3).
+(see Exercise 4.3). Remove the pin after the fix, otherwise later deployments keep
+the old backend.
 </details>
 
 ### 8.3 🔴 Zero-downtime config reload
@@ -590,9 +607,14 @@ and explain why a full `down`/`up` is worse.
 <summary>Answer key</summary>
 
 ```bash
+# our config is baked into the image, so copy the changed file into the container
+docker compose cp nginx/default.conf nginx:/etc/nginx/conf.d/default.conf
 docker compose exec nginx nginx -t          # validate config first
 docker compose exec nginx nginx -s reload   # graceful reload, no dropped conns
 ```
+
+The copy is gone when the container is recreated, so commit the change as well.
+(If you mount the file from the server, as in the tutorial §5.5, skip the `cp`.)
 
 `nginx -s reload` re-reads config and spins up new worker processes while old
 workers finish in-flight requests — no downtime. A `docker compose down && up`
@@ -626,12 +648,12 @@ docker inspect --format '{{.State.Health.Status}}' example-app-backend-1
 docker compose logs --tail=50 backend
 ```
 
-The backend's `(healthy)` comes from the `HEALTHCHECK` in its Dockerfile (§5.6),
+The backend's `(healthy)` comes from the `HEALTHCHECK` in its Dockerfile,
 which polls `/api/health`; the db's comes from the `pg_isready` healthcheck in the
-Compose file (§5.12).
+Compose file.
 </details>
 
-### 9.2 🟡 Add a uptime probe against /api/health
+### 9.2 🟡 Add an uptime probe against /api/health
 
 **Deliverable:** a small script (cron or loop) that polls `https://example.com/api/health`
 and logs failures.
@@ -644,12 +666,14 @@ and logs failures.
 # uptime-probe.sh
 url="https://example.com/api/health"
 if ! curl -fsS --max-time 5 "$url" | grep -q '"status":"ok"'; then
-  echo "$(date -Is) DOWN $url" >> /var/log/example-app-uptime.log
+  echo "$(date -Is) DOWN $url" >> "$HOME/example-app-uptime.log"
 fi
 ```
 
-Schedule with `*/1 * * * * /opt/example-app/uptime-probe.sh` in cron. `-f` makes
-curl fail on non-2xx, `--max-time` bounds a hung request.
+Make it executable (`chmod +x uptime-probe.sh`) and schedule it with
+`* * * * * /path/to/uptime-probe.sh` in `crontab -e`. `-f` makes curl fail on
+status 400 and above, `--max-time` bounds a hung request. Run the probe on
+*another* machine: if the server is down, a probe on the server is down too.
 </details>
 
 ### 9.3 🔴 Wire up Prometheus + Grafana
@@ -741,8 +765,11 @@ sudo lsof -i :80                    # what's listening (often Apache/another ngi
 sudo systemctl stop apache2
 # Option B: remap only locally via override (don't edit the canonical file):
 #   docker-compose.override.yml:
-#     services: { nginx: { ports: ["8080:80"] } }
+#     services: { nginx: { ports: !override ["8080:80"] } }
 ```
+
+`!override` matters: without it Compose *adds* the new port to the list, still
+publishes port 80 as well, and the conflict stays.
 
 On the production server, port 80 must stay free for our Nginx (and 443 for TLS).
 Locally, an override mapping to `8080:80` lets you run alongside another web
@@ -818,11 +845,14 @@ Docker's DNS returns multiple IPs for the `backend` service; Nginx's
 `upstream backend_upstream { server backend:8000; }` will balance across them
 (round-robin by default once it resolves multiple addresses; for explicit control
 use a `resolver` directive or list replicas). Prove it by adding a hostname to the
-response, e.g. include `socket.gethostname()` in `/api/health`, then:
+response, e.g. `"host": socket.gethostname()` in `/api/message` (not in
+`/api/health`: `test_health` compares the whole answer), then rebuild and count:
 
 ```bash
-for i in $(seq 6); do curl -s http://localhost/api/health; echo; done
-# alternating container hostnames
+docker compose up -d --build --scale backend=2
+docker compose exec nginx nginx -s reload
+for i in $(seq 20); do curl -s http://localhost/api/message; echo; done | sort | uniq -c
+# two different hostnames; each Nginx worker counts for itself, so not strictly alternating
 ```
 
 Keep `db` single (stateful) — only the stateless backend scales. `restart:
@@ -846,12 +876,13 @@ request rate and error rate, and an alert that fires when the backend is down.
 3. In Grafana, add Prometheus as a data source; build panels for
    `rate(http_requests_total[5m])` and the 5xx ratio.
 4. Create a **Grafana alert rule**: condition `up{job="backend"} == 0` for 2m →
-   notify via a contact point (email/Slack webhook). Optionally also alert when
-   `/api/visits` error rate climbs (db unavailable path in `main.py`).
+   notify via a contact point (email/Slack webhook). A dead database stays
+   invisible here: `/api/visits` answers it with status 200. Change `main.py` to
+   return a 503 in that case if you want to alert on it.
 5. Verify by stopping the backend (`docker compose stop backend`) and confirming
    the alert fires, then restart it and confirm it resolves.
 
-Full configuration and screenshots live in [monitoring.md](monitoring.md).
+The Compose services and `prometheus.yml` are in [monitoring.md](monitoring.md) §5.
 </details>
 
 ---
