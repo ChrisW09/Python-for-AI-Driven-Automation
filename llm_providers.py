@@ -15,8 +15,8 @@ Every provider implements the same minimal interface:
 Pick the provider that fits your situation:
 
     MockLLM       — fully offline. Default for the course's notebooks. No internet, no keys.
-    OpenAILLM     — gpt-5.4-mini (default) / gpt-5.5. Set OPENAI_API_KEY.
-    AnthropicLLM  — claude-haiku-4-5 (default) / claude-sonnet-5 / claude-opus-4-8. Set ANTHROPIC_API_KEY.
+    OpenAILLM     — gpt-6-luna (default) / gpt-6.1-terra / gpt-6.2-sol. Set OPENAI_API_KEY.
+    AnthropicLLM  — claude-haiku-5-5 (default) / claude-sonnet-5-6 / claude-opus-5-6. Set ANTHROPIC_API_KEY.
     GoogleLLM     — gemini-3.5-flash-lite (default) / gemini-3.8-flash. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
     OllamaLLM     — any model you've `ollama pull`ed locally. No key needed.
 
@@ -26,11 +26,11 @@ Usage in any notebook:
 
     # Choose ONE — same interface across all five
     llm = MockLLM()                                    # default for the course
-    # llm = OpenAILLM(model="gpt-5.4-mini")
-    # llm = AnthropicLLM(model="claude-haiku-4-5")
+    # llm = OpenAILLM(model="gpt-6-luna")
+    # llm = AnthropicLLM(model="claude-haiku-5-5")
     # llm = GoogleLLM(model="gemini-3.5-flash-lite")
     # llm = OllamaLLM(model="llama3.2:3b")
-    # ...or by name, e.g. from a config value: llm = get_llm("openai", model="gpt-5.4-mini")
+    # ...or by name, e.g. from a config value: llm = get_llm("openai", model="gpt-6-luna")
 
     r = llm.chat(messages=[
         {"role": "system", "content": "You are a classifier..."},
@@ -55,6 +55,7 @@ import time
 import hashlib
 import inspect
 import random
+import warnings
 from typing import Any
 from textwrap import shorten
 
@@ -72,7 +73,20 @@ from textwrap import shorten
 #
 # returning a dict with at minimum the keys:
 #   text, model, tokens_in, tokens_out, latency_s
+#
+# `temperature` is a request, not a guarantee: most current hosted models reason
+# before they answer and reject sampling parameters. The wrappers send it only
+# to models that accept it.
 # =========================================================================
+
+
+def _warn_if_cut_off(text: str, tokens_out: int, max_tokens: int | None) -> None:
+    """Warn when hidden reasoning used up the whole token limit."""
+    if not text and max_tokens is not None and tokens_out >= max_tokens:
+        warnings.warn(
+            f"The reply is empty: all {max_tokens} output tokens went into the "
+            "model's reasoning. Raise max_tokens (reasoning counts towards it).",
+            stacklevel=3)
 
 
 # =========================================================================
@@ -212,12 +226,12 @@ class MockLLM:
 class OpenAILLM:
     """Wrapper around `openai.OpenAI` (Chat Completions API).
 
-    pip install "openai>=1.45"
+    pip install "openai>=2.0"
     export OPENAI_API_KEY=sk-...
 
     Parameters
     ----------
-    model : str, default "gpt-5.4-mini"
+    model : str, default "gpt-6-luna"
         OpenAI model id.
     api_key : str, optional
         Falls back to the ``OPENAI_API_KEY`` environment variable.
@@ -226,13 +240,20 @@ class OpenAILLM:
     -----
     The course-wide ``max_tokens`` argument is sent as OpenAI's
     ``max_completion_tokens``. The older ``max_tokens`` request field is
-    deprecated and rejected by reasoning models (the o-series and the GPT-5
-    family), which is what the default model belongs to. Reasoning models may
-    also reject a non-default ``temperature``; pass ``temperature=None`` to
-    leave it out of the request.
+    deprecated and rejected by reasoning models (the o-series and everything
+    since GPT-5), which is what the default model belongs to.
+
+    Those models take a ``temperature`` only while their reasoning is switched
+    off. ``gpt-6-luna`` and the GPT-5.4 family can do that, so for them the
+    wrapper sends ``reasoning_effort="none"`` unless you choose an effort
+    yourself. The larger models always reason; for them the temperature is left
+    out of the request.
     """
 
-    def __init__(self, model: str = "gpt-5.4-mini", api_key: str | None = None):
+    # Model families that accept reasoning_effort="none".
+    _CAN_SKIP_REASONING = ("gpt-6-luna", "gpt-5.4")
+
+    def __init__(self, model: str = "gpt-6-luna", api_key: str | None = None):
         try:
             from openai import OpenAI
         except ImportError as e:
@@ -250,8 +271,8 @@ class OpenAILLM:
         messages : list of dict
             OpenAI-style messages (``role`` / ``content``), passed through as is.
         temperature : float or None, default 0.0
-            Sampling temperature; ``None`` omits it so the model's default
-            applies (needed for reasoning models that only accept the default).
+            Sampling temperature. Sent only when the model runs without
+            reasoning (see Notes above); ``None`` always omits it.
         max_tokens : int or None, default 512
             Upper bound on generated tokens, sent as ``max_completion_tokens``
             (for reasoning models it also covers the hidden reasoning tokens).
@@ -267,14 +288,22 @@ class OpenAILLM:
         """
         t0 = time.perf_counter()
         params = {"model": self.model, "messages": messages}
-        if temperature is not None:
-            params["temperature"] = temperature
         if max_tokens is not None:
             params["max_completion_tokens"] = max_tokens
+        if self.model.startswith(self._CAN_SKIP_REASONING):
+            params["reasoning_effort"] = "none"
         params.update(kwargs)            # explicit provider kwargs win
+        # GPT-4 models have no reasoning to switch off and always take a temperature.
+        no_reasoning = (params.get("reasoning_effort") == "none"
+                        or self.model.startswith("gpt-4"))
+        if temperature is not None and no_reasoning:
+            params["temperature"] = temperature
         resp = self._client.chat.completions.create(**params)
+        text = resp.choices[0].message.content or ""
+        _warn_if_cut_off(text, resp.usage.completion_tokens,
+                         params.get("max_completion_tokens"))
         return {
-            "text":       resp.choices[0].message.content or "",
+            "text":       text,
             "model":      resp.model,
             "tokens_in":  resp.usage.prompt_tokens,
             "tokens_out": resp.usage.completion_tokens,
@@ -286,15 +315,35 @@ class OpenAILLM:
 #  Anthropic (Claude)
 # =========================================================================
 class AnthropicLLM:
-    """Wrapper around `anthropic.Anthropic`.
+    """Wrapper around `anthropic.Anthropic` (Messages API).
 
     pip install anthropic
     export ANTHROPIC_API_KEY=sk-ant-...
 
-    Note: Anthropic puts the system message in a separate `system=` parameter.
+    Parameters
+    ----------
+    model : str, default "claude-haiku-5-5"
+        Claude model id.
+    api_key : str, optional
+        Falls back to the ``ANTHROPIC_API_KEY`` environment variable.
+
+    Notes
+    -----
+    Anthropic puts the system message in a separate ``system=`` parameter.
+
+    Current Claude models think before they answer and return that thinking as
+    separate blocks, so the reply is read from the ``text`` blocks only. For
+    ``claude-haiku-5-5`` the wrapper switches thinking off, which keeps short
+    classification calls cheap and leaves all of ``max_tokens`` for the answer;
+    pass ``thinking={"type": "adaptive"}`` or an ``output_config`` effort to
+    turn it back on. The larger models always think.
     """
 
-    def __init__(self, model: str = "claude-haiku-4-5", api_key: str | None = None):
+    # The last Claude models that still accept a temperature.
+    _TAKES_TEMPERATURE = ("claude-haiku-4", "claude-sonnet-4",
+                          "claude-opus-4-5", "claude-opus-4-6")
+
+    def __init__(self, model: str = "claude-haiku-5-5", api_key: str | None = None):
         try:
             import anthropic
         except ImportError as e:
@@ -305,12 +354,37 @@ class AnthropicLLM:
         self.model = model
 
     def chat(self, messages, *, temperature=0.0, max_tokens=512, **kwargs):
+        """Send one Messages request.
+
+        Parameters
+        ----------
+        messages : list of dict
+            OpenAI-style messages (``role`` / ``content``). The first system
+            message becomes the ``system`` parameter.
+        temperature : float or None, default 0.0
+            Sampling temperature. Current Claude models no longer have one, so
+            it is sent only to older models, and only if the installed SDK
+            still accepts it.
+        max_tokens : int, default 512
+            Upper bound on generated tokens. It also covers the thinking
+            tokens, so give the larger models several thousand.
+        **kwargs
+            Any other Messages parameter (e.g. ``thinking``,
+            ``output_config``), passed through unchanged.
+
+        Returns
+        -------
+        dict
+            ``text``, ``model``, ``tokens_in``, ``tokens_out``, ``latency_s``.
+        """
         t0 = time.perf_counter()
         system = next((m["content"] for m in messages if m["role"] == "system"), "")
         user_assistant = [m for m in messages if m["role"] != "system"]
 
-        if temperature is not None and "temperature" in inspect.signature(
-                self._client.messages.create).parameters:
+        if self.model == "claude-haiku-5-5" and "output_config" not in kwargs:
+            kwargs.setdefault("thinking", {"type": "disabled"})
+        if (temperature is not None and self.model.startswith(self._TAKES_TEMPERATURE)
+                and "temperature" in inspect.signature(self._client.messages.create).parameters):
             kwargs["temperature"] = temperature
         resp = self._client.messages.create(
             model=self.model,
@@ -319,8 +393,10 @@ class AnthropicLLM:
             messages=user_assistant,
             **kwargs,
         )
+        text = "".join(b.text for b in resp.content if b.type == "text")
+        _warn_if_cut_off(text, resp.usage.output_tokens, max_tokens)
         return {
-            "text":       resp.content[0].text if resp.content else "",
+            "text":       text,
             "model":      resp.model,
             "tokens_in":  resp.usage.input_tokens,
             "tokens_out": resp.usage.output_tokens,
@@ -414,6 +490,7 @@ class GoogleLLM:
         tokens_in = (usage.prompt_token_count or 0) if usage else 0
         tokens_out = ((usage.candidates_token_count or 0)
                       + (usage.thoughts_token_count or 0)) if usage else 0
+        _warn_if_cut_off(resp.text or "", tokens_out, config.get("max_output_tokens"))
         return {"text": resp.text or "", "model": resp.model_version or self.model,
                 "tokens_in": tokens_in, "tokens_out": tokens_out,
                 "latency_s": time.perf_counter() - t0}
@@ -433,6 +510,10 @@ class OllamaLLM:
 
     No API key needed. Latency depends on your hardware. CPU-only is fine for
     small (1-3B) models; bigger models really want a GPU.
+
+    Some local models (qwen3.5, gemma4, gpt-oss) think before they answer, and
+    that counts towards ``max_tokens``. Pass ``think=False`` to ``chat()`` to
+    switch it off where the model allows it.
     """
 
     def __init__(self, model: str = "llama3.2:3b", host: str | None = None):
@@ -447,16 +528,20 @@ class OllamaLLM:
 
     def chat(self, messages, *, temperature=0.0, max_tokens=512, **kwargs):
         t0 = time.perf_counter()
+        # `think` is a request field of its own; everything else is a model option.
+        request = {"think": kwargs.pop("think")} if "think" in kwargs else {}
         resp = self._client.chat(
             model=self.model,
             messages=messages,
             options={"temperature": temperature, "num_predict": max_tokens, **kwargs},
+            **request,
         )
         msg  = resp.get("message", {})
         text = msg.get("content", "")
         # Ollama returns prompt_eval_count and eval_count for tokens
         tokens_in  = resp.get("prompt_eval_count", 0)
         tokens_out = resp.get("eval_count", 0)
+        _warn_if_cut_off(text, tokens_out, max_tokens)
         return {"text": text, "model": self.model,
                 "tokens_in": tokens_in, "tokens_out": tokens_out,
                 "latency_s": time.perf_counter() - t0}
@@ -578,7 +663,7 @@ def get_llm(provider: str = "mock", **kwargs):
     --------
     >>> get_llm("mock", model="mock-large").model
     'mock-large'
-    >>> llm = get_llm("openai", model="gpt-5.4-mini")  # doctest: +SKIP
+    >>> llm = get_llm("openai", model="gpt-6-luna")  # doctest: +SKIP
     """
     provider = provider.lower()
     if provider not in PROVIDERS:

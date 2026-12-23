@@ -324,13 +324,13 @@ Two more conventions you'll see throughout:
 
 ## 🔌 LLM providers
 
-Notebooks 27–32 and 42 run **entirely offline** with the built-in `MockLLM`. For real intelligence, swap one line — the unified interface in [`llm_providers.py`](./llm_providers.py) supports four providers:
+Notebooks 27–32 and 48 run **entirely offline** with the built-in `MockLLM`. For real intelligence, swap one line — the unified interface in [`llm_providers.py`](./llm_providers.py) supports four providers:
 
 | Provider | Class | When to use |
 |---|---|---|
-| 🟢 OpenAI | `OpenAILLM(model="gpt-5.4-mini")` | Reliable default |
-| 🟠 Anthropic | `AnthropicLLM(model="claude-haiku-4-5")` | Long context, careful tone |
-| 🔵 Google | `GoogleLLM(model="gemini-2.5-flash")` | Cheap at scale |
+| 🟢 OpenAI | `OpenAILLM(model="gpt-6-luna")` | Reliable default |
+| 🟠 Anthropic | `AnthropicLLM(model="claude-haiku-5-5")` | Long context, careful tone |
+| 🔵 Google | `GoogleLLM(model="gemini-3.5-flash-lite")` | Free tier to start with |
 | 🟣 Ollama | `OllamaLLM(model="llama3.2:3b")` | Local — no internet, key, or cost |
 
 Set the matching `*_API_KEY` env var for hosted providers (never inline). See [`08_ai_engineering/A1_llm_providers_guide.ipynb`](./08_ai_engineering/A1_llm_providers_guide.ipynb) for setup and cost notes. **Never commit API keys.**
