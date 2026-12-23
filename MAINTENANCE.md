@@ -12,6 +12,7 @@ Work through the table; most quarters most rows need nothing.
 | **Provider guide** | Model tables, prices, context windows, free-tier claims | [`08_ai_engineering/A1_llm_providers_guide.ipynb`](./08_ai_engineering/A1_llm_providers_guide.ipynb) |
 | **Vector-store survey** | Product landscape claims (hosted tiers, licenses) | [`08_ai_engineering/A2_vector_stores_survey.ipynb`](./08_ai_engineering/A2_vector_stores_survey.ipynb) |
 | **RAG/agent framework survey** | Framework API idioms still current (LangChain/LlamaIndex move fast) | [`08_ai_engineering/A3_rag_and_agent_frameworks.ipynb`](./08_ai_engineering/A3_rag_and_agent_frameworks.ipynb) |
+| **MCP** | Protocol revision (`PROTOCOL_VERSION` in NB 39, `META` in NB 40 and fast-track 14) matches the current one on [modelcontextprotocol.io](https://modelcontextprotocol.io/specification/); the commented SDK snippets in NB 39 §9 still run | [`10_agents_tools_mcp/`](./10_agents_tools_mcp/) |
 | **DeepTab** | Version claim (v2 split-config API) matches the released package | [`12_deeptab/`](./12_deeptab/) |
 | **CAFE** | Package API + [cafe-ai.de](https://cafe-ai.de) links | [`18_compound_ai_evaluation/`](./18_compound_ai_evaluation/) |
 | **EU AI Act section** | Obligation dates phrased as future become past as they arrive (next milestone: Annex I embedded high-risk, Aug 2027) | [`16_business_ai/52_bpm_governance_poc_mvp.ipynb`](./16_business_ai/52_bpm_governance_poc_mvp.ipynb) §5 |

@@ -65,6 +65,9 @@ beautifulsoup4>=4.12,<5
 # llama-index>=0.10
 # haystack-ai>=2.0
 
+# --- Optional: Model Context Protocol SDK (Module 10, NB 39 §9) ---
+# mcp[cli]>=2                       # MCPServer / Client; version 1 calls the server class FastMCP
+
 # --- Optional deep learning (Module 6 + Module 5 appendices A1-A3) ---
 # Module 6 runs 100% offline once torch is installed (Colab ships it preinstalled).
 # torch>=2.2                        # install: pip install torch --index-url https://download.pytorch.org/whl/cpu
