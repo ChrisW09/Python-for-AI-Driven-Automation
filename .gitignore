@@ -223,6 +223,8 @@ forecast.csv
 model.pkl
 scratch.csv
 scratch.json
+# NB 42 saves its small demo corpus here when the real stream-topic package is installed
+nb42_data/
 *.tmp
 *.bak
 
