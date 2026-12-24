@@ -10,7 +10,7 @@ From your first line of Python to shipping a real AI-driven automation — a han
   <li><b>134</b> runnable notebooks</li>
   <li><b>20</b> modules</li>
   <li><b>300+</b> exercises</li>
-  <li><b>389</b> in-lesson checkpoints</li>
+  <li><b>394</b> in-lesson checkpoints</li>
   <li><b>100%</b> offline</li>
 </ul>
 
@@ -52,7 +52,7 @@ their full prose chapters here, listed in the sidebar in reading order.
 
 Every lesson is built the same way: short teaching sections broken up by **✋ quick-exercise
 checkpoints** with collapsible solutions, then graded practice, stretch problems and a bonus
-mini-project. All 389 checkpoint solutions are executed in a fresh kernel before release, so
+mini-project. All 394 checkpoint solutions are executed in a fresh kernel before release, so
 the code on these pages is code that runs.
 
 ## Browse the course

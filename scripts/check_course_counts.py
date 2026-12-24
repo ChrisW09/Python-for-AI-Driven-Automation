@@ -81,6 +81,7 @@ def section_count_failures(readme_text):
 # (file, human label, regex with ONE capture group, which derived count, expected #matches)
 CHECKS = [
     ("README.md", "badge", r"badge/(\d+)%20checkpoints", "checkpoints", 1),
+    ("README.md", "badge alt text", r'alt="(\d+) checkpoints', "checkpoints", 1),
     ("README.md", "headline notebooks", r"(\d+) runnable notebooks", "notebooks", 1),
     ("README.md", "one-click links", r"one-click links to all (\d+) notebooks", "notebooks", 1),
     ("README.md", "headline checkpoints", r"(\d+) in-lesson checkpoints", "checkpoints", 1),
@@ -91,6 +92,7 @@ CHECKS = [
     ("README.md", "Colab footnote", r"The \*\*(\d+) notebooks\*\*", "notebooks", 1),
     ("docs_site/index.md", "stats notebooks", r"<b>(\d+)</b> runnable notebooks", "notebooks", 1),
     ("docs_site/index.md", "stats checkpoints", r"<b>(\d+)</b> in-lesson checkpoints", "checkpoints", 1),
+    ("docs_site/index.md", "'solutions are executed'", r"All (\d+) checkpoint solutions", "checkpoints", 1),
     ("00_onboarding/00b_course_overview.ipynb", "appendix note", r"\((\d+) advanced notebooks", "appendices", 1),
     ("00_onboarding/00b_course_overview.ipynb", "appendix tip", r"The (\d+) A-\* appendices", "appendices", 1),
     # The course-overview deck went unchecked and still said 117 / 322 / 14 three
