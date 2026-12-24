@@ -2,7 +2,8 @@
 """Validate — and optionally execute — the inline "✋ Quick exercise" checkpoints.
 
 Every lesson embeds short checkpoints as a three-cell block:
-    1. a markdown prompt containing "Quick exercise (~2 min)"
+    1. a markdown prompt containing "Quick exercise (~2 min)"; a number
+       ("Quick exercise 1") or another time ("~3 min") is fine, too
     2. a "# ✍️ Your turn" starter cell (code) or a markdown reflection cell
     3. a collapsible markdown "✅ Solution"
 
@@ -28,7 +29,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROMPT_MARK = "Quick exercise (~2 min)"
+PROMPT_MARK = re.compile(r"Quick exercise(?: \d+)? \(~\d+ min\)")
 SCAFFOLD_MARK = "✍️ Your turn"  # ✍️ Your turn
 PY_FENCE = re.compile(r"```python\s*\n(.*?)```", re.DOTALL)
 
@@ -73,7 +74,7 @@ def is_file_content(code):
 def find_checkpoints(cells):
     """Yield (prompt_idx, prompt_cell, mid_cell_or_None, sol_cell_or_None)."""
     for i, c in enumerate(cells):
-        if c.get("cell_type") == "markdown" and PROMPT_MARK in src(c):
+        if c.get("cell_type") == "markdown" and PROMPT_MARK.search(src(c)):
             mid = cells[i + 1] if i + 1 < len(cells) else None
             sol = cells[i + 2] if i + 2 < len(cells) else None
             yield i, c, mid, sol
@@ -127,7 +128,7 @@ def run_kernel(path, timeout):
     while i < len(cells):
         c = cells[i]
         out.append(c)
-        if c.cell_type == "markdown" and PROMPT_MARK in src(c) and i + 2 < len(cells):
+        if c.cell_type == "markdown" and PROMPT_MARK.search(src(c)) and i + 2 < len(cells):
             out.append(cells[i + 1])
             sol = cells[i + 2]
             out.append(sol)
