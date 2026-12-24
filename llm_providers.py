@@ -17,7 +17,7 @@ Pick the provider that fits your situation:
     MockLLM       — fully offline. Default for the course's notebooks. No internet, no keys.
     OpenAILLM     — gpt-6-luna (default) / gpt-6.1-terra / gpt-6.2-sol. Set OPENAI_API_KEY.
     AnthropicLLM  — claude-haiku-5-5 (default) / claude-sonnet-5-6 / claude-opus-5-6. Set ANTHROPIC_API_KEY.
-    GoogleLLM     — gemini-3.5-flash-lite (default) / gemini-3.8-flash. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
+    GoogleLLM     — gemini-3.5-flash-lite (default) / gemini-helium. Set GOOGLE_API_KEY (or GEMINI_API_KEY).
     OllamaLLM     — any model you've `ollama pull`ed locally, e.g. llama3.2:3b (default),
                     ministral-3:3b, qwen3.5:4b, qwen3.5:9b, gpt-oss:20b. No key needed.
     OpenAICompatibleLLM — every other service that speaks the OpenAI format:
@@ -766,7 +766,7 @@ MODEL_OPTIONS = {
     },
     "google": {
         "gemini-3.5-flash-lite": "default; small and fast, has a free tier",
-        "gemini-3.8-flash":      "more capable all-rounder",
+        "gemini-helium":         "more capable all-rounder, thinks first, has a free tier",
         "gemini-4-carbon":       "flagship, expensive",
     },
     "mistral": {
