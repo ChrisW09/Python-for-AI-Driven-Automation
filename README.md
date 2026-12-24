@@ -60,16 +60,18 @@
 These are the lecture decks for **AI-Driven Automation** (Bielefeld School of Business, HSBI). Each deck has two halves that are linked with each other:
 
 - **Lecture part:** one idea per slide, large type, few details. This is what is shown in class.
-- **Appendix:** the details in the same order (Part 1 = A, Part 2 = B, …): code, prompts, set-up steps, tables and sources. A small *Details* label on a lecture slide jumps to the matching appendix slide, and a *back* label returns.
+- **Appendix:** the details in the same order (Part 1 = A, Part 2 = B, …): code, prompts, set-up steps, tables and sources. A small *Details* label on a lecture slide jumps to the matching appendix slide, and a *back* label returns. The last section holds a glossary and a self-test with answers.
 
-Each deck has a PDF and its LaTeX source. The source carries speaker notes on every content frame: uncomment `\def\WITHNOTES{}` at the top of the `.tex` to build the presenter version. Both decks take their look from [`aida_style.sty`](./course_slides/aida_style.sty), so keep that file next to the `.tex` files, and compile three times so that the links and slide numbers are right. → [`course_slides/`](./course_slides/)
+The bookmarks of each PDF list every slide with its number, so a single slide is quick to find.
+
+Each deck has a PDF and its LaTeX source. The source carries speaker notes for every slide, with the time it takes and questions for the room: uncomment `\def\WITHNOTES{}` at the top of the `.tex` to build the presenter version. Both decks take their look from [`aida_style.sty`](./course_slides/aida_style.sty), so keep that file next to the `.tex` files, and compile three times so that the links and slide numbers are right. → [`course_slides/`](./course_slides/)
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
 **1 · AI-Assisted Coding: From Idea to Working Prototype**<br>
-VS Code, Git, GitHub Copilot and coding agents, then three POCs that build on each other: a Streamlit data app, a FastAPI + SQLite three-tier app, and an XGBoost churn model behind the API.
+VS Code, Git, GitHub Copilot and coding agents, then three POCs that build on each other: a Streamlit data app, a FastAPI + SQLite app with three layers, and an XGBoost churn model behind the API.
 
 📄 [Slides](./course_slides/01_ai_assisted_coding.pdf) · 📝 [LaTeX](./course_slides/01_ai_assisted_coding.tex)
 
@@ -101,7 +103,7 @@ From next-token prediction to working agents: how LLMs work, using them well, ri
 
 ## ✨ What's new
 
-- **🎓 Course slides.** This adds two lecture decks with full speaker notes. *AI-Assisted Coding: From Idea to Working Prototype* covers VS Code, Copilot, and three POCs built with Streamlit, FastAPI, SQLite and XGBoost. *LLMs, RAG & Agentic AI* runs from next-token prediction to tool-using agents and ends with three LLM prototypes. → [Course slides](#-course-slides)
+- **🎓 Course slides.** This adds two lecture decks with full speaker notes. *AI-Assisted Coding: From Idea to Working Prototype* covers VS Code, Copilot, and three POCs built with Streamlit, FastAPI, SQLite and XGBoost. *LLMs, RAG & Agentic AI* runs from next-token prediction to tool-using agents, explains the harness around them with the products of Anthropic, OpenAI and Google, and ends with three LLM prototypes. Each deck has a broad lecture part and a linked appendix with the details. → [Course slides](#-course-slides)
 - **☕ A new module on Compound AI Evaluation.** *Which pipeline knob actually moved quality — and is the difference real?* Factorial designs over your system's factors, replication vs LLM noise, ANOVA attribution with effect sizes and interactions, cost/quality Pareto frontiers — built by hand, 100% offline, then expressed in a few lines of **[CAFE](https://github.com/fabian-lu/Cafe)** (Compound-AI Factorial Evaluation, [cafe-ai.de](https://cafe-ai.de)). → [Module 18](./18_compound_ai_evaluation/)
 - **🔥 A new PyTorch module — deep learning as full lessons.** Tensors → autograd → the five-step training loop (NB 20); the training craft — the two-curve overfitting diagnostic, dropout & weight decay, early stopping, LR schedules, save/load, a live four-bug clinic (NB 21); then embeddings for categorical data, an honest bake-off vs gradient boosting, a sklearn-style wrapper and model export for serving (NB 22) — all on the course's own churn data, 100% offline (Colab ships PyTorch preinstalled). The Module 5 appendix mini-track (A1–A3) stays as the condensed reference tour. → [Module 6](./06_pytorch/)
 - **🕸️ A new Web Scraping module.** BeautifulSoup fundamentals (`robots.txt`, politeness, pagination), managed scraping with **Firecrawl**, and the **OpenAlex** open scholarly API — the "check for an open API before you scrape" discipline, all runnable 100% offline. → [Module 4](./04_webscraping/)
