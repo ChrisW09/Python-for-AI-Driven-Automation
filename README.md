@@ -57,7 +57,12 @@
 
 ## 🎓 Course slides
 
-These are the lecture decks for **AI-Driven Automation** (Bielefeld School of Business, HSBI). Each deck has a PDF and its LaTeX source. The source carries speaker notes on every content frame: uncomment `\def\WITHNOTES{}` at the top of the `.tex` to build the presenter version. → [`course_slides/`](./course_slides/)
+These are the lecture decks for **AI-Driven Automation** (Bielefeld School of Business, HSBI). Each deck has two halves that are linked with each other:
+
+- **Lecture part:** one idea per slide, large type, few details. This is what is shown in class.
+- **Appendix:** the details in the same order (Part 1 = A, Part 2 = B, …): code, prompts, set-up steps, tables and sources. A small *Details* label on a lecture slide jumps to the matching appendix slide, and a *back* label returns.
+
+Each deck has a PDF and its LaTeX source. The source carries speaker notes on every content frame: uncomment `\def\WITHNOTES{}` at the top of the `.tex` to build the presenter version. Both decks take their look from [`aida_style.sty`](./course_slides/aida_style.sty), so keep that file next to the `.tex` files, and compile three times so that the links and slide numbers are right. → [`course_slides/`](./course_slides/)
 
 <table>
 <tr>
@@ -72,7 +77,7 @@ VS Code, Git, GitHub Copilot and coding agents, then three POCs that build on ea
 <td width="50%" valign="top">
 
 **2 · LLMs, RAG &amp; Agentic AI**<br>
-From next-token prediction to tool-using agents: how LLMs work, using them well, risks, RAG, vector databases, and agentic AI. It ends with three hands-on prototypes: a PDF chat, a semantic search, and a support agent.
+From next-token prediction to working agents: how LLMs work, using them well, risks, RAG with vector databases, agents, and the **harness**, the software that turns a model into an agent, with Claude Code (Anthropic), Codex (OpenAI) and Antigravity (Google) compared. It ends with three hands-on prototypes: a PDF chat, a semantic search, and a support agent.
 
 📄 [Slides](./course_slides/02_llms_rag_agentic_ai.pdf) · 📝 [LaTeX](./course_slides/02_llms_rag_agentic_ai.tex)
 
@@ -212,7 +217,7 @@ New here? [`00c_see_it_work.ipynb`](./00_onboarding/00c_see_it_work.ipynb) is a 
 | `fast_track/` | The fast track — 22 trimmed notebooks (~26.5 h): 14 core essentials + 8 breadth extensions |
 | `quizzes/` | 17 short multiple-choice quizzes — one per content module |
 | `data/` | Sample CSVs (support_ops, api_log, customer_feedback) — disk copies of inline data for `read_csv` practice; see [Datasets](#-datasets) |
-| `course_slides/` | **The lecture decks:** AI-Assisted Coding, and LLMs, RAG &amp; Agentic AI (slides PDF + LaTeX source with speaker notes); see [Course slides](#-course-slides) |
+| `course_slides/` | **The lecture decks:** AI-Assisted Coding, and LLMs, RAG &amp; Agentic AI (lecture part + linked appendix; slides PDF + LaTeX source with speaker notes); see [Course slides](#-course-slides) |
 | `slides/` | Course-overview deck + short companion decks for individual notebooks (NB 27, 49–52) (PDF + LaTeX source) |
 | `scripts/` | Helpers — validate/execute every checkpoint (`test_checkpoints.py`), run every notebook end-to-end, regenerate the hero banner, check NB-number references and relative links |
 | `docs/` | Course-design notes (pedagogical review, module-descriptor coverage) |

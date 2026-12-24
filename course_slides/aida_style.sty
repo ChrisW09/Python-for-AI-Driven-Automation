@@ -1,0 +1,418 @@
+% ============================================================
+% AI-Driven Automation -- shared look of the two lecture decks
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% Used by 01_ai_assisted_coding.tex and 02_llms_rag_agentic_ai.tex.
+% Keep this file next to the .tex files (also on Overleaf).
+%
+% Two kinds of slides:
+%   LECTURE  -- one idea, few words, large type. White header.
+%   APPENDIX -- the details. Grey header with an ID such as "C4".
+%
+%   \slide{key}             names a lecture slide
+%   \details{key,key--key}  lecture slide: links to its appendix slides (footer);
+%                           two hyphens stand for a range
+%   \app{key}{lecture key}  appendix slide: gives it an ID, links back
+%   \applink{key}           the ID of an appendix slide as a link, e.g. "C4"
+% The IDs are assigned automatically; run pdflatex three times after changes.
+% ============================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{aida_style}[2026/12/24 AI-Driven Automation lecture look]
+
+\RequirePackage[utf8]{inputenc}\RequirePackage[T1]{fontenc}\RequirePackage[english]{babel}
+\RequirePackage[default,semibold]{sourcesans}
+\RequirePackage[varqu,varl]{zi4}
+\RequirePackage{graphicx}\RequirePackage{booktabs}\RequirePackage{amsmath,amssymb,amsfonts}
+\RequirePackage{mathtools}\RequirePackage{hyperref}\RequirePackage{xcolor}\RequirePackage{colortbl}\RequirePackage{array}
+\RequirePackage{tabularx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,arrows.meta,positioning,shapes,fit,backgrounds,shapes.geometric,shapes.misc,shapes.symbols,decorations.pathreplacing}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{textcomp}\providecommand{\euro}{\texteuro}
+\RequirePackage{fontawesome5}
+\RequirePackage{pgfpages}
+\RequirePackage[kerning=true]{microtype}
+\DisableLigatures[-]{encoding = *, family = tt* }   % keep "--" as two hyphens in code
+
+% ---------- Speaker-notes switch -----------------------------
+\ifdefined\WITHNOTES
+  \setbeameroption{show notes on second screen=right}
+\fi
+
+% TikZ sets very wide word spaces in "align=left/center" nodes; use the normal ones
+\tikzset{align/left/.style={align=flush left},align/center/.style={align=flush center},align/right/.style={align=flush right}}
+
+% ---------- Colours ------------------------------------------
+\definecolor{pyKw}{RGB}{0,0,180}\definecolor{pyStr}{RGB}{20,120,40}
+\definecolor{pyCom}{RGB}{120,120,120}\definecolor{accent}{RGB}{38,70,140}
+\colorlet{cNavy}{accent}
+\definecolor{cDeep}{HTML}{13244B}      % dark background of title and part slides
+\definecolor{cInk}{HTML}{1B2430}
+\definecolor{cBlue}{HTML}{1F6FB2}
+\definecolor{cBlueL}{HTML}{E3EEF8}
+\definecolor{cTeal}{HTML}{0E8C7F}
+\definecolor{cTealL}{HTML}{DDF1EE}
+\definecolor{cOrange}{HTML}{D9731A}
+\definecolor{cOrangeL}{HTML}{FBEBDC}
+\definecolor{cRed}{HTML}{B42318}
+\definecolor{cRedL}{HTML}{FBE4E1}
+\definecolor{cPurple}{HTML}{6E4BA8}
+\definecolor{cPurpleL}{HTML}{ECE6F6}
+\definecolor{cGreen}{HTML}{2E7D32}
+\definecolor{cGreenL}{HTML}{E1F1E2}
+\definecolor{cGray}{HTML}{5B6770}
+\definecolor{cGrayL}{HTML}{F1F3F5}
+\definecolor{cLine}{HTML}{C9D1D9}
+\hypersetup{colorlinks=true,linkcolor=.,urlcolor=accent}
+
+% ---------- Beamer base --------------------------------------
+\usetheme{default}
+\setbeamersize{text margin left=0.65cm,text margin right=0.65cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercolor{normal text}{fg=cInk,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamertemplate{itemize item}{\raisebox{0.32ex}{\color{accent}\fontsize{4}{4}\selectfont\faCircle}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.32ex}{\color{cGray}\fontsize{3}{3}\selectfont\faCircle}}
+\setbeamertemplate{enumerate item}{\color{accent}\bfseries\insertenumlabel}
+\setbeamertemplate{headline}{}
+
+% ---------- State: lecture part or appendix ------------------
+\newif\ifaidaapp\aidaappfalse
+\newcounter{aidapart}                       % lecture part 1, 2, 3 ...
+\newcounter{aidaappsec}                     % appendix part A, B, C ...
+\newcounter{aidaappslide}[aidaappsec]       % A1, A2, ...
+\renewcommand{\theaidaappslide}{\Alph{aidaappsec}\arabic{aidaappslide}}
+\colorlet{aidapartcolor}{accent}
+\gdef\aidapartname{}\gdef\aidasourcetext{}\gdef\aidadetails{}\gdef\aidaback{}\gdef\aidathisid{}
+\providecommand{\aidatotal}{??}
+\newcommand{\source}[1]{\gdef\aidasourcetext{Source: #1}}
+
+% ---------- Links between lecture and appendix ---------------
+\newcommand{\aida@lec}[2]{\global\@namedef{aidalec@#1}{#2}}
+\newcommand{\aida@app}[4]{% key, ID, part letter, title
+  \global\@namedef{aidaid@#1}{#2}%
+  \ifcsname aidaidx@#3\endcsname\else\global\@namedef{aidaidx@#3}{}\fi
+  \expandafter\g@addto@macro\csname aidaidx@#3\endcsname{\aida@idxline{#1}{#2}{#4}}}
+\newcommand{\aida@tot}[1]{\gdef\aidatotal{#1}}
+\newcommand{\aidalecno}[1]{\ifcsname aidalec@#1\endcsname\csname aidalec@#1\endcsname\else??\fi}
+\newcommand{\aidaid}[1]{\ifcsname aidaid@#1\endcsname\csname aidaid@#1\endcsname\else??\fi}
+\newcommand{\slide}[1]{\hypertarget{lec:#1}{}%
+  \immediate\write\@auxout{\string\aida@lec{#1}{\insertframenumber}}\ignorespaces}
+\newcommand{\app}[2]{\stepcounter{aidaappslide}\hypertarget{app:#1}{}%
+  \immediate\write\@auxout{\string\aida@app{#1}{\theaidaappslide}{\Alph{aidaappsec}}{\unexpanded\expandafter{\insertframetitle}}}%
+  \xdef\aidathisid{\theaidaappslide}\gdef\aidaback{#2}\ignorespaces}
+% appendix page without a number (overview, references)
+\newcommand{\appnoid}{\gdef\aidathisid{}\gdef\aidaback{}\ignorespaces}
+\newcommand{\details}[1]{\gdef\aidadetails{#1}\ignorespaces}
+\newcommand{\applink}[1]{\hyperlink{app:#1}{\color{accent}\bfseries\aidaid{#1}}}
+\newcommand{\leclink}[1]{\hyperlink{lec:#1}{\color{accent}\bfseries\aidalecno{#1}}}
+
+% ---------- Header -------------------------------------------
+% one-line title that shrinks instead of wrapping:  \aidafit{max width}{text}
+\newsavebox{\aida@box}
+\newcommand{\aidafit}[2]{\sbox{\aida@box}{#2}%
+  \ifdim\wd\aida@box>#1\resizebox{#1}{!}{\usebox{\aida@box}}\else\usebox{\aida@box}\fi}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \hbox to\textwidth{\hskip-\beamer@leftmargin
+  \ifaidaapp
+    \ifx\insertframesubtitle\@empty\def\aida@y{-0.62}\else\def\aida@y{-0.47}\fi
+    \begin{tikzpicture}[x=1cm,y=1cm]
+      \path[use as bounding box] (0,0) rectangle (\paperwidth,-1.12);
+      \fill[cGrayL] (0,0) rectangle (\paperwidth,-1.02);
+      \fill[aidapartcolor] (0,0) rectangle (0.16,-1.02);
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cInk] at (0.65,\aida@y) {\aidafit{12.4cm}{\insertframetitle}};
+      \ifx\insertframesubtitle\@empty\else
+        \node[anchor=base west,inner sep=0pt,font=\scriptsize,text=cGray] at (0.65,-0.84) {\aidafit{12.4cm}{\insertframesubtitle}};\fi
+      \node[anchor=east,fill=aidapartcolor,text=white,rounded corners=2.5pt,inner xsep=5pt,inner ysep=1.5pt,font=\scriptsize\bfseries]
+        at (\paperwidth-0.65cm,-0.51) {\strut Appendix\ifx\aidathisid\@empty\else~\aidathisid\fi};
+    \end{tikzpicture}%
+  \else
+    \begin{tikzpicture}[x=1cm,y=1cm]
+      \ifx\insertframesubtitle\@empty\def\aida@y{-1.32}\else\def\aida@y{-1.62}\fi
+      \path[use as bounding box] (0,0) rectangle (\paperwidth,\aida@y);
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{6.2}{7}\selectfont\bfseries,text=aidapartcolor] at (0.65,-0.45) {\aidapartname};
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{16}{19}\selectfont\bfseries,text=cInk] at (0.65,-1.02) {\aidafit{14.7cm}{\insertframetitle}};
+      \ifx\insertframesubtitle\@empty\else
+        \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.65,-1.46) {\aidafit{14.7cm}{\insertframesubtitle}};\fi
+    \end{tikzpicture}%
+  \fi\hss}\par}
+
+% ---------- Footer -------------------------------------------
+\newcommand{\aida@pill}[1]{\tikz[baseline=(d.base)]\node[fill=aidapartcolor!11,rounded corners=2pt,inner xsep=4pt,inner ysep=0.8pt,font=\tiny,text=aidapartcolor](d){\strut #1};}
+% \details{key,key2--key3}: single slides or a range (first--last)
+\def\aida@splitrange#1--#2--#3\@nil{\def\aida@ka{#1}\def\aida@kb{#2}}
+\newcommand{\aida@detaillinks}{\@for\aida@k:=\aidadetails\do{%
+  \expandafter\aida@splitrange\aida@k----\@nil
+  ~\hyperlink{app:\aida@ka}{\bfseries\aidaid{\aida@ka}}%
+  \ifx\aida@kb\@empty\else--\hyperlink{app:\aida@kb}{\bfseries\aidaid{\aida@kb}}\fi}}
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \path[use as bounding box] (0,0) rectangle (\paperwidth,0.52);
+    \node[anchor=west,inner sep=0pt,font=\tiny\itshape,text=cGray!90] at (0.65,0.27) {\aidasourcetext};
+    \ifaidaapp
+      \node[anchor=east,inner sep=0pt] at (\paperwidth-0.65cm,0.27)
+        {\ifx\aidaback\@empty\else\aida@pill{\faReply\ \hyperlink{lec:\aidaback}{back to slide \bfseries\aidalecno{\aidaback}}}\fi};
+    \else
+      \node[anchor=east,inner sep=0pt,font=\tiny,text=cGray] (no) at (\paperwidth-0.65cm,0.27) {\textbf{\color{cInk}\insertframenumber}\,/\,\aidatotal};
+      \ifx\aidadetails\@empty\else
+        \node[anchor=east,inner sep=0pt] at (\paperwidth-1.75cm,0.27) {\aida@pill{\faSearchPlus\ \,Details\aida@detaillinks}};\fi
+      \fill[cLine!55] (0,0) rectangle (\paperwidth,0.05);
+      \ifx\aidatotal\aida@unknown\else\ifnum\aidatotal>0
+        \fill[aidapartcolor] (0,0) rectangle ({\paperwidth*min(1,\insertframenumber/\aidatotal)},0.05);\fi\fi
+    \fi
+  \end{tikzpicture}%
+  \gdef\aidasourcetext{}\gdef\aidadetails{}\gdef\aidaback{}}
+\def\aida@unknown{??}
+
+% ---------- Title slide and part slides ----------------------
+\newcommand{\aida@net}{% light network graphic for dark slides
+  \begin{scope}[opacity=0.34]
+    \foreach \a/\x/\y in {a/10.6/8.1,b/12.4/8.6,c/14.7/8.0,d/11.6/6.6,e/13.6/6.7,f/15.6/6.4,g/12.7/5.1,h/14.8/4.9,i/15.7/3.4,j/13.9/3.3,k/15.2/1.7}
+      {\coordinate (n\a) at (\x,\y);}
+    \foreach \u/\v in {a/b,b/c,a/d,b/d,b/e,c/e,c/f,d/e,e/f,d/g,e/g,e/h,f/h,g/h,g/j,h/i,h/j,i/j,i/k,j/k}
+      {\draw[white!55!cBlue,line width=0.45pt] (n\u) -- (n\v);}
+    \foreach \u/\r/\c in {a/2.2/cBlue,b/3/white,c/2.2/cTeal,d/3/cTeal,e/4.2/cOrange,f/2.4/white,g/2.6/white,h/3.2/cBlue,i/2.4/cOrange,j/2.2/cTeal,k/2.4/white}
+      {\fill[\c!70!white] (n\u) circle (\r pt);}
+  \end{scope}}
+% dark closing slide: \aidaclosing{Questions?}{one line}{left block}{right block}{speaker note}
+\newcommand{\aidaclosing}[5]{%
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)}]
+      \fill[cDeep] (0,0) rectangle (\paperwidth,\paperheight);
+      \aida@net
+      \fill[cOrange] (1.1,7.05) rectangle ++(1.1,0.07);
+      \node[anchor=north west,inner sep=0pt,text=white,font=\fontsize{29}{33}\selectfont\bfseries,align=left] at (1.1,6.65) {#1};
+      \node[anchor=north west,inner sep=0pt,text=white!82!cBlue,font=\large,align=left,text width=9.6cm] at (1.1,5.3) {#2};
+      \node[anchor=north west,inner sep=0pt,text=white!85!cBlue,font=\small,align=left,text width=6.2cm] at (1.1,3.0) {#3};
+      \node[anchor=north west,inner sep=0pt,text=white!85!cBlue,font=\small,align=left,text width=6.8cm] at (8.1,3.0) {#4};
+    \end{tikzpicture}
+    \note{#5}
+  \end{frame}}
+\newcommand{\aidatitleslide}{%
+  \begin{frame}[plain,noframenumbering]
+    \begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)}]
+      \fill[cDeep] (0,0) rectangle (\paperwidth,\paperheight);
+      \aida@net
+      \fill[cOrange] (1.1,7.05) rectangle ++(1.1,0.07);
+      \node[anchor=north west,inner sep=0pt,text=white,font=\fontsize{29}{33}\selectfont\bfseries,align=left] at (1.1,6.65) {\inserttitle};
+      \node[anchor=north west,inner sep=0pt,text=white!82!cBlue,font=\large,align=left,text width=9.6cm] at (1.1,4.2) {\insertsubtitle};
+      \node[anchor=south west,inner sep=0pt,text=white,font=\normalsize,align=left] at (1.1,1.5) {\textbf{\insertauthor}\\[1pt]\small\color{white!75!cBlue}\insertinstitute};
+      \node[anchor=south west,inner sep=0pt,text=white!75!cBlue,font=\footnotesize] at (1.1,0.72) {\hypersetup{urlcolor=white}\href{https://github.com/ChrisW09/Python-for-AI-Driven-Automation}{\color{white!85!cBlue}\faGithub\ \ github.com/ChrisW09/Python-for-AI-Driven-Automation}};
+    \end{tikzpicture}
+  \end{frame}}
+% \section[short]{Title}  then  \partslide[colour]{icon}{one-line promise}{\goal{...}\goal{...}}
+\newcommand{\goal}[1]{\hangindent=1.6em\hangafter=1\noindent\makebox[1.6em][l]{\color{white!70!aidapartcolor}\small\faCheck}#1\par\vspace{5pt}}
+\newcommand{\partslide}[4][accent]{%
+  \colorlet{aidapartcolor}{#1}\stepcounter{aidapart}%
+  \gdef\aidapartname{}%
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)}]
+      \fill[cDeep] (0,0) rectangle (\paperwidth,\paperheight);
+      \fill[aidapartcolor] (0,0) rectangle (0.32,\paperheight);
+      \node[anchor=north west,inner sep=0pt] at (1.1,7.6) {\begin{minipage}[t]{12.2cm}\raggedright
+        {\color{white!65!aidapartcolor}\small\bfseries PART \arabic{aidapart}}\par\vspace{7pt}
+        {\color{white}\fontsize{25}{29}\selectfont\bfseries\secname\par}\vspace{9pt}
+        {\color{white!80!aidapartcolor}\large #3\par}\vspace{17pt}
+        {\color{white}\normalsize #4}\end{minipage}};
+      \node[anchor=east,text=white!30!cDeep,font=\fontsize{88}{88}\selectfont] at (15.2,2.6) {#2};
+    \end{tikzpicture}
+  \end{frame}%
+  \xdef\aidapartname{\arabic{aidapart}\noexpand\quad\noexpand\MakeUppercase{\noexpand\secname}}}
+
+% ---------- Appendix -----------------------------------------
+\newcommand{\aida@idxline}[3]{\hangindent=2.3em\hangafter=1\noindent\makebox[2.3em][l]{\hyperlink{app:#1}{\color{aidapartcolor}\bfseries #2}}\hyperlink{app:#1}{\color{cInk}#3}\par\vspace{2.2pt}}
+\newcommand{\startappendix}{%
+  \immediate\write\@auxout{\string\aida@tot{\insertframenumber}}%
+  \aidaapptrue}
+% \appsection[colour]{icon}{Title}{one line}  -> divider with an automatic index
+\newcommand{\appsection}[4][accent]{%
+  \colorlet{aidapartcolor}{#1}\stepcounter{aidaappsec}\xdef\aidathisid{\Alph{aidaappsec}}%
+  \section*{Appendix \Alph{aidaappsec}: #3}%
+  \pdfbookmark[1]{\Alph{aidaappsec} -- #3}{appsec\Alph{aidaappsec}}%
+  \begin{frame}[plain,noframenumbering]
+    \hypertarget{appsec:\Alph{aidaappsec}}{}%
+    \begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)}]
+      \fill[cGrayL] (0,0) rectangle (\paperwidth,\paperheight);
+      \fill[aidapartcolor] (0,0) rectangle (0.32,\paperheight);
+      \node[anchor=base west,inner sep=0pt,text=aidapartcolor,font=\footnotesize\bfseries] at (1.1,8.05) {APPENDIX \Alph{aidaappsec}};
+      \node[anchor=base west,inner sep=0pt,text=cInk,font=\fontsize{19}{22}\selectfont\bfseries] at (1.1,7.25) {#3};
+      \node[anchor=base west,inner sep=0pt,text=cGray,font=\small] at (1.1,6.7) {#4};
+      \node[anchor=base east,text=aidapartcolor!35!cGrayL,font=\fontsize{34}{34}\selectfont] at (15.3,7.1) {#2};
+      \node[anchor=north west,inner sep=0pt] at (1.1,6.25) {\begin{minipage}[t]{14.2cm}\footnotesize\raggedright\interlinepenalty10000
+        \begin{multicols}{2}\ifcsname aidaidx@\Alph{aidaappsec}\endcsname\csname aidaidx@\Alph{aidaappsec}\endcsname\fi\end{multicols}\end{minipage}};
+    \end{tikzpicture}
+  \end{frame}}
+\RequirePackage{multicol}
+% card on the overview page: \appcard{colour}{x}{y}{letter}{icon}{title}{one line}   (inside a canvas)
+\newcommand{\appcard}[7]{%
+  \fill[#1!9,rounded corners=5pt] (#2,#3) rectangle ++(7.2,-1.5);
+  \fill[#1,rounded corners=5pt] (#2,#3) rectangle ++(1.15,-1.5);
+  \node[text=white,font=\Large\bfseries] at ($(#2,#3)+(0.575,-0.75)$) {\hyperlink{appsec:#4}{\color{white}#4}};
+  \node[anchor=west,align=left,text width=5.5cm,inner sep=0pt] at ($(#2,#3)+(1.4,-0.75)$)
+    {\hyperlink{appsec:#4}{\normalsize\bfseries\color{cInk}#6}\\[0pt]{\scriptsize\color{cGray}#7}};}
+
+% ---------- Note pages (second screen) -----------------------
+\setbeamerfont{note page}{size=\footnotesize}
+% a long note is set in a smaller size, so that it always fits on its page
+\newsavebox{\aidanotebox}
+\newcommand{\aidasetnote}[1]{\sbox{\aidanotebox}{\parbox[t]{13.8cm}{\raggedright#1\setlength{\parskip}{4pt}\insertnote}}}
+\newcommand{\aidashrinknote}[1]{\ifdim\dimexpr\ht\aidanotebox+\dp\aidanotebox\relax>7.15cm\relax\aidasetnote{#1}\fi}
+\setbeamertemplate{note page}{%
+  \aidasetnote{\small}\aidashrinknote{\footnotesize}\aidashrinknote{\scriptsize}%
+  \vskip0.35cm
+  \hspace*{0.1cm}\begin{minipage}{13.8cm}
+    {\color{accent}\bfseries\small\insertframetitle}\hfill{\color{gray}\scriptsize \ifaidaapp Appendix \aidathisid\else Slide \insertframenumber\fi}\par
+    \vskip2pt{\color{accent}\rule{\linewidth}{0.8pt}}\par\vskip5pt
+    \usebox{\aidanotebox}
+  \end{minipage}
+}
+
+% ---------- Code listings ------------------------------------
+\RequirePackage{listings}
+\lstdefinestyle{aida}{basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{pyKw}\bfseries,commentstyle=\color{pyCom}\itshape,
+  stringstyle=\color{pyStr},showstringspaces=false,upquote=true,
+  backgroundcolor=\color{black!3},frame=leftline,framerule=2.5pt,rulecolor=\color{accent},
+  xleftmargin=6pt,xrightmargin=2pt,framexleftmargin=4pt,
+  aboveskip=4pt,belowskip=4pt,framextopmargin=2.5pt,framexbottommargin=2.5pt,
+  columns=fullflexible,keepspaces=true,breaklines=true,tabsize=2,literate={~}{{$\sim$}}1}
+\lstset{style=aida}
+\lstdefinelanguage{JSON}{
+  morestring=[b]",
+  stringstyle=\color{pyStr},
+  literate={:}{{{\color{pyCom}:}}}1 {,}{{{\color{pyCom},}}}1,
+}
+
+% ---------- Boxes --------------------------------------------
+% Box spacing: like tcolorbox's "before skip", but at the top of a [T] column
+% (where beamer leaves a negative \vskip) the box starts flush with the text
+% of the neighbouring column instead of about 8pt lower.
+\tcbset{
+  aidabefore/.style={before={%
+    \ifnum\lastnodetype=-1\relax\else
+      \par
+      \ifvmode
+        \ifdim\lastskip<\z@\relax
+        \else
+          \iftcb@minipage
+            \ifdim\parskip>\z@\relax\addvspace{-\parskip}\fi
+          \else
+            \addvspace{\glueexpr#1-\parskip}%
+          \fi
+        \fi
+        \nointerlineskip
+      \fi
+    \fi
+    \lineskip\z@skip\noindent}},
+}
+% A [T] column block that directly follows a box (no interline glue) would
+% start 1ex too high (beamer's T alignment); compensate for that case only.
+\BeforeBeginEnvironment{columns}{\par\ifvmode\ifdim\prevdepth<-999pt\vskip1ex\fi\fi}
+% Callouts: tinted body, coloured rule on the left, coloured title
+\tcbset{
+  aidabase/.style={enhanced,frame hidden,sharp corners,boxrule=0pt,left=3mm,right=2mm,top=1.2mm,bottom=1.2mm,
+    toptitle=1.2mm,bottomtitle=-0.6mm,
+    fonttitle=\bfseries\small,fontupper=\small,aidabefore=3pt,after skip=3pt,before upper={\raggedright}},
+}
+\newcommand{\aidacallout}[3]{\IfValueTF{#3}%
+  {\begin{tcolorbox}[aidabase,colback=#1,colframe=#1,colbacktitle=#1,coltitle=#2,borderline west={2.5pt}{0pt}{#2},title={#3}]}%
+  {\begin{tcolorbox}[aidabase,colback=#1,colframe=#1,borderline west={2.5pt}{0pt}{#2}]}}
+\NewDocumentEnvironment{infobox}{o}{\aidacallout{accent!6}{accent}{#1}}{\end{tcolorbox}}
+\NewDocumentEnvironment{keybox}{o}{\aidacallout{cGreenL!60}{cGreen}{#1}}{\end{tcolorbox}}
+\NewDocumentEnvironment{warnbox}{o}{\aidacallout{cOrangeL!65}{cOrange!85!black}{#1}}{\end{tcolorbox}}
+\NewDocumentEnvironment{badbox}{o}{\aidacallout{cRedL!60}{cRed}{#1}}{\end{tcolorbox}}
+\NewDocumentEnvironment{graybox}{o}{\aidacallout{cGrayL}{cGray}{#1}}{\end{tcolorbox}}
+% Card: white, thin border, coloured rule on top (for side-by-side comparisons)
+\NewDocumentEnvironment{card}{O{accent}mO{}}
+  {\begin{tcolorbox}[enhanced,arc=2pt,boxrule=0.5pt,colframe=cLine,colback=white,colbacktitle=white,
+     coltitle=#1,fonttitle=\bfseries\small,title={\strut #2},left=2.5mm,right=2mm,top=0.4mm,bottom=1.2mm,
+     toptitle=1.6mm,bottomtitle=-0.4mm,titlerule=0pt,fontupper=\small,aidabefore=2pt,after skip=2pt,
+     overlay={\fill[#1] ([xshift=0.3pt,yshift=-2.2pt]frame.north west) rectangle ([xshift=-0.3pt]frame.north east);},
+     before upper={\raggedright},#3]}
+  {\end{tcolorbox}}
+% Prompt box: what students paste into the Copilot chat
+\NewDocumentEnvironment{promptbox}{O{Prompt for Copilot \textendash\ Agent}}
+  {\begin{tcolorbox}[enhanced,arc=2pt,boxrule=0.7pt,colframe=accent,colback=white,colbacktitle=accent,
+     coltitle=white,fonttitle=\bfseries\scriptsize,title={\strut\faRobot\ \ #1},left=2mm,right=2mm,top=3pt,bottom=3pt,
+     toptitle=1pt,bottomtitle=1pt,fontupper=\footnotesize,aidabefore=3pt,after skip=3pt,before upper={\raggedright}]}
+  {\end{tcolorbox}}
+% Take-away of a slide (pushed to the bottom of the frame)
+\newcommand{\takeaway}[1]{%
+  \par\vfill
+  \begin{tcolorbox}[enhanced,frame hidden,sharp corners,colback=cGreenL!60,boxrule=0pt,borderline west={2.5pt}{0pt}{cGreen},
+    left=2.5mm,right=2mm,top=1.2mm,bottom=1.2mm,fontupper=\small,before skip=2pt,after skip=0pt]
+    \makebox[1.5em][l]{\color{cGreen}\faLightbulb}%
+    \parbox[t]{\dimexpr\linewidth-1.5em\relax}{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000 #1}%
+  \end{tcolorbox}}
+% Take-away of a lecture slide: one large sentence
+\newcommand{\punch}[1]{%
+  \par
+  \begin{tcolorbox}[enhanced,frame hidden,arc=3pt,colback=aidapartcolor!9,boxrule=0pt,
+    left=4mm,right=4mm,top=2mm,bottom=2mm,fontupper=\normalsize,halign=flush center,before skip=2pt,after skip=0pt]
+    \hyphenpenalty=10000\exhyphenpenalty=10000 #1%
+  \end{tcolorbox}\vspace{1pt}}
+% Small helpers
+\newcommand{\hl}[1]{\leavevmode{\color{accent}\bfseries #1}}
+\newcommand{\muted}[1]{\leavevmode{\color{cGray}#1}}
+\newcommand{\kbd}[1]{\kern0.8pt\tikz[baseline=(k.base)]\node[draw=cLine,fill=cGrayL,rounded corners=1.5pt,inner xsep=2.5pt,inner ysep=1.2pt,font=\ttfamily\scriptsize,text=cInk](k){#1};\kern0.8pt}
+\newcommand{\file}[1]{\leavevmode{\ttfamily\color{accent}#1}}
+\newcommand{\cmd}[1]{\leavevmode{\ttfamily\color{cInk}#1}}
+\newcommand{\pill}[2][cTeal]{\tikz[baseline=(t.base)]\node[fill=#1,text=white,rounded corners=2pt,inner xsep=3pt,inner ysep=1.2pt,font=\scriptsize\bfseries](t){\strut #2};}
+\newcommand{\yesmark}{\leavevmode{\color{cGreen}\faCheck}}
+\newcommand{\nomark}{\leavevmode{\color{cRed!70}\faTimes}}
+\newcommand{\numdot}[2][cTeal]{\tikz[baseline=(n.base)]\node[circle,fill=#1,text=white,font=\scriptsize\bfseries,inner sep=0pt,minimum size=13pt](n){#2};}
+\newcommand{\refitem}[1]{\hangindent=1.2em\hangafter=1 #1\par\vspace{2pt}}
+% ragged-right table columns
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% N: justified-looking lists without hyphenation (summary slides)
+\newcolumntype{N}[1]{>{\hyphenpenalty=10000\exhyphenpenalty=10000\rightskip=0pt plus 1.5em\relax}p{#1}}
+% equal-height group for key/info/warn/bad/gray boxes inside the current group
+\newcommand{\eqboxes}[1]{\tcbset{aidabase/.append style={equal height group=#1}}\ignorespaces}
+
+% ---------- TikZ styles --------------------------------------
+\tikzset{
+  cbox/.style={draw=#1!55,fill=#1!9,rounded corners=3pt,line width=0.7pt,align=center,font=\small,inner sep=5pt,text=cInk},
+  cbox/.default=cBlue,
+  sbox/.style={draw=#1,fill=#1,rounded corners=3pt,line width=0.7pt,align=center,font=\small,inner sep=5pt,text=white},
+  sbox/.default=cNavy,
+  arr/.style={-{Stealth[length=5pt]},line width=0.9pt,color=cGray},
+  darr/.style={{Stealth[length=5pt]}-{Stealth[length=5pt]},line width=0.9pt,color=cGray},
+  lbl/.style={font=\scriptsize,text=cGray,fill=white,inner sep=1.5pt},
+  % lecture slides: large tiles and thick arrows
+  big/.style={fill=#1!10,rounded corners=6pt,align=center,font=\normalsize,inner sep=6pt,text=cInk},
+  bigs/.style={fill=#1,rounded corners=6pt,align=center,font=\normalsize,inner sep=6pt,text=white},
+  barr/.style={-{Stealth[length=8pt,width=7pt]},line width=1.8pt,color=cGray!70},
+  icon/.style={font=\fontsize{22}{22}\selectfont,text=#1,inner sep=0pt},
+  one/.style={text height=1.55ex,text depth=0.45ex},   % same baseline for one-line boxes in a row
+}
+% drawing area of a lecture slide, 14.7 cm wide, y runs downwards: \begin{canvas}{height}
+\newenvironment{canvas}[1]{\par\vfill\noindent\begin{tikzpicture}[x=1cm,y=1cm]\path[use as bounding box] (0,0) rectangle (14.7,-#1);}%
+  {\end{tikzpicture}\par\vfill}
+% inside a canvas -- all sizes in cm, (x,y) is the top left corner:
+%   \ctile[colour]{x}{y}{w}{h}{icon}{title}{text}   tile, icon on top
+%   \crow[colour]{x}{y}{w}{h}{icon}{title}{text}    row, icon on the left
+\newcommand{\ctile}[8][aidapartcolor]{%
+  \fill[#1!9,rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);
+  \node[anchor=north,align=center,text width=#4cm-0.45cm,inner sep=0pt] at ($(#2,#3)+(#4/2,-0.36)$)
+    {{\fontsize{21}{21}\selectfont\color{#1}#6}\\[8pt]{\normalsize\bfseries\color{cInk}#7}\\[3pt]{\small\color{cGray}#8}};}
+\newcommand{\crow}[8][aidapartcolor]{%
+  \fill[#1!9,rounded corners=5pt] (#2,#3) rectangle ++(#4,-#5);
+  \fill[#1,rounded corners=5pt] (#2,#3) rectangle ++(#5,-#5);
+  \node[text=white,font=\fontsize{18}{18}\selectfont] at ($(#2,#3)+(#5/2,-#5/2)$) {#6};
+  \node[anchor=west,align=left,text width=#4cm-#5cm-0.55cm,inner sep=0pt] at ($(#2,#3)+(#5+0.3,-#5/2)$)
+    {{\normalsize\bfseries\color{cInk}#7}\\[1pt]{\small\color{cGray}#8}};}
+
+%   \ccard[colour]{x}{y}{w}{h}{icon}{title}{text}   card, icon and title in one line, text below
+\newcommand{\ccard}[8][aidapartcolor]{%
+  \fill[#1!9,rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);
+  \node[anchor=west,inner sep=0pt,text=#1,font=\fontsize{17}{17}\selectfont] at ($(#2,#3)+(0.28,-0.55)$) {\makebox[0.75cm][c]{#6}};
+  \node[anchor=west,inner sep=0pt,font=\large\bfseries,text=cInk] at ($(#2,#3)+(1.2,-0.55)$) {\strut #7};
+  \node[anchor=north west,inner sep=0pt,align=left,text width=#4cm-0.6cm,font=\normalsize,text=cGray] at ($(#2,#3)+(0.3,-1.05)$) {#8};}
+
+% Course repository --- on the title page of every deck
+\newcommand{\courserepo}{\href{https://github.com/ChrisW09/Python-for-AI-Driven-Automation}{\color{accent}\faGithub\ \texttt{github.com/ChrisW09/Python-for-AI-Driven-Automation}}}
+\graphicspath{{images/}}
+\endinput
