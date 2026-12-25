@@ -2,9 +2,9 @@
 
 > 🧭  [◀ Building AI POCs](../09_building_ai_pocs/)  ·  [🏠 Course home](../README.md)  ·  [NLP ▶](../11_nlp/)
 
-**Goal:** Go from "an LLM that calls a tool" (Module 8, NB 30) to production-grade **agentic systems** — reliable agent loops, hardened tools, the **Model Context Protocol (MCP)**, and multi-agent orchestration. By the end you can design, build, and evaluate an agent that discovers its tools over a standard protocol and works in Claude Desktop, Claude Code, or your own app.
+**Goal:** Go from "an LLM that calls a tool" (Module 8, NB 30) to production-grade **agentic systems** — reliable agent loops, hardened tools, the **Model Context Protocol (MCP)**, and multi-agent orchestration. By the end you can design, build, and evaluate an agent that discovers its tools over a standard protocol and works in Claude Desktop, Claude Code, or your own app. Two optional appendices then turn to the **agent harness**, the program that products such as Claude Code, Codex and Antigravity build around the loop: A1 builds one in plain Python, and A2 is a guide to the harnesses of Anthropic, OpenAI, Google and others.
 
-**Estimated time:** 6–8 hours.
+**Estimated time:** 6–8 hours for the four lessons, plus about 4 hours for the two optional appendices.
 
 **Prerequisites:** Module 8 (AI Engineering — especially NB 30 tools & agents), Modules 1–2 (functions, dicts, JSON). A real LLM is **not** required — every notebook runs 100% offline.
 
@@ -21,6 +21,10 @@
    (ReAct, planning,  ation, approval,      host/client/server,   orchestrator,
    reflection,        parallel, idem-       JSON-RPC, tools/      routing, the
    memory)            potency)              resources/prompts     MCP capstone
+        └──────────────────┴───────────────┬───────┴──────────────────────┘
+                                           ▼
+                 A1 + A2 (optional): the agent harness, the program around
+                 the loop. A1 builds one, A2 is a guide to the products.
 ```
 
 One running example carries the whole module: an **AI support copilot** for a SaaS team. NB 37 gives it a brain (a bounded agent loop), NB 38 hardens its tools, NB 39 serves those tools over MCP, and NB 40 grows it into an orchestrated team of specialists — the module's finished artifact.
@@ -33,6 +37,13 @@ One running example carries the whole module: an **AI support copilot** for a Sa
 | 38 | `38_designing_robust_tools.ipynb` | 70–90 min | Intermediate → Advanced | A `ToolRegistry` with JSON-Schema validation, structured errors, an approval gate & parallel calls |
 | 39 | `39_model_context_protocol.ipynb` | 80–100 min | Advanced | A working MCP server **and** client from scratch (JSON-RPC 2.0; tools, resources, prompts) |
 | 40 | `40_multi_agent_systems.ipynb` | 80–100 min | Advanced | An orchestrator + specialist agents, evaluated end-to-end — the MCP-backed support copilot capstone |
+
+## Optional appendices at a glance
+
+| Appendix | Notebook | ⏱ Time | Focus |
+|---|---|---|---|
+| A1 | `A1_agent_harnesses.ipynb` | ~2 h 30 m | Build an agent harness in plain Python: the five-step loop, a fence around the tools, permission modes, context layers with an `AGENTS.md` rules file, skills on demand, compaction, helper agents, memory, hooks and sensors, the trace and the bill, and an experiment that changes only the harness |
+| A2 | `A2_agent_harness_guide.ipynb` | 60–90 min | The products as of December 2026: Claude Code (Anthropic), Codex (OpenAI) and Antigravity (Google) side by side, then GitHub Copilot, Grok Build, OpenCode, Pi and others, file locations, open standards, permission modes and sandboxes, SDKs and hosted harnesses, the evidence, security, and how to choose |
 
 ## Notebook guides
 
@@ -154,13 +165,79 @@ The copilot becomes that team: a `Specialist` **analyst** that pulls the numbers
 
 **Files/datasets:** none — all data is in-memory; specialists use offline deterministic stand-ins, no API key needed (a real-provider sketch closes the notebook).
 
+## Appendix guides
+
+The two appendices add one layer to the module: the **agent harness**. Notebook 37 calls an agent *an LLM inside a `while`-loop with a memory and a budget*. A harness is everything else that a product puts around that loop: the text that the model gets to see, the tools, the permission questions, the fence around the project folder, the rules files, the skills, the memory and the checks. Like the lessons, both appendices run 100% offline.
+
+### A1 · Agent Harnesses: Everything Around the Model — `A1_agent_harnesses.ipynb`
+
+This appendix is written in **full-lesson style**, with the same rhythm and exercise ladder as Notebooks 37–40. It builds a small harness in plain Python for the module's support copilot, which now works on a folder of ticket files. The loop takes about 50 lines, and every further job of a harness is added as a few lines of ordinary code that you can read, test and change. A deterministic stand-in plays the model. It believes what it reads and it can be lazy, so the notebook can show two common failures of real agents and what a harness does against them: a ticket with a planted instruction (prompt injection) and a report that is written after reading half of the files.
+
+The second half measures. You count the tokens of every context layer, calculate what a run costs with and without a prompt cache, and run a small experiment in which the model stays the same and only the harness changes. The last section maps each part of the small harness to its name in Claude Code, Codex and Antigravity.
+
+**Learning objectives:**
+- Say what a **harness** is, and tell it apart from a model, an agent SDK, an agent framework and an evaluation harness.
+- Trace the **five steps** of the loop: prepare, decide, check, execute, report.
+- Build tools that stay inside one folder (a **fence**), and explain why a fence protects better than an instruction.
+- Implement **permission rules** (deny, ask, allow) and permission modes.
+- Put the **context window** together from layers (instructions, tool descriptions, rules file, skills, notes) and measure each layer in tokens.
+- Keep long runs small with **compaction**, **helper agents** and **notes on disk**, and name the price of each.
+- Add **checks that always run**, and explain the difference between a rule and a check.
+- Read a **trace**, calculate the cost of a run with and without a prompt cache, and compare harnesses in a small experiment.
+
+**Sections:**
+1. What a harness is
+2. Setup: a project folder for the agent
+3. The model: a stand-in that only sees text
+4. Job 1: the loop
+5. Job 3: tools, and the fence around them
+6. Job 4: protection, or who says yes?
+7. Job 2: context, or what the model sees
+8. Job 6: extensions, or knowledge on demand
+9. Long runs: compaction and helper agents
+10. Job 5: memory, or notes that survive the session
+11. Checks that always run: hooks and sensors
+12. The trace and the bill
+13. Does the harness matter? A small experiment
+14. From the small harness to the real ones
+
+**Practice:** 7 ✋ quick exercises · 4 🧪 practice exercises (⭐–⭐⭐, incl. a Debug me 🐞) · 4 🧠 stretch exercises (⭐⭐⭐: a second model as the reviewer, checkpoints and rewind, a hook as a separate program, the Rule of Two) · 🎁 bonus mini-project: your own harness, with a harness card
+
+**Files/datasets:** none. The notebook creates its ticket files in a temporary folder and needs only the Python standard library. Commands and SDK code of the real products appear as commented reference.
+
+### A2 · A Guide to Agent Harnesses: Anthropic, OpenAI, Google and Others — `A2_agent_harness_guide.ipynb`
+
+A **reference-style** guide to the real harnesses, dated December 2026, with a source for every product fact. It first sorts the names (provider, model family, chat app, harness), then compares **Claude Code**, **Codex** and **Antigravity** along the same rows and describes each in detail. A second table covers the harnesses of other makers: **GitHub Copilot**, **Grok Build** (called Cursor until November 2026), **OpenCode**, **Pi**, **Kiro**, **Devin Desktop**, **Goose** and **OpenHands**, with a note on personal assistants such as OpenClaw.
+
+The rest of the guide is organised by the parts that A1 built: where each product keeps rules, skills, subagents, hooks and MCP servers, the open standards (AGENTS.md, Agent Skills, MCP, A2A, ACP) and the foundation that governs them, permission modes and sandboxes, and the difference between a harness, an agent SDK, an agent framework and a hosted harness. It closes with the evidence on how much a harness matters, the security incidents of 2026, a timeline of what changed in 2026, and a method for choosing a harness. Four cells do real work offline: a project that several harnesses can read, a validator for the skill format, a hook in the format of Claude Code that runs as a separate program, and a cost comparison for a trial of two harnesses.
+
+**Sections:**
+1. Sort the names first
+2. The three big harnesses side by side
+3. The three providers in detail
+4. Other harnesses that matter
+5. The same building blocks, different addresses
+6. The open standards
+7. Hooks in the format of a real product
+8. Permission modes and sandboxes
+9. Harness, SDK, framework or hosted harness?
+10. Harnesses for office work
+11. How good are they? Reading the evidence
+12. Security: what goes wrong
+13. What changed in 2026
+14. How to choose, and how to start
+
+**Practice:** 3 ✋ quick exercises · 2 🧪 exercises (test a hook like a program, audit a project before the agent starts)
+
+**Keep in mind:** product names, start modes and file locations change within months. The guide marks the date of its facts, and `MAINTENANCE.md` lists it in the quarterly currency pass. Part 6 of the lecture deck *LLMs, RAG & Agentic AI* in [`course_slides/`](../course_slides/) teaches the same material with one idea per slide.
+
 ## How these notebooks work
 
 Every notebook runs **100% offline** — the agent "brain", every tool call, and every MCP message use deterministic stand-ins, so no API key or install is needed, and each lesson marks exactly where a real provider (`anthropic`, `openai`, the `mcp` SDK) drops in. Each notebook opens with a Colab badge and a metadata line (estimated time & difficulty), then follows the course rhythm: short sections punctuated by ✋ **Quick exercise (~2 min)** checkpoints with collapsible solutions, followed by 🧪 practice exercises (⭐-rated, always including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways, and a self-assessment. The module builds directly on Modules 8–9 — especially NB 30's tool-calling loop — and all four lessons develop the same AI support copilot, so each pattern lands on one concrete system.
 
 ## Where next
 
-Turn the capstone into a real MCP server with the `mcp` SDK (NB 39 §9) and register it with **Claude Desktop** (`claude_desktop_config.json`) or **Claude Code** (`claude mcp add`). Then carry on to [Module 11 — NLP](../11_nlp/).
+Turn the capstone into a real MCP server with the `mcp` SDK (NB 39 §9) and register it with **Claude Desktop** (`claude_desktop_config.json`) or **Claude Code** (`claude mcp add`). To see what such products add around the agent loop, work through appendix [A1](./A1_agent_harnesses.ipynb) and keep [A2](./A2_agent_harness_guide.ipynb) as a reference. Then carry on to [Module 11 — NLP](../11_nlp/).
 
 ---
 
