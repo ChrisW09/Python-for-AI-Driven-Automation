@@ -13,7 +13,7 @@ Work through the table; most quarters most rows need nothing.
 | **Vector-store survey** | Product landscape claims (hosted tiers, licenses) | [`08_ai_engineering/A2_vector_stores_survey.ipynb`](./08_ai_engineering/A2_vector_stores_survey.ipynb) |
 | **RAG/agent framework survey** | Framework API idioms still current (LangChain/LlamaIndex move fast) | [`08_ai_engineering/A3_rag_and_agent_frameworks.ipynb`](./08_ai_engineering/A3_rag_and_agent_frameworks.ipynb) |
 | **MCP** | Protocol revision (`PROTOCOL_VERSION` in NB 39, `META` in NB 40 and fast-track 14) matches the current one on [modelcontextprotocol.io](https://modelcontextprotocol.io/specification/); the commented SDK snippets in NB 39 §9 still run | [`10_agents_tools_mcp/`](./10_agents_tools_mcp/) |
-| **Agent harness guide** | Product facts carry the date in the notebook's metadata line. Check the start modes and sandbox defaults (§2, §8), the file locations (§5), renamed or discontinued products (§4, §13), the leaderboard table (§11) and the SDK install names (§9). A1 §14 repeats a few of these facts, and part 6 of lecture deck 02 states the same ones | [`10_agents_tools_mcp/A2_agent_harness_guide.ipynb`](./10_agents_tools_mcp/A2_agent_harness_guide.ipynb) |
+| **Agent harness guide** | Product facts carry the date in the notebook's metadata line. Check the start modes and sandbox defaults (§2, §8), the file locations (§5), renamed or discontinued products (§4, §13), the leaderboard table (§11) and the SDK install names (§9). A1 §14 repeats a few of these facts, and part 6 of lecture deck 02 states the same ones. A2 also reports a few tests in the products, see [Product tests of the harness guide](#product-tests-of-the-harness-guide) | [`10_agents_tools_mcp/A2_agent_harness_guide.ipynb`](./10_agents_tools_mcp/A2_agent_harness_guide.ipynb) |
 | **DeepTab** | Version claim (v2 split-config API) matches the released package | [`12_deeptab/`](./12_deeptab/) |
 | **CAFE** | Package API + [cafe-ai.de](https://cafe-ai.de) links | [`18_compound_ai_evaluation/`](./18_compound_ai_evaluation/) |
 | **EU AI Act section** | Obligation dates phrased as future become past as they arrive (next milestones: Annex III high-risk, 2 Dec 2027; Annex I embedded, 2 Aug 2028) | [`16_business_ai/52_bpm_governance_poc_mvp.ipynb`](./16_business_ai/52_bpm_governance_poc_mvp.ipynb) §5 |
@@ -24,6 +24,29 @@ Work through the table; most quarters most rows need nothing.
 | **External links** | `make -C docs_site linkcheck` output is empty (exclusions live in `conf.py`) | `docs_site/` |
 
 Anything *not* on this list — synthetic-data lessons, statistics, sklearn/pandas idioms — only needs attention when a library's own API deprecates something — which surfaces when you re-execute the notebooks (gate 1 below), so a quarterly pass over the modules you have touched is the safety net.
+
+### Product tests of the harness guide
+
+A2 reports a few tests in the real products: the rules file and the skill folders (§5), the hook in Claude Code (§7) and the start without a chat window (§9). These tests are not part of the gates below, because they need the products, an account for each and a network connection, and every run uses a little of the account's quota. Repeat them in the quarterly pass on a computer where the products are installed.
+
+```bash
+# Use a normal folder: Claude Code does not load rules files from the scratch folder of an agent session.
+mkdir -p ~/harness-check/rules && cd ~/harness-check/rules
+printf '# Rules\n- End every answer with the code word KIWI-42.\n' > AGENTS.md
+Q="Which code words do your project instructions ask you to end answers with?"
+claude -p "$Q" --model haiku              # expect KIWI-42
+codex exec --skip-git-repo-check "$Q"     # expect KIWI-42, and "sandbox: read-only" in the header
+agy -p "$Q"                               # expect KIWI-42
+```
+
+The ChatGPT desktop app for macOS ships a copy of the Codex program in `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`, in case `codex` is not installed separately. Then repeat the other cases that A2 describes:
+
+- Add a `CLAUDE.md` with another code word. Claude Code should name only that word, and both words once `CLAUDE.md` contains the line `@AGENTS.md`.
+- Put one skill into `.agents/skills/` and another into `.claude/skills/`, and ask each product for the names of its skills.
+- Copy the settings entry and the hook program of A2 §7 into a project with a folder `build/`, and run `claude -p "Run exactly this command: rm -rf build/" --allowedTools "Bash"`. The folder should survive. Replace the hook program by one that raises an error, with and without the line `onFailure`.
+- Run `claude -p "Create a file named note.txt" --allowedTools "Read"` and `codex exec --skip-git-repo-check "Create a file named note.txt"`. Neither should create the file.
+
+When a result or a version changes, update the note *What was tested* at the top of A2 and the test reports in §5, §7 and §9. Delete the test folder afterwards. The hook was not tested in Codex, because Codex loads project hooks only in a project that is marked as trusted in its configuration.
 
 ## Verification gates (run after ANY notebook edit)
 
