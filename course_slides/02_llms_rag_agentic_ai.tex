@@ -1175,7 +1175,7 @@
   \note{\textbf{About 2 minutes.} The names are confusing, so sort them once. ``Claude'' is a family of models and also a chat app. ``Gemini'' too. Claude Code, Codex and Antigravity are the harnesses: products in which a model works on real tasks with files, programs and the web.\par
   \textbf{Good to know:} all three were first built for programming. But the same loop also handles office work: sorting files, building tables, research, reports. Each provider now offers this as well, for people who do not program, see appendix slide \aidaid{officeharness}.\par
   \textbf{Question for the room:} ``Which of these names have you used yourself?''\par
-  There are many more harnesses, for example GitHub Copilot, which we use in the lab, Cursor, OpenCode or Pi. The next three slides use the same layout, so that you can compare: where it runs, which models, what is special.}
+  There are many more harnesses, for example GitHub Copilot, which we use in the lab, Grok Build (called Cursor until November 2026), OpenCode or Pi. The next three slides use the same layout, so that you can compare: where it runs, which models, what is special.}
 \end{frame}
 
 % ------------------------------------------------------------------
@@ -5047,14 +5047,14 @@ def harness(task, max_steps=10):
     \hpitem{\faBrain}{Models} & GPT family: \cmd{gpt-6.3-astra} for demanding work, \cmd{gpt-6.2-sol} for every day, \cmd{gpt-6.1-terra} and \cmd{gpt-6-luna} when speed and price count\\ \hpline
     \hpitem{\faFile*}{Rules, memory} & \file{AGENTS.md}: first your own file in \file{\hphome.codex}, then from the top folder of the project down to the current one. 32~KiB in total. Codex's own notes (memories) are off by default.\\ \hpline
     \hpitem{\faPuzzlePiece}{Extensions} & skills, subagents (default, worker, explorer), hooks, MCP servers, plugins\\ \hpline
-    \hpitem{\faShield*}{Protection} & sandbox from the start: writes only in the project folder, no network. The terminal asks you, the desktop app asks a second model. Change with \cmd{/permissions}.\\ \hpline
+    \hpitem{\faShield*}{Protection} & sandbox from the start: writes only in the project folder, no network. A second model answers its questions, in the terminal since December 2026. Change with \cmd{/permissions}.\\ \hpline
     \hpitem{\faRobot}{Automation} & \cmd{codex exec} in scripts, read-only until you allow more. SDK for Python and TypeScript. In the cloud, each task has its own workspace. You review the changes at the end.\\
     \bottomrule
   \end{tabularx}
   \takeaway{\footnotesize\textbf{Good to know:} the terminal version is open source. By default it searches a stored copy of the web. This lowers the risk that a page smuggles in instructions.}
   \source{OpenAI (2026a); Bolin (2026)}
   \note{\textbf{About 2 minutes, only if somebody asks.} Same six rows as on the slide before.\par
-  \textbf{The one point:} Codex starts inside a fence. In a folder under version control it may change files and run programs, but only there and without internet. For everything outside it asks. In the terminal the question goes to you. The ChatGPT desktop app starts with ``Approve for me'': a second model answers instead, and the fence stays the same.\par
+  \textbf{The one point:} Codex starts inside a fence. In a folder under version control it may change files and run programs, but only there and without internet. For everything outside it asks. OpenAI calls the review by a second model auto-review. The ChatGPT desktop app starts with it under the label ``Approve for me'': the second model answers instead of you, and the fence stays the same. In the terminal the question went to you until version 0.180.0 of 23 December 2026. Since then this review is the default there as well, for eligible sessions.\par
   \textbf{Why version control matters here:} with git every change can be seen and taken back. In a normal folder this safety net is missing, so Codex recommends a start with \texttt{read-only}.\par
   \textbf{Question for the room:} ``The agent wants to download a package from the internet. What happens?'' The network is off, so it has to ask.\par
   \textbf{Good to know:} every new or changed hook needs your approval with \texttt{/hooks}. \texttt{AGENTS.md} works in layers. The file closest to the current folder comes last and therefore wins. A company can put general rules at the top and special rules for one department further down. \texttt{/init} writes a first version. Codex can also keep its own notes from earlier chats, but you have to switch on these memories in the settings.\par
@@ -5159,7 +5159,7 @@ def harness(task, max_steps=10):
     \midrule
     \textbf{\color{cGreen}Careful:} asks before it changes something & \hpcode{plan} (only makes a plan) or Manual, also called \hpcode{default} & \hpcode{read-only} & \hpcode{default} in the terminal\\ \hpline
     \textbf{\color{cTeal}Free} in the project folder & \hpcode{acceptEdits}: changes files, asks for most commands & Auto\hpstart\ in the terminal, for folders with git & Request Review\hpstart\ in the app: free inside the sandbox\\ \hpline
-    \textbf{\color{cOrange}Automatic check,} few questions & \hpcode{auto}\hpstart\ in the terminal: a second model stops risky steps & ``Approve for me''\hpstart\ in the app: a second model answers & Auto\hpstart\ in the terminal: safe steps also outside the sandbox\\ \hpline
+    \textbf{\color{cOrange}Automatic check,} few questions & \hpcode{auto}\hpstart\ in the terminal: a second model stops risky steps & auto-review\hpstart: a second model answers & Auto\hpstart\ in the terminal: safe steps also outside the sandbox\\ \hpline
     \textbf{\color{cRed}No limits,} only for a container & \hpcode{bypassPermissions}\newline\hpcode{-{}-dangerously-skip-permissions} & \hpcode{danger-full-access}, \hpcode{never}\newline\hpcode{-{}-yolo} & Turbo: also without a sandbox\newline\hpcode{-{}-dangerously-skip-permissions}\\
     \midrule
     \hpitem{\faShield*}{Sandbox} & off, \hpcode{/sandbox} switches it on. For commands, not for file tools. & on, without network & on if the computer supports it, without network\\ \hpline
@@ -5174,7 +5174,7 @@ def harness(task, max_steps=10):
   \textbf{The one point:} read the first column from top to bottom. It is a ladder from careful to dangerous, and all three products have it.\par
   \textbf{The biggest difference is the fence.} In Codex it is on from the start. In Antigravity it is on if the computer supports it, company accounts can differ. In Claude Code you switch it on yourself, and it covers commands. Claude's own file tools follow the permission rules. Anthropic warns: ``Bash sandboxing isn't a security boundary.'' For real isolation use a container or a virtual machine.\par
   \textbf{The technical names} all mean the same: the operating system itself refuses. Seatbelt belongs to macOS, bubblewrap, seccomp and namespaces to Linux, AppContainer and MXC to Windows. WSL2 is a Linux inside Windows.\par
-  \textbf{Good to know:} with the sandbox, Anthropic counted 84 per cent fewer permission questions in its own use (October 2025). In Claude Code, \texttt{auto} is the start mode in the terminal and in VS Code since version 2.1.283.\par
+  \textbf{Good to know:} with the sandbox, Anthropic counted 84 per cent fewer permission questions in its own use (October 2025). In Claude Code, \texttt{auto} is the start mode in the terminal and in VS Code since version 2.1.283. In the Codex terminal, the review by a second model is the default since version 0.180.0 (23 December 2026).\par
   \textbf{Question for the room:} ``Why does a mode without limits exist at all?'' For a computer that you can throw away, such as a container.}
 \end{frame}
 

@@ -115,7 +115,7 @@ Flagged 📍 **do this early**: the Git + GitHub + Copilot workflow pays off acr
 5. When *not* to use the AI assistant
 6. How this course is set up to teach this workflow
 
-**Frameworks covered:** completion, chat and agent modes (VS Code + Copilot, Cursor, PyCharm + JetBrains AI, Claude Code / Codex, Jupyter AI) · the 9-command Git core + pull-request workflow · five prompt patterns for code (give the AI what it can't see; ask for one thing; be specific about constraints; ask for tests; ask for alternatives) · the four failure modes (hallucinated APIs, plausible-but-wrong, architectural drift, silent over-confidence) · the 60-second review checklist · the "confident junior" delegation rule.
+**Frameworks covered:** completion, chat and agent modes (VS Code + Copilot, Grok Build (the former Cursor), PyCharm + JetBrains AI, Claude Code / Codex, Jupyter AI) · the 9-command Git core + pull-request workflow · five prompt patterns for code (give the AI what it can't see; ask for one thing; be specific about constraints; ask for tests; ask for alternatives) · the four failure modes (hallucinated APIs, plausible-but-wrong, architectural drift, silent over-confidence) · the 60-second review checklist · the "confident junior" delegation rule.
 
 **Practice:** 4 ✋ quick-exercise checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. a review-style "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐, e.g. compare two assistants, write a team prompt-style guide) · 🎁 bonus mini-project: set up your AI-assisted workflow for *this* course.
 
