@@ -7,10 +7,10 @@ From your first line of Python to shipping a real AI-driven automation — a han
 </figure>
 
 <ul class="course-stats">
-  <li><b>134</b> runnable notebooks</li>
+  <li><b>136</b> runnable notebooks</li>
   <li><b>20</b> modules</li>
   <li><b>300+</b> exercises</li>
-  <li><b>394</b> in-lesson checkpoints</li>
+  <li><b>404</b> in-lesson checkpoints</li>
   <li><b>100%</b> offline</li>
 </ul>
 
@@ -31,7 +31,7 @@ The twenty modules fall into six stretches, and the sidebar groups them the same
 
 **Machine learning & applications** (5–7) covers scikit-learn and honest evaluation, deep learning with PyTorch, and then the module where the tools become the job: [Industry Applications](modules/07_industry_applications/index.md), whose four core notebooks and fourteen full-weight appendices all run the same spine — *model → money → decision*.
 
-**AI engineering & agents** (8–10) layers LLMs on top of that: prompting, RAG, document processing, evaluation and observability, three proof-of-concept builds, then agent architectures and the Model Context Protocol.
+**AI engineering & agents** (8–10) layers LLMs on top of that: prompting, RAG, document processing, evaluation and observability, three proof-of-concept builds, then agent architectures, the Model Context Protocol, and the agent harnesses that products such as Claude Code, Codex and Antigravity build around the loop.
 
 **Production & delivery** (13–14) turns notebooks into projects, schedules them, and ships them — Docker, GitHub Actions, registries, HTTPS and a real deployment.
 
@@ -52,7 +52,7 @@ their full prose chapters here, listed in the sidebar in reading order.
 
 Every lesson is built the same way: short teaching sections broken up by **✋ quick-exercise
 checkpoints** with collapsible solutions, then graded practice, stretch problems and a bonus
-mini-project. All 394 checkpoint solutions are executed in a fresh kernel before release, so
+mini-project. All 404 checkpoint solutions are executed in a fresh kernel before release, so
 the code on these pages is code that runs.
 
 ## Browse the course
