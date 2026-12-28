@@ -66,6 +66,7 @@ MODULES = [
     (17, "Django",               "mini-book",    "#A66E4A", True),
     (18, "Compound AI Eval",     "NB 53 + lab",  "#B5838D", True),
     (19, "Containers & Docker",  "mini-book",    "#46788C", True),
+    (20, "Typed Decision Models", "NB 54 + lab", "#5B6FA8", True),
 ]
 MOD = {m[0]: m for m in MODULES}
 
@@ -88,18 +89,18 @@ def _box(ax, x, y, w, h, color, lines, optional=False):
 
 
 def roadmap():
-    fig, ax = plt.subplots(figsize=(12.6, 7.1), dpi=100)
+    fig, ax = plt.subplots(figsize=(13.8, 7.1), dpi=100)
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
     ax.text(0.5, 0.965, "Python for AI-Driven Automation and Business Data Science",
             ha="center", va="top", fontsize=19, fontweight="bold", color="#2b2b2b")
     n_lessons, n_labs, n_appendices = course_counts()
     ax.text(0.5, 0.905, f"{n_lessons} lessons + {n_labs} labs + {n_appendices} appendices  ·  "
-            "modules 0–19  ·  self-paced — spiral order",
+            f"modules 0–{MODULES[-1][0]}  ·  self-paced — spiral order",
             ha="center", va="top", fontsize=12, style="italic", color="#8a8a8a")
 
     order = list(range(len(MODULES)))
-    per_row = 10
-    w, h, gx = 0.0845, 0.175, 0.0105
+    per_row = 11
+    w, h, gx = 0.0772, 0.175, 0.0095
     x0 = (1 - per_row * w - (per_row - 1) * gx) / 2
     rows = [0.60, 0.30]
     for i, mnum in enumerate(order):
@@ -111,14 +112,15 @@ def roadmap():
                 "Agents, Tools & MCP": "Agents, Tools\n& MCP", "CI/CD & Deployment": "CI/CD &\nDeployment",
                 "Industry Apps": "Industry\nApps", "Data Science": "Data\nScience",
                 "Web Scraping": "Web\nScraping", "Compound AI Eval": "Compound\nAI Eval",
-                "Containers & Docker": "Containers\n& Docker"}
+                "Containers & Docker": "Containers\n& Docker",
+                "Typed Decision Models": "Decision\nModels"}
         white = dict(color="white", fontsize=12.5, fontweight="bold")
         small = dict(color="white", fontsize=8.2)
         label = WRAP.get(name, name) + (" *" if opt else "")
         _box(ax, x, y, w, h, color,
              [(str(num), white), (label, dict(color="white", fontsize=8.0, fontweight="bold")), (nbs, small)],
              optional=opt)
-        if c < per_row - 1:  # arrow to the next box in the row
+        if c < per_row - 1 and i < len(order) - 1:  # arrow to the next box in the row
             ax.add_patch(FancyArrowPatch((x + w, y + h / 2), (x + w + gx, y + h / 2),
                                          arrowstyle="-|>", mutation_scale=11, color="#555"))
     # row-1 → row-2 connector
@@ -126,8 +128,8 @@ def roadmap():
                                  (x0 + w / 2, rows[1] + h + 0.005),
                                  arrowstyle="-|>", mutation_scale=12, color="#555",
                                  connectionstyle="arc3,rad=0.0"))
-    ax.text(0.5, 0.175, "* optional — NLP, DeepTab, CI/CD, Django, Compound AI Evaluation and "
-                        "Containers can be skipped or read as reference",
+    ax.text(0.5, 0.175, "* optional — NLP, DeepTab, CI/CD, Django, Compound AI Evaluation, Containers and "
+                        "Decision Models can be skipped or read as reference",
             fontsize=10.5, color="#8a8a8a", ha="center")
     ax.text(0.5, 0.10, "— runs entirely offline · every exercise has a worked solution · "
                        "every notebook executes end-to-end —", **FOOT_KW)
@@ -140,8 +142,9 @@ def roadmap():
 DEPS = [  # (upstream, downstream)
     (0, 1), (1, 2), (2, 3), (3, 4), (2, 5), (5, 6), (5, 7), (3, 8), (5, 8),
     (8, 9), (9, 10), (8, 11), (6, 12), (9, 13), (13, 14), (7, 15), (10, 15),
-    (13, 15), (8, 16), (14, 17), (8, 18),
-    # 18 builds on Module 8 (NB 32 evaluation, NB 29 retrieval). 19 is drawn as
+    (13, 15), (8, 16), (14, 17), (8, 18), (8, 20),
+    # 18 builds on Module 8 (NB 32 evaluation, NB 29 retrieval), and so does 20
+    # (NB 28 structured output, NB 32 LLM as a judge). 19 is drawn as
     # a root on purpose: its only prerequisite is Module-1 Python plus a
     # terminal, and an edge spanning the whole diagram from 1 read as noise —
     # the caption carries that instead. It pairs with 14 but does not depend on
@@ -159,13 +162,14 @@ def dependency_graph():
         7: (0.015, 0.635), 5: (0.215, 0.635), 8: (0.415, 0.635), 9: (0.615, 0.635),
         6: (0.015, 0.455), 11: (0.215, 0.455), 13: (0.415, 0.455), 10: (0.615, 0.455),
         12: (0.015, 0.275), 16: (0.215, 0.275), 14: (0.415, 0.275), 15: (0.615, 0.275),
-        17: (0.415, 0.095), 19: (0.815, 0.635), 18: (0.815, 0.455),
+        17: (0.415, 0.095), 20: (0.815, 0.635), 18: (0.815, 0.455), 19: (0.815, 0.275),
     }
     w, h = 0.17, 0.115
     for num, (x, y) in pos.items():
         _, name, _, color, opt = MOD[num]
         WRAP = {"Agents, Tools & MCP": "Agents, Tools\n& MCP", "CI/CD & Deployment": "CI/CD &\nDeployment",
-                "Compound AI Eval": "Compound\nAI Eval", "Containers & Docker": "Containers\n& Docker"}
+                "Compound AI Eval": "Compound\nAI Eval", "Containers & Docker": "Containers\n& Docker",
+                "Typed Decision Models": "Typed Decision\nModels"}
         _box(ax, x, y, w, h, color,
              [(str(num), dict(color="white", fontsize=12, fontweight="bold")),
               (WRAP.get(name, name), dict(color="white", fontsize=9.2, fontweight="bold"))],
@@ -184,7 +188,7 @@ def dependency_graph():
                 end = (pos[b][0] + (0 if lr else w), yb + h / 2)
             else:                   # bow underneath so we don't cross boxes between
                 start, end = (xa, ya), (xb, yb)
-                rad = 0.3 if pos[a][0] < pos[b][0] else -0.3
+                rad = 0.22 if pos[a][0] < pos[b][0] else -0.22
         ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=12,
                                      color="#444", lw=1.3, alpha=0.85,
                                      connectionstyle=f"arc3,rad={rad}", zorder=1))
@@ -205,18 +209,20 @@ PATHS = [  # (label, color, hours, set of module numbers touched)
 ]
 SHORT = {0: "Onbd", 1: "Fnd", 2: "DS", 3: "I/O", 4: "Scr", 5: "ML", 6: "PyT", 7: "Ind",
          8: "AI", 9: "POC", 10: "MCP", 11: "NLP", 12: "DT", 13: "Prod", 14: "CI", 15: "Cap",
-         16: "Biz", 17: "Djg", 18: "Eval", 19: "Dock"}
+         16: "Biz", 17: "Djg", 18: "Eval", 19: "Dock", 20: "TDM"}
 
 
 def learning_paths():
     fig, ax = plt.subplots(figsize=(13.2, 9.6), dpi=100)
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
     ax.text(0.5, 0.97, "Pick the learning path that fits you", ha="center", va="top", **TITLE_KW)
-    xs = [0.300 + i * 0.0325 for i in range(len(MODULES))]
+    step = 0.6175 / (len(MODULES) - 1)
+    xs = [0.300 + i * step for i in range(len(MODULES))]
+    optional = ", ".join(str(m[0]) for m in MODULES if m[4])
     yhdr = 0.80
     ax.text(0.03, yhdr, "Path", fontsize=14, fontweight="bold", color="#2b2b2b", va="center")
     for i, x in enumerate(xs):
-        ax.add_patch(FancyBboxPatch((x - 0.0145, yhdr - 0.028), 0.029, 0.056,
+        ax.add_patch(FancyBboxPatch((x - 0.0131, yhdr - 0.028), 0.0262, 0.056,
                                     boxstyle="round,pad=0.002,rounding_size=0.006",
                                     facecolor="#f2f2f2", edgecolor="#999", lw=1))
         ax.text(x, yhdr + 0.011, str(i), ha="center", va="center", fontsize=8.0, fontweight="bold")
@@ -232,8 +238,8 @@ def learning_paths():
             else:
                 ax.scatter([x], [y], s=55, color="#d9d9d9", zorder=2)
         ax.text(xs[-1] + 0.038, y, hours, fontsize=14, fontweight="bold", va="center")
-    ax.text(0.5, 0.055, "Each dot is one module. Solid line = modules you'd touch on that path. "
-                        "Optional modules (11, 12, 14, 17, 18, 19) join any path.", **FOOT_KW)
+    ax.text(0.5, 0.055, "Each dot is one module. Solid line = modules you'd touch on that path.\n"
+                        f"Optional modules ({optional}) join any path.", **FOOT_KW)
     fig.savefig(OUT / "02_learning_paths.png", bbox_inches="tight")
     plt.close(fig)
 

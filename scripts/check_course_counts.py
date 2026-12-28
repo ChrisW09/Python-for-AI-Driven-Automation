@@ -88,7 +88,7 @@ CHECKS = [
     ("README.md", "'across the course'", r"\*\*(\d+) across the course\*\*", "checkpoints", 2),
     ("README.md", "path-table appendices", r"\+ (\d+) optional appendices", "appendices", 1),
     ("README.md", "path-table appendix row", r"\(\+ (\d+) appendices\)", "appendices", 1),
-    ("README.md", "repo-layout appendices", r"lessons 1–53 \+ (\d+) appendices", "appendices", 1),
+    ("README.md", "repo-layout appendices", r"lessons 1–54 \+ (\d+) appendices", "appendices", 1),
     ("README.md", "Colab footnote", r"The \*\*(\d+) notebooks\*\*", "notebooks", 1),
     ("docs_site/index.md", "stats notebooks", r"<b>(\d+)</b> runnable notebooks", "notebooks", 1),
     ("docs_site/index.md", "stats checkpoints", r"<b>(\d+)</b> in-lesson checkpoints", "checkpoints", 1),
@@ -98,7 +98,7 @@ CHECKS = [
     # The course-overview deck went unchecked and still said 117 / 322 / 14 three
     # months after the tree moved on. After fixing a number here, rebuild the PDFs
     # (make -C slides 00_course_overview.pdf 00_course_overview_notes.pdf).
-    ("slides/00_course_overview.tex", "deck appendices", r"7 labs \(\+ (\d+) appendices\)", "appendices", 1),
+    ("slides/00_course_overview.tex", "deck appendices", r"8 labs \(\+ (\d+) appendices\)", "appendices", 1),
     ("slides/00_course_overview.tex", "deck notebooks", r"(?:navigate|because|\\large) (\d+) notebooks", "notebooks", 3),
     ("slides/00_course_overview.tex", "deck checkpoints", r"(?:\{|the )(\d+) (?:in-lesson )?checkpoints", "checkpoints", 2),
 ]

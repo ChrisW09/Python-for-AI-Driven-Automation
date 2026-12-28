@@ -34,10 +34,10 @@ Three things `generate.py` does that are worth knowing when you edit a module:
   become GitHub URLs; links to another module's directory or README become
   that module's page on this site; `../README.md` ("🏠 Course home") becomes
   this site's home page.
-- **The sidebar is grouped by hand, and checked.** `index.md` sorts the twenty
+- **The sidebar is grouped by hand, and checked.** `index.md` sorts the 21
   modules into themed `{toctree}` blocks ("Python foundations", "Machine
-  learning & applications", …) rather than one 20-entry `:glob:`, because a flat
-  list of twenty is a wall rather than a table of contents. The cost is that a
+  learning & applications", …) rather than one 21-entry `:glob:`, because a flat
+  list of 21 is a wall rather than a table of contents. The cost is that a
   new module could be left out — so `generate.py` compares the tree against
   `index.md` first and aborts with the offending module's name if they differ.
 
