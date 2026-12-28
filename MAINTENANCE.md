@@ -63,7 +63,7 @@ When a result or a version changes, update the note *What was tested* at the top
    at most two minutes; a cell that really needs longer fails, so raise the limit for that notebook).
 2. **Checkpoints:** `python3 scripts/test_checkpoints.py` — must end "All checkpoints OK" (add `--exec` for the full kernel gate on the notebooks you touched).
 3. **Solution fences:** every ```` ```python ```` fence inside a `<details>` block is *never* executed by nbconvert — extract them into a throwaway copy and run them against the notebook's final state (the `run_solutions` pattern) before trusting them.
-4. **Cross-references:** `python3 scripts/check_nb_references.py` — NB numbers, literal notebook filenames, and every relative link / image in the markdown and notebooks must resolve (catches a doc still pointing at a renamed or deleted file).
+4. **Cross-references:** `python3 scripts/check_nb_references.py` — NB numbers, literal notebook filenames, and every relative link / image in the markdown and notebooks must resolve (catches a doc still pointing at a renamed or deleted file). It also fails if a notebook stores a picture as a cell attachment, because Google Colab does not show attachments; embed the picture as base64 in the markdown text instead.
 5. **Counts:** `python3 scripts/check_course_counts.py` — notebook/checkpoint/appendix totals in the README, docs index and 00b must match the tree.
 6. **Docs:** `make -C docs_site html` builds with `-W`; `make -C docs_site linkcheck` output should be empty.
 7. **Unit tests:** `python3 -m pytest tests/` — interface tests for the shared `llm_providers.py` (offline, no keys); run them whenever you touch the shim.
