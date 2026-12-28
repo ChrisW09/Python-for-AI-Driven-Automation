@@ -232,6 +232,8 @@ The headings of the lessons tell you whether you need pandas, NumPy, a chart or 
 
 Every lesson opens with a metadata line (module · estimated time · difficulty) and a 🎯 objectives list, then teaches in short sections punctuated by **✋ Quick exercises (~2 min)** with collapsible solutions, "🔬 What actually happens" internals and 🔮 predict-the-output moments. Each core lesson ends with 🧪 practice exercises (⭐-rated, including a broken-code "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways and a self-assessment. Everything runs **100% offline** — datasets are generated in-notebook or shipped in `../data/`. The A-series appendices are optional. A1–A5 are reference-style deep-dives: A1–A4 demo real forecasting libraries (Prophet, PyTorch, TimesFM, Chronos, …) via built-in stand-ins, with the real library installs optional (heavy deps are commented out at the bottom of `requirements.txt`); A5 deepens Notebook 10 into regression analysis using only bundled libraries. A6 and A7 are built like the core lessons, and A8 has only tasks and solutions.
 
+*Diagrams.* The pictures of `loc` and `iloc`, `groupby`, the axes, the box plot and the choice of a chart (Notebooks 7–9) are drawn by `scripts/draw_diagrams.py`. Most of the ideas for them come from the same course as the topics of A6–A8.
+
 ## Where next
 
 🔁 Do you want to check first what has stuck? The mixed review `A8_mixed_review_data.ipynb` takes about two hours.

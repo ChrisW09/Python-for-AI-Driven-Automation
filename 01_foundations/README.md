@@ -116,7 +116,7 @@ Whenever you find yourself copy-pasting the same lines, wrap them in a function 
 The mental model: a function is a **machine on a workbench** — arguments enter the input hopper, the body works in a private workspace (its local scope), `return` is the output chute. That one picture explains the call stack, LEGB name resolution, local-vs-global, and why mutable defaults leak.
 
 **Learning objectives:**
-- Define and call functions with positional, default, and keyword arguments
+- Define and call functions with positional, default, and keyword arguments, and hand results back with `return`
 - Use **`*args`** and **`**kwargs`** for flexible signatures
 - Understand **local vs global scope** and the *mutable default* trap
 - Write **docstrings** and **type hints** that serve as living documentation
@@ -160,6 +160,8 @@ In the lessons, the heading tells you which tool you need: an exercise in the no
 ## How these notebooks work
 
 Every notebook opens with a Colab badge and a metadata line (module · estimated time · difficulty), then teaches in a steady rhythm: short prose-first sections, each followed by runnable cells, with **✋ Quick exercise (~2 min)** checkpoints embedded right where a concept lands. Solutions are collapsible (`<details>` blocks) and were executed in a fresh kernel, so what you see is what actually runs. Each lesson ends with a 🔮 predict-the-output warm-up, 🧪 practice exercises (⭐ difficulty-rated, always including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways, and a ✅ self-assessment checklist. The appendix is different: it has no checkpoints, only tasks and solutions. All notebooks run **100% offline** and are fully self-contained — no datasets to download, no API keys; every ticket queue, latency log, and customer record is generated inline.
+
+*Diagrams.* The pictures of the loops, the slices, the nested dictionary, and `print` and `return` (Notebooks 2–5) repeat the numbers of the code next to them. Most of the ideas for them come from the Python course in [Advanced-Quantitative-Research-Methods](https://github.com/ChrisW09/Advanced-Quantitative-Research-Methods) (MIT licence, Copyright (c) 2024 Python Data Science Course). They are drawn anew by `scripts/draw_diagrams.py`.
 
 ## Where next
 
