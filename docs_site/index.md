@@ -7,10 +7,10 @@ From your first line of Python to shipping a real AI-driven automation — a han
 </figure>
 
 <ul class="course-stats">
-  <li><b>140</b> runnable notebooks</li>
+  <li><b>144</b> runnable notebooks</li>
   <li><b>21</b> modules</li>
   <li><b>300+</b> exercises</li>
-  <li><b>413</b> in-lesson checkpoints</li>
+  <li><b>425</b> in-lesson checkpoints</li>
   <li><b>100%</b> offline</li>
 </ul>
 
@@ -27,7 +27,7 @@ This site is the reference documentation for the course: one section per module 
 
 The twenty-one modules fall into six stretches, and the sidebar groups them the same way.
 
-**Python foundations** (modules 1–4) build the language itself, then the data stack — pandas, NumPy, plotting, statistics and time series — and finally how data actually arrives: HTTP APIs, SQL, validation, and web scraping.
+**Python foundations** (modules 1–4) build the language itself, then the data stack — pandas, NumPy, plotting, statistics and time series, with appendices on cleaning and exploring a table — and finally how data actually arrives: HTTP APIs, SQL, validation, and web scraping.
 
 **Machine learning & applications** (5–7) covers scikit-learn and honest evaluation, deep learning with PyTorch, and then the module where the tools become the job: [Industry Applications](modules/07_industry_applications/index.md), whose four core notebooks and fourteen full-weight appendices all run the same spine — *model → money → decision*.
 
@@ -52,7 +52,7 @@ their full prose chapters here, listed in the sidebar in reading order.
 
 Every lesson is built the same way: short teaching sections broken up by **✋ quick-exercise
 checkpoints** with collapsible solutions, then graded practice, stretch problems and a bonus
-mini-project. All 413 checkpoint solutions are executed in a fresh kernel before release, so
+mini-project. All 425 checkpoint solutions are executed in a fresh kernel before release, so
 the code on these pages is code that runs.
 
 ## Browse the course

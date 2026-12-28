@@ -24,15 +24,34 @@ Three kinds of data live here:
 
 | File | Rows | What it is | Used by | Licence |
 |---|---|---|---|---|
-| `penguins.csv` | 344 | Palmer Penguins — species, island, bill/flipper measurements, body mass, sex (includes real missing values) | NB 9 (visualization) | CC0 |
-| `bike_sharing_daily.csv` | 731 | UCI Bike Sharing — daily rental counts (2011–2012) with weather + calendar features | NB 26 (demand forecasting) | CC BY 4.0 |
+| `penguins.csv` | 344 | Palmer Penguins — species, island, bill/flipper measurements, body mass, sex (includes real missing values) | NB 9 (visualization), DS A7 (exploratory data analysis) | CC0 |
+| `bike_sharing_daily.csv` | 731 | UCI Bike Sharing — daily rental counts (2011–2012) with weather + calendar features | NB 26 (demand forecasting), DS A7 (exploratory data analysis) | CC BY 4.0 |
 
 **Attribution (required by CC BY 4.0).** `bike_sharing_daily.csv` is the `day.csv`
 file from the **UCI Bike Sharing Dataset** by Hadi Fanaee-T & João Gama (2013) —
-<https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset>. Numeric weather
-columns are normalised as documented there (`temp` ÷ 41 °C, `atemp` ÷ 50 °C,
-`hum` ÷ 100, `windspeed` ÷ 67). **Palmer Penguins** (Horst, Hill & Gorman) is
-released CC0 via the Palmer Station LTER.
+<https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset>. **Palmer Penguins**
+(Horst, Hill & Gorman) is released CC0 via the Palmer Station LTER.
+
+**Units and codes of the bike data.** The weather columns are scaled to values between
+0 and 1. This is how you get the units back:
+
+| Column | Formula | Unit |
+|---|---|---|
+| `temp` | `temp * 47 - 8` | °C |
+| `atemp` (felt temperature) | `atemp * 66 - 16` | °C |
+| `hum` | `hum * 100` | % |
+| `windspeed` | `windspeed * 67` | km/h |
+
+`season` 1 is winter, 2 spring, 3 summer and 4 autumn.
+
+The two descriptions by the publishers contradict each other. The formulas and the names of the
+seasons above follow the website.
+The file `Readme.txt` in the download gives `temp * 41` and `atemp * 50`, and calls season 1
+spring. We compared both versions with the weather station at Washington's Reagan National
+Airport ([NOAA, USW00013743](https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/USW00013743.csv)):
+for `temp`, the website formula is wrong by 0.9 °C on average, the other one by 4.3 °C. No
+description names the unit of the wind speed; km/h fits the station. Module 2 A7 shows how to
+find such a mistake.
 
 ## Recorded answers of AI models (CC BY-NC-SA 4.0, no commercial use)
 

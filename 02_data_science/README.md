@@ -4,7 +4,7 @@
 
 **Goal:** Master the library stack that powers every analytical Python codebase — pandas, NumPy, seaborn/matplotlib, statsmodels — plus the statistics you need to interpret what they show you.
 
-**Estimated time:** 8–10 hours of focused study (core lessons 7–11; the optional appendices add ~5–6 hours more).
+**Estimated time:** 8–10 hours of focused study (core lessons 7–11; the optional appendices add ~10–11 hours more).
 
 **Prerequisites:** Module 1 (functions, comprehensions).
 
@@ -13,7 +13,9 @@
 ```
        pandas        ◄──►   NumPy           ◄──►  seaborn/matplotlib
    (NB 7 — tables)         (NB 8 — math)         (NB 9 — plots)
-                                  │
+          │                       │                       │
+          ▼ (optional)            │                       ▼ (optional)
+    Data cleaning (A6)            │             Exploratory data analysis (A7)
                                   ▼
                               Statistics
                           (NB 10 — making
@@ -29,6 +31,8 @@
                      Forecasting appendices A1 → A4
                   (ARIMA/ETS → Prophet & libraries →
                    deep learning → foundation models)
+
+              At the end, or some weeks later: mixed review (A8)
 ```
 
 ## Notebooks at a glance
@@ -43,7 +47,15 @@
 
 ## Optional appendices at a glance
 
-The A-series is an optional deep-dive track. A1–A4 form a specialised forecasting sequence that deepens Notebook 11; A5 deepens Notebook 10's statistics into full regression analysis. Appendices are written in *reference style* — demos rather than fully scaffolded lessons — and every one runs end-to-end offline (A1–A4 via built-in stand-ins for optional libraries; A5 needs nothing beyond the bundled requirements).
+The A-series is optional. It has three parts:
+
+- **A1–A4** form a specialised forecasting sequence that deepens Notebook 11.
+- **A5** deepens Notebook 10's statistics into full regression analysis.
+- **A6–A8** are about everyday work with tables: clean a messy file, explore an unknown one, and check what you have learned.
+
+A1–A5 are written in *reference style* — demos rather than fully scaffolded lessons. A6 and A7 are full lessons with checkpoints and exercises, and A8 is a collection of tasks. Every appendix runs end-to-end offline (A1–A4 via built-in stand-ins for optional libraries; A5–A8 need nothing beyond the bundled requirements).
+
+> 💡 **Which one first?** If you want to work with your own files, do A6 right after Notebook 7. The tables in the lessons are tidy, and files from work often are not. A7 fits after Notebook 9, and A8 at the end of the module.
 
 | Appendix | Notebook | ⏱ Time | Focus |
 |---|---|---|---|
@@ -52,6 +64,9 @@ The A-series is an optional deep-dive track. A1–A4 form a specialised forecast
 | A3 | `A3_forecasting_deep_learning.ipynb` | ~75–90 min | LSTM + Transformer forecasters in PyTorch, from scratch |
 | A4 | `A4_forecasting_foundation_models.ipynb` | ~45–60 min | TimesFM, Chronos, TabPFN-TS — zero-shot pretrained forecasters |
 | A5 | `A5_regression_analysis.ipynb` | ~60–75 min | Simple → multiple OLS regression with statsmodels — confounding, diagnostics, robust errors, prediction intervals (pairs with NB 10) |
+| A6 | `A6_data_cleaning.ipynb` | ~75–90 min | Clean a messy ticket export — labels, numbers and dates stored as text, codes, duplicates, gaps, joins — and put all steps into one function with a log (pairs with NB 7) |
+| A7 | `A7_exploratory_data_analysis.ipynb` | ~75–90 min | Explore an unknown table in seven steps, with 731 real days of a bike-sharing service — and write one page about it (pairs with NB 9) |
+| A8 | `A8_mixed_review_data.ipynb` | ~2 h | Mixed review: 22 tasks from the whole module. Nobody tells you which tool you need, and at the end you get a list of the sections to repeat |
 
 ## Notebook guides
 
@@ -187,11 +202,39 @@ The statistics deep-dive behind Notebook 10, and the bridge to Module 5: **which
 
 **Demos:** `statsmodels` (formula API, robust SEs, Breusch–Pagan) + `scikit-learn` — both bundled with the course requirements, so this appendix runs fully offline with no extra installs. **Practice:** 4 ✋ checkpoints · 3 🧪 exercises (subgroup refit; interaction terms; bootstrap CI for a coefficient) · 🎁 mini-project: a reusable `spend_driver_report()` with automatic heteroscedasticity handling.
 
+### A6 · Data Cleaning: From a Messy Export to Numbers You Can Defend — `A6_data_cleaning.ipynb`
+
+The tables in Notebook 7 were tidy. Here you get one month of support tickets as they come out of the company's tools. The team lead asks two questions: *Which channel makes customers wait longest?* and *Do we answer e-mails within the promised 24 hours?* pandas reads the raw file without a warning, and both answers are wrong. The lesson shows why, one problem at a time: ten spellings for three channels, a dot that turns the longest waiting times into the shortest, the code 9999, duplicates, and ratings that are missing most often where customers waited longest. After every step you ask *how many rows did I change, and which customers are in them?* At the end, one function does all steps, writes a log and stops at anything it does not know. Because the notebook makes the data itself, you can compare the result with the true values.
+
+**Sections:** 1 The file · 2 Two answers, no warning · 3 Look before you repair: the audit · 4 One channel, many names · 5 Text that should be a number · 6 Dates · 7 Impossible, a code, or just extreme? · 8 Duplicates · 9 Missing values: first ask why · 10 Joining a second table · 11 One function, one log · 12 The same two questions again
+
+**Practice:** 6 ✋ checkpoints · 4 🧪 exercises (⭐–⭐⭐⭐, incl. a "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐: who is in the removed rows, the log as a table, a pattern that is only chance, the options of `read_csv`) · 🎁 mini-project: *clean an export of your own*. **Files:** none, the messy export is generated in the notebook.
+
+### A7 · Exploratory Data Analysis: What a New Table Can Tell You — `A7_exploratory_data_analysis.ipynb`
+
+You are new in the data team of a bike-sharing service in Washington. On your first day you get a table with 731 real days and one question: *What should we know before we plan the next year?* The lesson answers it in seven steps, from the source of the table to one page of sentences that hold. Before each look you say what you expect. If the data surprise you and your own calculation is right, four reasons are left: *the data are wrong, the documentation is wrong, the world was unusual, or your idea was too simple.* All four happen in this table. On the way you meet a correlation that misses a curve, Anscombe's four small tables, Simpson's paradox with penguins, and the reason why a surprising group is often only chance.
+
+**Sections:** 1 The source — what is one row? · 2 The structure — which kind of column is it? · 3 The sense — can these values be true? · 4 One column — what is normal, what is extreme? · 5 Two columns — what goes together? · 6 Groups — is it the same everywhere? · 7 Write it down · 8 Steps 2 and 3 as a function
+
+**Practice:** 6 ✋ checkpoints · 4 🧪 exercises (⭐–⭐⭐⭐, incl. a "Debug me 🐞") · 4 🧠 stretch exercises (⭐⭐⭐: two kinds of days in one number, the mild winter, a detector for unusual days, columns that say the same) · 🎁 mini-project: *one page about a table of your own*. **Files:** `../data/bike_sharing_daily.csv` and `../data/penguins.csv`, both real.
+
+### A8 · Mixed Review: Tables, Charts and Statistics — `A8_mixed_review_data.ipynb`
+
+The headings of the lessons tell you whether you need pandas, NumPy, a chart or a test. Here the 22 tasks are mixed, and deciding is a part of the task. Three of them also use A6 or A7 and are marked. Like the [review of Module 1](../01_foundations/A1_mixed_review_python.ipynb), this notebook teaches nothing new.
+
+**Sections:** 1 What does it print? (8 tasks) · 2 Find the mistake 🐞 (4) · 3 Mixed tasks (6) · 4 A small case: does the assistant slow us down? (4 tasks that build on each other: find the problems in a table, repair them, compare two groups, and look again) · 5 Your plan
+
+**How it works:** Every task has a collapsible solution with the real output and a short explanation. In Section 5 you enter the tasks that you did not solve, and a small program prints the sections to repeat. **Files:** none.
+
+*Sources of A6–A8.* Topics and some ideas come from the Python course in [Advanced-Quantitative-Research-Methods](https://github.com/ChrisW09/Advanced-Quantitative-Research-Methods) (MIT licence, Copyright (c) 2024 Python Data Science Course). Data, code and text are new. The last cell of each notebook names what it takes from there.
+
 ## How these notebooks work
 
-Every lesson opens with a metadata line (module · estimated time · difficulty) and a 🎯 objectives list, then teaches in short sections punctuated by **✋ Quick exercises (~2 min)** with collapsible solutions, "🔬 What actually happens" internals and 🔮 predict-the-output moments. Each core lesson ends with 🧪 practice exercises (⭐-rated, including a broken-code "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways and a self-assessment. Everything runs **100% offline** — datasets are generated in-notebook or shipped in `../data/`. The A-series appendices are optional reference-style deep-dives: A1–A4 demo real forecasting libraries (Prophet, PyTorch, TimesFM, Chronos, …) via built-in stand-ins, with the real library installs optional (heavy deps are commented out at the bottom of `requirements.txt`); A5 deepens Notebook 10 into regression analysis using only bundled libraries.
+Every lesson opens with a metadata line (module · estimated time · difficulty) and a 🎯 objectives list, then teaches in short sections punctuated by **✋ Quick exercises (~2 min)** with collapsible solutions, "🔬 What actually happens" internals and 🔮 predict-the-output moments. Each core lesson ends with 🧪 practice exercises (⭐-rated, including a broken-code "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways and a self-assessment. Everything runs **100% offline** — datasets are generated in-notebook or shipped in `../data/`. The A-series appendices are optional. A1–A5 are reference-style deep-dives: A1–A4 demo real forecasting libraries (Prophet, PyTorch, TimesFM, Chronos, …) via built-in stand-ins, with the real library installs optional (heavy deps are commented out at the bottom of `requirements.txt`); A5 deepens Notebook 10 into regression analysis using only bundled libraries. A6 and A7 are built like the core lessons, and A8 has only tasks and solutions.
 
 ## Where next
+
+🔁 Do you want to check first what has stuck? The mixed review `A8_mixed_review_data.ipynb` takes about two hours.
 
 → **Module 3 — Real-world I/O** (`../03_real_world_io/12_apis_and_http.ipynb`)
 

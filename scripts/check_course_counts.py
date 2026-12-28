@@ -93,7 +93,7 @@ CHECKS = [
     ("docs_site/index.md", "stats notebooks", r"<b>(\d+)</b> runnable notebooks", "notebooks", 1),
     ("docs_site/index.md", "stats checkpoints", r"<b>(\d+)</b> in-lesson checkpoints", "checkpoints", 1),
     ("docs_site/index.md", "'solutions are executed'", r"All (\d+) checkpoint solutions", "checkpoints", 1),
-    ("00_onboarding/00b_course_overview.ipynb", "appendix note", r"\((\d+) advanced notebooks", "appendices", 1),
+    ("00_onboarding/00b_course_overview.ipynb", "appendix note", r"\((\d+) extra notebooks", "appendices", 1),
     ("00_onboarding/00b_course_overview.ipynb", "appendix tip", r"The (\d+) A-\* appendices", "appendices", 1),
     # The course-overview deck went unchecked and still said 117 / 322 / 14 three
     # months after the tree moved on. After fixing a number here, rebuild the PDFs

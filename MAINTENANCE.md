@@ -95,4 +95,7 @@ changes, also rerun `scripts/generate_course_images.py` for its infographics.
 - **Prose numbers must match printed output.** If a cell prints `+1.8 pp`, the paragraph below it says +1.8, not +1.9. After re-execution, re-read the surrounding prose.
 - **Intentional bugs are content.** 🐞 Debug-me cells and anything marked "Buggy on purpose" / "💥" *should* error in committed output — don't "fix" them.
 - **Audit the sibling.** Most lessons have a fast-track mirror; a defect found in one almost always lives in the other.
+- **Some diagrams are drawn by a script.** `scripts/draw_diagrams.py` draws the diagrams of Module 2 A6 and A7 and
+  puts them into the notebooks. Change the script and run it again, not the picture. With `--preview <folder>`
+  it only writes PNG files to look at.
 - **Never tune a decision threshold on the test set** — the course's most recurrent historical defect. Thresholds come from train/validation or from the economics (`D/V`, `PD* = m/(m+LGD)`), never from the eval argmax.
