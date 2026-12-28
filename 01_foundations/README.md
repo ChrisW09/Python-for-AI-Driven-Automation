@@ -4,7 +4,7 @@
 
 **Goal:** Become fluent enough to read and write Python without friction. By the end of this module you will not be looking up "how do I make a list?" anymore.
 
-**Estimated time:** 9–12 hours of focused study (six notebooks of ~30–60 min each, plus exercises and mini-projects).
+**Estimated time:** 9–12 hours of focused study (six notebooks of ~30–60 min each, plus exercises and mini-projects). The optional mixed review adds about 2 hours.
 
 **Prerequisites:** None — Notebook 1 starts from zero.
 
@@ -28,6 +28,12 @@
 | 4 | `04_dictionaries_advanced.ipynb` | ~35–45 min | Beginner | Dicts, JSON, counting & grouping → a **defensive API-response parser** and LLM message lists |
 | 5 | `05_functions_modules.ipynb` | ~35–45 min | Beginner | Functions, `*args`/`**kwargs`, scope, lambdas, imports → a reusable **parse → clean → cost → report toolkit** |
 | 6 | `06_classes_and_oop.ipynb` | ~45–60 min | Beginner / Intermediate | Classes, dunders, `@dataclass`, inheritance → a **`TodoList` class** + the `fit`/`transform` patterns behind scikit-learn |
+
+## Optional appendix at a glance
+
+| Appendix | Notebook | ⏱ Time | Focus |
+|---|---|---|---|
+| A1 | `A1_mixed_review_python.ipynb` | ~2 h | Mixed review: 22 tasks from all six notebooks. Nobody tells you which tool you need, and at the end you get a list of the sections to repeat |
 
 ## Notebook guides
 
@@ -110,7 +116,7 @@ Whenever you find yourself copy-pasting the same lines, wrap them in a function 
 The mental model: a function is a **machine on a workbench** — arguments enter the input hopper, the body works in a private workspace (its local scope), `return` is the output chute. That one picture explains the call stack, LEGB name resolution, local-vs-global, and why mutable defaults leak.
 
 **Learning objectives:**
-- Define and call functions with positional, default, and keyword arguments
+- Define and call functions with positional, default, and keyword arguments, and hand results back with `return`
 - Use **`*args`** and **`**kwargs`** for flexible signatures
 - Understand **local vs global scope** and the *mutable default* trap
 - Write **docstrings** and **type hints** that serve as living documentation
@@ -139,11 +145,27 @@ The mental model, used throughout: **a class is a blueprint, an instance is the 
 
 **Practice:** 4 ✋ checkpoints · 🔮 predict-the-output · 5 practice exercises (incl. a 🐞 debug-me) · 5 stretch exercises · 🎁 bonus mini-project: *a `TodoList` class*
 
+## Appendix guide
+
+### A1 · Mixed Review: Python Without Headings — `A1_mixed_review_python.ipynb`
+
+In the lessons, the heading tells you which tool you need: an exercise in the notebook about functions needs a function. This review takes the headings away. Its 22 tasks come from Notebooks 1–6 in mixed order, so the first question is always *what do I need here?* It teaches nothing new. Do it when you have finished the module, or some weeks later to refresh what you know.
+
+**Sections:** 1 What does it print? (8 tasks) · 2 Find the mistake 🐞 (4 programs that run and give a wrong result) · 3 Mixed tasks (6) · 4 A small case: one morning of API calls (4 tasks that build on each other: read a damaged log, compute the costs, compare two models, put everything into a class) · 5 Your plan
+
+**How it works:** Every task has a collapsible solution with the real output and a short explanation. The tasks in Sections 3 and 4 also show the result or one number, so that you can check your answer first. In Section 5 you enter the tasks that you did not solve, and a small program prints the sections to repeat.
+
+*Source.* The format and the kinds of tasks follow the review notebooks of the Python course in [Advanced-Quantitative-Research-Methods](https://github.com/ChrisW09/Advanced-Quantitative-Research-Methods) (MIT licence, Copyright (c) 2024 Python Data Science Course). The tasks are new.
+
 ## How these notebooks work
 
-Every notebook opens with a Colab badge and a metadata line (module · estimated time · difficulty), then teaches in a steady rhythm: short prose-first sections, each followed by runnable cells, with **✋ Quick exercise (~2 min)** checkpoints embedded right where a concept lands. Solutions are collapsible (`<details>` blocks) and were executed in a fresh kernel, so what you see is what actually runs. Each lesson ends with a 🔮 predict-the-output warm-up, 🧪 practice exercises (⭐ difficulty-rated, always including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways, and a ✅ self-assessment checklist. All six notebooks run **100% offline** and are fully self-contained — no datasets to download, no API keys; every ticket queue, latency log, and customer record is generated inline.
+Every notebook opens with a Colab badge and a metadata line (module · estimated time · difficulty), then teaches in a steady rhythm: short prose-first sections, each followed by runnable cells, with **✋ Quick exercise (~2 min)** checkpoints embedded right where a concept lands. Solutions are collapsible (`<details>` blocks) and were executed in a fresh kernel, so what you see is what actually runs. Each lesson ends with a 🔮 predict-the-output warm-up, 🧪 practice exercises (⭐ difficulty-rated, always including a "Debug me 🐞"), 🧠 stretch exercises, a 🎁 bonus mini-project, key takeaways, and a ✅ self-assessment checklist. The appendix is different: it has no checkpoints, only tasks and solutions. All notebooks run **100% offline** and are fully self-contained — no datasets to download, no API keys; every ticket queue, latency log, and customer record is generated inline.
+
+*Diagrams.* The pictures of the loops, the slices, the nested dictionary, and `print` and `return` (Notebooks 2–5) repeat the numbers of the code next to them. Most of the ideas for them come from the Python course in [Advanced-Quantitative-Research-Methods](https://github.com/ChrisW09/Advanced-Quantitative-Research-Methods) (MIT licence, Copyright (c) 2024 Python Data Science Course). They are drawn anew by `scripts/draw_diagrams.py`.
 
 ## Where next
+
+🔁 Do you want to check first what has stuck? The mixed review `A1_mixed_review_python.ipynb` takes about two hours.
 
 → **Module 2 — Data Science** (`../02_data_science/07_pandas_fundamentals.ipynb`) — the first real use of your new OOP fluency: a pandas `DataFrame` is exactly the kind of object you just learned to read, with attributes (`df.shape`), methods (`df.groupby()`), and dunder magic (`df["col"]`) everywhere.
 

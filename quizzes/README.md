@@ -2,7 +2,7 @@
 
 > 🧭  [🏠 Course home](../README.md)  ·  [🏎️ Fast track](../fast_track/)
 
-Seventeen short multiple-choice quizzes — one per content module (Modules 1–11, 13–14 and 16–19; Module 15 is the two capstones, which *are* the assessment, and Module 12 — DeepTab — is an optional reference track). Each one is **five questions, ~10 minutes**, and tests whether the module's ideas actually stuck.
+Eighteen short multiple-choice quizzes — one per content module (Modules 1–11, 13–14 and 16–20; Module 15 is the two capstones, which *are* the assessment, and Module 12 — DeepTab — is an optional reference track). Each one is **five questions, ~10 minutes**, and tests whether the module's ideas actually stuck.
 
 | Module | Covers | File |
 |---|---|---|
@@ -23,6 +23,7 @@ Seventeen short multiple-choice quizzes — one per content module (Modules 1–
 | 17 | Django for AI Web Apps (labs) | [`quiz_17_django.ipynb`](./quiz_17_django.ipynb) |
 | 18 | Compound AI Evaluation (NB 53 + lab) | [`quiz_18_compound_ai_evaluation.ipynb`](./quiz_18_compound_ai_evaluation.ipynb) |
 | 19 | Containers & Docker (mini-book + lab) | [`quiz_19_containers_docker.ipynb`](./quiz_19_containers_docker.ipynb) |
+| 20 | Typed Decision Models (NB 54 + lab) | [`quiz_20_typed_decision_models.ipynb`](./quiz_20_typed_decision_models.ipynb) |
 
 ## How to use the quizzes
 
