@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify that references in markdown / notebooks / LaTeX resolve to real files.
 
-Catches drift between documentation and the actual repository layout. Three checks:
+Catches drift between documentation and the actual repository layout. Four checks:
 
 1. NB-number references — "NB 7" / "NB7" / "NB 24–28" / "NB 29-31", "Notebook 7" /
    "Notebooks 24–28", LaTeX forms like "NB~43", "NB 17--19" — must name a notebook
@@ -18,6 +18,10 @@ Catches drift between documentation and the actual repository layout. Three chec
    left to the Sphinx -W build when they come from a docs_site/ page, and reported
    as broken from anywhere else (on GitHub those pages never exist). The result is
    the same whether or not the docs were built.
+4. Pictures inside a notebook — must be embedded in the markdown text
+   (![alt](data:image/png;base64,…)), not stored as a cell attachment
+   (![alt](attachment:x.png)): GitHub and Jupyter show attachments, Google Colab
+   does not.
 
 Historical / archival content (previous_versions/, docs/, COURSE_REVIEW_REPORT.md)
 intentionally describes old states and is skipped.
@@ -96,6 +100,10 @@ def iter_text_files():
             yield p
 
 
+# Embedded pictures are long base64 strings. Their letters mean nothing, so drop them
+# (by chance they could contain something like "NB97").
+DATA_URI_RE = re.compile(r"data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]*")
+
 # Fenced code blocks in markdown may contain literal "NB n"-looking examples;
 # drop them before matching.
 MD_FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
@@ -119,7 +127,7 @@ def extract_text(path: Path) -> str:
         for c in nb.get("cells", []):
             if c.get("cell_type") == "markdown":
                 chunks.append("".join(c.get("source", [])))
-        return "\n".join(chunks)
+        return DATA_URI_RE.sub("data:", "\n".join(chunks))
     return ""
 
 
@@ -188,7 +196,7 @@ def markdown_prose(path: Path) -> str:
                          if c.get("cell_type") == "markdown")
     else:
         text = path.read_text(encoding="utf-8", errors="ignore")
-    return CODE_RE.sub("", text)
+    return CODE_RE.sub("", DATA_URI_RE.sub("data:", text))
 
 
 def link_target_exists(source: Path, target: str) -> bool:
@@ -249,6 +257,17 @@ def find_broken_links() -> tuple[list[tuple[Path, str]], list[tuple[Path, str]]]
     return missing_files, broken_links
 
 
+def find_attachments() -> list[Path]:
+    """Run check 4 over the live tree.
+
+    Returns
+    -------
+    list of pathlib.Path
+        Notebooks that show a picture from a cell attachment.
+    """
+    return [p for p in iter_link_files() if p.suffix == ".ipynb" and "(attachment:" in markdown_prose(p)]
+
+
 def main() -> int:
     existing = discover_nb_numbers()
     if not existing:
@@ -296,6 +315,16 @@ def main() -> int:
         status = 1
     if not (missing_files or broken_links):
         print("✅ All notebook filenames and relative links resolve.")
+
+    attachments = find_attachments()
+    if attachments:
+        print(f"❌ {len(attachments)} notebook(s) store a picture as an attachment, which Google Colab does not show:")
+        for path in attachments:
+            print(f"  {path.relative_to(ROOT)}")
+        print("Embed it in the markdown text instead: ![alt](data:image/png;base64,…)")
+        status = 1
+    else:
+        print("✅ All pictures in notebooks are embedded in the text, so Colab shows them.")
     return status
 
 
