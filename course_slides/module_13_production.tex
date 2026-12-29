@@ -949,7 +949,7 @@ if __name__ == "__main__":
   \source{Notebook 45, section 6. Both commands were run for this slide}
   \note{\textbf{About 3 minutes, only if somebody asks.} The module \texttt{argparse} belongs to Python. You tell it which words and numbers the command expects, and it checks the input and writes a help text for free. The real work is one line: \texttt{call\_cost(...)}.\par
   \textbf{The one point:} the last line hands the result of \texttt{main} to the computer. This is the exit code. Without it, a clock cannot know that something went wrong.\par
-  \textbf{Good to know:} in the notebook, \texttt{cli.py} repeats the two prices as defaults of \texttt{--in-price} and \texttt{--out-price}. That is a second copy again. When the price changes, two files have to change. The version on this slide has only one place.}
+  \textbf{Good to know:} in the notebook, the command has two more options, \texttt{--in-price} and \texttt{--out-price}. If you leave them out, the prices come from \texttt{cost.py}. So each price still stands in only one place.}
 \end{frame}
 
 % ==================================================================

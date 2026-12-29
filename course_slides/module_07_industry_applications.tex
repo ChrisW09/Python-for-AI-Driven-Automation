@@ -383,7 +383,7 @@
     \node[sub] at (0.35,-1.1) {this many have also bought};
     % calculated with the data of Notebook 25, section 5: 591 customers with a laptop
     % right-hand bars: test of section 6, but the hidden product is removed from the row of its customer BEFORE the similarities
-    % and the bestsellers are calculated: 75.6, 60.1 and 51.6 %. The notebook prints 85.39 and 59.18 %, there it stays in the table (a leak)
+    % and the bestsellers are calculated. The notebook prints 75.66 and 60.02 %, its text says about 52 % for chance (51.6 %)
     % on average 6.5 of the 12 products are not owned yet (hidden product included), the mean of 3/n is 0.516
     \foreach \i/\ic/\t/\v/\c in {0/\faPlug/a dock/69/cTeal,1/\faDesktop/a monitor/67/cTeal,2/\faHeadphones/a headset/64/cTeal,3/\faCoffee/coffee/38/cGray}{
       \node[inner sep=0pt,text=\c,font=\normalsize] at (0.62,-1.79-\i*0.77) {\ic};
@@ -400,11 +400,11 @@
     \draw[cGray!70,line width=0.8pt] (7.95,-3.95) -- (14.25,-3.95);
   \end{canvas}
   \punch{The method knows nothing about laptops. It counts \textbf{who buys what together}.}
-  \source{Notebook 25, sections 5 and 6, own calculation. The notebook prints 85\,\%, because its method has seen the hidden purchases}
+  \source{Notebook 25, sections 5 and 6. The left side was calculated with the data of the notebook}
   \note{\textbf{About 3 minutes.} Left: of 100 customers with a laptop, 69 also have a dock, but only 38 have bought coffee. So the shop shows the dock, the monitor and the headset to a customer who has only a laptop. The method is called \emph{collaborative filtering}.\par
   \textbf{Right:} for each of 1,068 customers we hide the product that they bought last, and the method suggests three products. In 76 per cent of the cases the hidden product is among them.\par
   \textbf{Question for the room:} ``Is 76 per cent good?'' Look at the other bars first. The shop has only 12 products, and a customer already owns about half of them. With three random ones from the rest, chance alone is right in 52 per cent of the cases.\par
-  \textbf{If somebody asks about 85 per cent:} this is the number in the notebook. There, the hidden purchases are still in the table from which the similarities come. So the method has already seen a part of the answer. This is a small leak (\aidaid{features}), and it makes the result look better than it is.\par
+  \textbf{A trap in this test:} hide the purchase first, then count who buys what together. If the hidden purchases stay in the table, the method has already seen a part of the answer. This is a leak (\aidaid{features}), and the result would be 85 per cent instead of 76.\par
   \textbf{Good to know:} a new product that nobody has bought is never suggested. This is called \emph{cold start}, see appendix slide \aidaid{reccode}.}
 \end{frame}
 
@@ -432,9 +432,9 @@
     \node[anchor=west,inner sep=0pt,align=left,font=\normalsize] at (11.7,-3.7) {Which half\\ \textbf{buys more}?};
   \end{canvas}
   \punch{\textbf{Decision:} first show them to half of the customers, then compare.}
-  \source{Notebook 25, section 6. The rates of the two groups were calculated as on slide \aidalecno{recommend}, 843 and 225 purchases}
-  \note{\textbf{About 3 minutes. This is the trap of this field.} Of the 1,068 hidden purchases, 843 were products that the customer had bought before, for example coffee again. The method suggests most of them. But a customer who buys coffee every month does not need the hint.\par
-  \textbf{The point:} the other 225 purchases were really new for the customer. Here the method finds half of them. By chance it would be 43 per cent, with bestsellers 36. The advantage is much smaller.\par
+  \source{Notebook 25, section 6. The rates of the two groups were calculated as on slide \aidalecno{recommend}, 842 and 226 purchases}
+  \note{\textbf{About 3 minutes. This is the trap of this field.} Of the 1,068 hidden purchases, 842 were products that the customer had bought before, for example coffee again. The method suggests most of them. But a customer who buys coffee every month does not need the hint.\par
+  \textbf{The point:} the other 226 purchases were really new for the customer. Here the method finds half of them. By chance it would be 43 per cent, with bestsellers 36. The advantage is much smaller.\par
   \textbf{Question for the room:} ``Why is even a perfect hit rate no proof?'' The test looks at purchases that happened without any suggestion.\par
   \textbf{Good to know:} it is the same idea as the group without an offer in Part~1. Notebook A2 shows how to plan such an experiment.}
 \end{frame}
@@ -1069,16 +1069,16 @@ print(recommend(0))  # toner 3.01, whiteboard 2.62, desk 2.45
         \footnotesize Old sales, the weekday, planned promotions, the weather forecast.
       \end{keybox}
       \begin{badbox}[\strut Forbidden: today's own number]
-        \footnotesize An average that includes today is a leak. The score hides it: 0.587 with, 0.582 without.
+        \footnotesize An average that includes today is a leak. The score hides it: 0.618 with, 0.609 without.
       \end{badbox}
     \end{column}
   \end{columns}
-  % 0.582: calculated with the solution code of Notebook 26, exercise 3 (the notebook prints only 0.587)
-  \source{Notebook 26, section 2 and exercise 3 (machines). The score 0.582 was calculated with the solution of the exercise}
+  % 0.609: calculated with the solution code of Notebook 26, exercise 3 (the notebook prints only 0.618)
+  \source{Notebook 26, section 2 and exercise 3 (machines). The score 0.609 was calculated with the solution of the exercise}
   \note{\textbf{About 3 minutes, only if somebody asks.} The model does not know what time is. So we put the past into columns. On 24 November, only the column ``promotion'' tells it that this Monday is different.\par
   \textbf{The table below:} ``Impulse'' is the product from the lecture. The two others hardly react to promotions. There the simple method is as good or better.\par
   \textbf{Question for the room:} ``Why seven days before, and not the day before?'' The shop orders for a whole week.\par
-  \textbf{The red box:} a small model for the machines gets a PR-AUC of 0.587 with the leak and 0.582 without. The first model cannot work in real life.}
+  \textbf{The red box:} a small model for the machines gets a PR-AUC of 0.618 with the leak and 0.609 without. The first model cannot work in real life.}
 \end{frame}
 
 % ------------------------------------------------------------------

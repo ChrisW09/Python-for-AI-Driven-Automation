@@ -664,7 +664,7 @@
       \end{keybox}
     \end{column}
   \end{columns}
-  \source{Notebook 33, sections 2 and 3, as of December 2026. We added Git, because section 6 needs it}
+  \source{Notebook 33, sections 2 and 3, as of December 2026}
   \note{\textbf{About 2 minutes, only if somebody asks.} The later steps need the earlier ones. Only step~2 has a waiting time. So apply first and do steps 3 to 5 while you wait.\par
   \textbf{Windows:} in step~3, tick the box ``Add Python to PATH'' before you click on install. Otherwise step~6 often fails.\par
   \textbf{Good to know:} the notebook uses GitHub Copilot, because it is free for students. The way of working is the same with other assistants. Deck 01 explains every step in detail, also for Git.}
@@ -880,9 +880,9 @@ for customer in (1001, 1001, 1001):
     \toprule
     \textbf{Question} & \textbf{Name} & \textbf{Always ``stays''} & \textbf{Trial run} & \textbf{Goal} \\
     \midrule
-    How often is the model right? & accuracy & 0.80 & 0.83 & clearly above 0.80 \\
+    How often is the model right? & accuracy & 0.80 & 0.83 & above 0.80 \\
     How many of those who leave does it find? & recall & \textbf{\color{cRed}0} & \textbf{0.42} & your decision \\
-    One customer leaves, one stays. How often does the one who leaves get the higher risk? & ROC-AUC & \textbf{\color{cRed}0.50} & \textbf{0.84} & at least 0.85 \\
+    One customer leaves, one stays. How often does the one who leaves get the higher risk? & ROC-AUC & \textbf{\color{cRed}0.50} & \textbf{0.84} & clearly above 0.50 \\
     \bottomrule
   \end{tabularx}
   \vspace{10pt}
@@ -901,7 +901,7 @@ for customer in (1001, 1001, 1001):
   \source{Goals from Notebook 34, section 5. Our trial run is the one from Deck 01. Your numbers will be different}
   \note{\textbf{About 3 minutes, only if somebody asks.} The first row looks harmless: 0.83 against 0.80. The second row shows the difference. The third one asks whether customers who leave really get a higher risk than those who stay. 0.5 is like tossing a coin, and 1 is perfect. If both get the same risk, this counts as a half. So ``everybody stays'' gets 0.50.\par
   \textbf{The one point:} one number is never enough, and it always needs a comparison.\par
-  \textbf{Good to know:} our trial run just missed the goal of the notebook, 0.84 instead of 0.85. Whether 0.42 is enough depends on what a call costs and what a lost customer costs.}
+  \textbf{Good to know:} your assistant invents other data, so your numbers will be different, too. Whether 0.42 is enough depends on what a call costs and what a lost customer costs.}
 \end{frame}
 
 % ==================================================================
