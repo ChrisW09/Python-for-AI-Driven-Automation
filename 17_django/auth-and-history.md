@@ -31,7 +31,7 @@ LOGIN_REDIRECT_URL = "/history/"      # where a fresh login lands
 LOGOUT_REDIRECT_URL = "/"             # where logout drops you
 ```
 
-**3. Give the login view a template.** By convention it looks for `registration/login.html`. Ours is nine lines (`scoring/templates/registration/login.html`) — extend the base, render `{{ form.as_p }}`, add a button. The *view logic* — checking the password, creating the session, redirecting — is all Django's.
+**3. Give the login view a template.** By convention it looks for `registration/login.html`. Ours is 13 short lines (`scoring/templates/registration/login.html`) — extend the base, render `{{ form.as_p }}`, add a button. The *view logic* — checking the password, creating the session, redirecting — is all Django's.
 
 ## Protecting a view: one decorator
 

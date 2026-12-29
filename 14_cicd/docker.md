@@ -96,7 +96,7 @@ flowchart TD
 Notice the asymmetry: in the VM column, every app drags along an entire **Guest
 OS**. In the container column, the apps share one kernel and the Docker engine
 keeps them isolated. That is why a container image for a Python service might be
-~150 MB while an equivalent VM image is several gigabytes, and why a container
+~200 MB while an equivalent VM image is several gigabytes, and why a container
 starts in well under a second.
 
 Practical consequence for you: on macOS or Windows there is *no* Linux kernel to
@@ -116,9 +116,9 @@ first `docker` command after a reboot is a little slow.
 
 ## 3. Images: the recipe
 
-> 💡 **Intuition:** A Docker **image** is a **recipe** — a frozen, immutable set
-> of instructions and ingredients. It describes exactly how to assemble an
-> environment, but it isn't running anything yet, the same way a recipe card
+> 💡 **Intuition:** A Docker **image** is a **recipe that brings its own kitchen**
+> (§1) — a frozen, immutable set of instructions, ingredients and tools. It
+> contains everything that the program needs around it, but it isn't running anything yet, the same way a recipe card
 > isn't dinner.
 
 Technically, an **image** is a read-only, layered filesystem snapshot plus some
