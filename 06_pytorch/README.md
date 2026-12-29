@@ -17,7 +17,7 @@
    nn.Module → the 5-step         dropout · weight decay        the honest bake-off vs GBM
    training loop · churn MLP      early stopping · schedules    sklearn wrapper · export
    vs logistic baseline           save/load · seeds · 4 bugs    → serving
-                    └────────────────── one dataset throughout: the NB 17/18 SaaS churn customers ─┘
+                    └── SaaS churn customers like in NB 17/18 (NB 22: a new sample with a region) ─┘
 ```
 
 Everything in this module runs **100% offline** — PyTorch is a local library, not a service: no API key, no network, and every model trains on a laptop CPU in seconds (the datasets are small on purpose). **Google Colab has PyTorch preinstalled**, so the Colab badges just work; locally, one `pip install torch` (CPU wheel) is the only extra. Without torch installed, every runtime cell checks `HAS_TORCH` and skips gracefully — the code stays readable either way.
@@ -94,7 +94,7 @@ The business lesson. First, deep learning's genuinely new gift to tabular data: 
 
 ## How these notebooks work
 
-Each lesson follows the course rhythm: short teaching sections punctuated by **✋ Quick exercise (~2 min)** checkpoints with collapsible solutions (executed in a fresh kernel), then a graded block — 🧪 practice exercises (⭐-rated, each set with a 🐞 debug-me), 🧠 stretch exercises, and a 🎁 bonus mini-project — closing with key takeaways, a ✅ self-assessment and the 🚀 next step. One dataset (the NB 17/18 SaaS churn customers) carries through all three lessons, so every new mechanism lands on familiar ground.
+Each lesson follows the course rhythm: short teaching sections punctuated by **✋ Quick exercise (~2 min)** checkpoints with collapsible solutions (executed in a fresh kernel), then a graded block — 🧪 practice exercises (⭐-rated, each set with a 🐞 debug-me), 🧠 stretch exercises, and a 🎁 bonus mini-project — closing with key takeaways, a ✅ self-assessment and the 🚀 next step. The same kind of data (SaaS churn customers like in NB 17/18; NB 22 draws a new sample with a region) carries through all three lessons, so every new mechanism lands on familiar ground.
 
 ## Where next
 

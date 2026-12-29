@@ -116,7 +116,7 @@ The consequence you should carry with you: **"Docker" is now one brand of client
 
 A **virtual machine** runs on a **hypervisor** — software (like KVM, Hyper-V, or VMware) that simulates hardware: virtual CPUs, virtual disks, virtual network cards. On that fake hardware, the VM boots a complete **guest operating system** with **its own kernel**. The guest kernel genuinely believes it owns a machine.
 
-A **container** boots nothing. It is an ordinary process (tree) started by the **host's** kernel — the same kernel every other process uses — but launched inside namespaces (private views of the filesystem, process table, network…) and cgroups (resource caps). There is no guest kernel, no virtual hardware, no boot sequence. "Starting a container" is starting a process with extra kernel bookkeeping, which is why it takes milliseconds.
+A **container** boots nothing. It is an ordinary process (tree) started by the **host's** kernel — the same kernel every other process uses — but launched inside namespaces (private views of the filesystem, process table, network…) and cgroups (resource caps). There is no guest kernel, no virtual hardware, no boot sequence. "Starting a container" is starting a process with extra kernel bookkeeping, which is why it takes milliseconds. (From the command `docker run` until your program starts, it takes a little longer, usually still less than a second, because the client, the daemon and the file system have work to do as well.)
 
 ```mermaid
 flowchart TD

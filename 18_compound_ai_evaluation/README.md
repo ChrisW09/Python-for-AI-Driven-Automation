@@ -6,7 +6,7 @@
 
 **Goal:** Learn to answer the question every AI team eventually faces: *we changed the pipeline and quality moved — **which change actually did it, and is the difference real?*** The tool for that question is a century of **design of experiments** (factorial designs, replication, mixed-effects models) pointed at compound AI systems — and **[CAFE](https://github.com/fabian-lu/Cafe)** (*Compound-AI Factorial Evaluation*, [cafe-ai.de](https://cafe-ai.de)), the open-source library that packages the whole workflow: factorial designs over your pipeline's knobs, an LLM-judge layer, scale-correct statistical attribution, cost/quality Pareto frontiers, and a self-hostable web platform.
 
-**Estimated time:** 1.5–2 hours for the lesson notebook, plus 60–75 minutes for the hands-on lab.
+**Estimated time:** 75–90 minutes for the lesson notebook (up to 2 hours with all exercises), plus 60–75 minutes for the hands-on lab.
 
 **Prerequisites:** Module 8 — especially NB 32 (evaluation & observability: golden datasets, LLM-as-judge) and NB 29 (retrieval). The statistics (ANOVA, p-values, effect sizes) are introduced from scratch, but NB 10's statistics primer makes them land faster. Module 16's Meridian company returns as the running example.
 
@@ -47,7 +47,7 @@ Add **replication** (running each configuration several times) and statistics ca
 
 | # | Notebook | ⏱ Time | Difficulty | What you'll learn |
 |---|---|---|---|---|
-| 53 | `53_compound_ai_evaluation_cafe.ipynb` | ~1.5 h | Intermediate–Advanced | The attribution problem, factors/levels/configurations, replication vs LLM noise, ANOVA with interactions and effect sizes, ordinal-rubric caveats (CLMM), cost/quality Pareto frontiers, and the CAFE library |
+| 53 | `53_compound_ai_evaluation_cafe.ipynb` | 75–90 min | Intermediate–Advanced | The attribution problem, factors/levels/configurations, replication vs LLM noise, ANOVA with interactions and effect sizes, ordinal-rubric caveats (CLMM), cost/quality Pareto frontiers, and the CAFE library |
 | Lab 01 | `lab01_factorial_capstone_eval.ipynb` | 60–75 min | Intermediate–Advanced | Hands-on: run the full factorial-evaluation loop on the Module 15 capstone assistant — design, replication, ANOVA attribution, Pareto frontier, ship decision |
 
 ## Notebook guide

@@ -32,7 +32,7 @@ The view logs a prediction with one line:
 
 ```python
 Prediction.objects.create(tenure_months=3, monthly_charges=95, ...,
-                          probability=0.81, will_churn=True)
+                          probability=0.9541, will_churn=True)
 ```
 
 …and reading is just as fluent:

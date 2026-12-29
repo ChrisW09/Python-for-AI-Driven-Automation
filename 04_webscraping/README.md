@@ -101,7 +101,7 @@ Each lesson follows the course rhythm: short teaching sections punctuated by **�
 
 ## Where next
 
-→ **Module 5 — Machine Learning** (`../05_machine_learning/`) — the spine continues. What you collect here feeds **Module 8 — AI Engineering** (`../08_ai_engineering/`) for RAG and document processing, and the **Module 15 capstones** (`../15_capstones/`) turn it into end-to-end projects.
+→ **Module 5 — Machine Learning** (`../05_machine_learning/`) — the spine continues. What you collect here feeds **Module 8 — AI Engineering** (`../08_ai_engineering/`) for RAG and document processing, and the **Module 15 capstones** (`../15_capstones/`) show how such data becomes an end-to-end project.
 
 ---
 

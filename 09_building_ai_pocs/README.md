@@ -111,7 +111,7 @@ The pipeline is dissected step by step — ingestion, chunking strategies, embed
 
 The final notebook of Module 9 covers the *infrastructure* layer (vector databases) and the *behaviour* layer (agentic AI) — together they take the RAG POC from "one-PDF demo" to "actually useful AI system", framed by the three-level ladder **Just-LLM → LLM + RAG → LLM + RAG + Agent**. For ChurnScope this ties off two loose ends: NB 35's librarian kept its library in memory (restart = index gone), so Part A gives it a persistent, scalable shelf; and ChurnScope so far only *answers*, so Part B gives it the ability to *act*.
 
-**Part A** times brute-force kNN, shows why O(n) doesn't scale and how an ANN index prunes the search, tours the vector-database landscape (FAISS, Chroma, Qdrant, Weaviate, Pinecone, pgvector) with a selection heuristic, and shows insert/query with Chroma in 15 lines. **Part B** defines an agent as LLM + Tools + Memory + Planning, walks JSON-schema tool calling end-to-end, traces the ReAct loop with a travel-planning agent, and weighs when multi-agent pays for its coordination overhead. Two POCs close the module: a **semantic product search** on Chroma and a **command-line ReAct agent**.
+**Part A** times brute-force kNN, shows why O(n) doesn't scale and how an ANN index prunes the search, tours the vector-database landscape (FAISS, Chroma, Qdrant, Weaviate, Pinecone, pgvector) with a selection heuristic, and shows insert/query with Chroma. **Part B** defines an agent as LLM + Tools + Memory + Planning, walks JSON-schema tool calling end-to-end, traces the ReAct loop with a travel-planning agent, and weighs when multi-agent pays for its coordination overhead. Two POCs close the module: a **semantic product search** on Chroma and a **command-line ReAct agent**.
 
 **Learning objectives:**
 - Explain what makes a vector database different from SQL/NoSQL and when each is right.
@@ -123,7 +123,7 @@ The final notebook of Module 9 covers the *infrastructure* layer (vector databas
 
 **Sections:**
 - Part A — 1 Vector embedding refresher · 2 Traditional DB vs vector DB · 3 The vector-database landscape
-- 4 Inserting and querying — Chroma in 15 lines · 5 POC 1 — Semantic Product Search with Chroma
+- 4 Inserting and querying with Chroma · 5 POC 1 — Semantic Product Search with Chroma
 - Part B — 6 Defining an agent · 7 JSON and JSON Schema primer · 8 How tool calling actually works
 - 9 Memory — short-term vs long-term · 10 Planning — task decomposition · 11 The ReAct loop
 - 12 Multi-agent — when and when not · 13 Example agent workflows
@@ -131,7 +131,7 @@ The final notebook of Module 9 covers the *infrastructure* layer (vector databas
 
 **Practice:** 4 ✋ quick checkpoints · 5 🧪 practice exercises (⭐–⭐⭐, incl. Debug me 🐞) · 4 🧠 stretch exercises (⭐⭐⭐) · 🎁 bonus mini-project ("Ship a small agent that earns its keep")
 
-**Files/datasets:** none read in-notebook — kNN/ANN demos run on NumPy arrays and the tool-calling walkthrough is simulated with plain JSON, no API key.
+**Files/datasets:** none read in-notebook — the brute-force kNN demo runs on NumPy arrays (the ANN indexes are explained, not run) and the tool-calling walkthrough is simulated with plain JSON, no API key.
 
 ## How these notebooks work
 

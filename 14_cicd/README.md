@@ -79,7 +79,7 @@ You will need (we'll walk you through getting each one):
 
 - A free **GitHub** account (for code hosting, Actions, and GHCR).
 - **Docker Desktop** installed locally (so you can build and run containers on your machine).
-- Eventually, a cheap **cloud server** (around $5–6/month) and a **domain name** (around $10–15/year) for the live-deployment chapters. You can read and follow most chapters without spending a cent.
+- Eventually, a cheap **cloud server** (around $5–6/month in 2026) and a **domain name** (around $10–15/year) for the live-deployment chapters. You can read and follow most chapters without spending a cent.
 
 > 💡 **Intuition:** You don't need to buy anything to *learn* this module. The server and domain are only required for the final "go live for real" chapters. Everything before that runs on your laptop.
 

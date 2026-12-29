@@ -544,7 +544,7 @@
   \source{Notebook 12, section 9: forecast of 28 June 2026. Shown: 3 of 5 columns}
   \note{\textbf{About 4 minutes.} \emph{Extract}: the program sends four letters, one per city, and tries again if necessary. \emph{Transform}: it puts the answers below each other, one row per city and day. \emph{Load}: it saves the table as a file. Nobody types the 84 numbers from the first slide.\par
   \textbf{The point:} the word is new, the pattern is not. Many reports in a company are built like this.\par
-  \textbf{Question for the room:} ``Tokyo does not answer. What does the file look like?'' It has 21 rows and looks fine. The program in the notebook saves it anyway. The version on appendix slide \aidaid{etlcode} stops with an error.\par
+  \textbf{Question for the room:} ``Tokyo does not answer. What does the file look like?'' It would have 21 rows and look fine. So the program in the notebook counts the rows first. If one city is missing, it prints a warning and saves nothing. The version on appendix slide \aidaid{etlcode} stops with an error.\par
   \textbf{Good to know:} 28 rows are a first check. It does not find a day that is there twice. And here a person starts the program. Module~13 shows how it starts alone.}
 \end{frame}
 
@@ -1208,9 +1208,9 @@ forecast.to_csv("forecast.csv", index=False)    # load
       \end{card}
     \end{column}
   \end{columns}
-  \source{Notebook 12, section 9. The two stops are new}
+  \source{Notebook 12, section 9. The notebook prints a warning instead of the two stops}
   \note{\textbf{About 3 minutes, only if somebody asks.} The function asks for one city and makes a small table. The three lines below it are the pipeline: extract, transform, load.\par
-  \textbf{What is different from the notebook?} There, a city without an answer is left out, and the file is written anyway. In a company you want to know about it.\par
+  \textbf{What is different from the notebook?} There, the program prints a warning and saves nothing if a city is missing. That is enough while somebody is watching. A program that runs alone at night should stop with an error. Then the scheduler can send somebody a message.\par
   \textbf{Question for the room:} ``Is it better to stop, or to save three cities?'' Both can be right. If you save them, write into the report which city is missing.}
 \end{frame}
 
