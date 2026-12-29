@@ -152,7 +152,7 @@ The earlier modules teach *technique*; this one teaches *judgement* — Modules 
 
 ## Where next
 
-→ Module 16 is the **last core module**. The optional ones are **Module 14** (`../14_cicd/`), **Module 17 — Django** (`../17_django/`), **Module 18 — Compound AI Evaluation** (`../18_compound_ai_evaluation/`) and **Module 19 — Containers & Docker** (`../19_containers_docker/`).
+→ Module 16 is the **last core module**. The optional ones are **Module 14** (`../14_cicd/`), **Module 17 — Django** (`../17_django/`), **Module 18 — Compound AI Evaluation** (`../18_compound_ai_evaluation/`), **Module 19 — Containers & Docker** (`../19_containers_docker/`) and **Module 20 — Typed Decision Models** (`../20_typed_decision_models/`).
 
 → If you read this module early, go on with **Module 8 — AI Engineering** (`../08_ai_engineering/27_llm_fundamentals.ipynb`) and **Module 15 — Capstones** (`../15_capstones/`). The capstones make many of the Module 16 ideas concrete.
 
