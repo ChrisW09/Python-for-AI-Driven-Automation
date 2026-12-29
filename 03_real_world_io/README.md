@@ -40,7 +40,7 @@
 
 One question threads the whole notebook: *"What's the weather going to do this week?"* You start by asking the Open-Meteo API for the current temperature in Berlin, and every new idea — status codes, headers, retries, pagination — earns its keep by making that same weather question more robust. By the last section the pieces snap together into a real **E**xtract–**T**ransform–**L**oad pipeline that pulls a 7-day forecast for four cities (Berlin, London, New York, Tokyo) into a tidy CSV. A second, fake API (JSONPlaceholder) is borrowed for two detours weather can't demonstrate: POST and pagination.
 
-The mental model throughout: *talking to an API is like mailing a letter and waiting for the reply* — you format an envelope (method + URL + headers, plus a body for POST), `requests` is the courier, the server mails back a status code, headers, and body. The same patterns transfer directly to calling OpenAI, Anthropic, Stripe, Salesforce, or your internal data warehouse. Both APIs are free and keyless, and every networked cell degrades gracefully to a recorded response when there is no internet.
+The mental model throughout: *talking to an API is like mailing a letter and waiting for the reply* — you format an envelope (method + URL + headers, plus a body for POST), `requests` is the courier, the server mails back a status code, headers, and body. The same patterns transfer directly to calling OpenAI, Anthropic, Stripe, Salesforce, or your internal data warehouse. Both APIs are free and keyless. Without internet, a cell shows a recorded value, or it prints a message and skips the step.
 
 **Learning objectives:**
 - Send `GET` and `POST` requests with the **`requests`** library
@@ -64,7 +64,7 @@ The mental model throughout: *talking to an API is like mailing a letter and wai
 
 **Practice:** 3 ✋ quick exercises · 4 🧪 practice exercises (⭐–⭐⭐, incl. a Debug me 🐞) · 4 🧠 stretch exercises (⭐⭐⭐) · 1 🎁 bonus mini-project (a weekly weather dashboard built on the §9 `fetch_forecast` helper).
 
-**Files/datasets:** Writes **`forecast.csv`** (city, date, max/min temperature, precipitation — 7 days × 4 cities). The file is created when you run the notebook; it is not part of the repository. No input files needed.
+**Files/datasets:** Writes **`forecast.csv`** (city, date, max/min temperature, precipitation — 7 days × 4 cities). The file is created when you run the notebook and all four cities answer. It is not part of the repository. No input files needed.
 
 ### 13 · SQL Fundamentals with pandas — `13_sql_fundamentals.ipynb`
 
@@ -130,7 +130,7 @@ Everything runs offline: the hands-on BeautifulSoup cells parse a local HTML fix
 
 ## How these notebooks work
 
-Every notebook runs **100% offline**. NB 12 talks to two free, keyless public APIs (Open-Meteo and JSONPlaceholder) when you have internet, and every networked cell wraps its call in `try/except` with a graceful fallback to a recorded response — plus "offline proof" cells that model the whole request/response lifecycle with plain dicts. NB 13 never touches the network at all (in-memory SQLite), A1 scrapes a local HTML fixture and mocks the Firecrawl SDK, and A2 generates its 6M-row dataset inline and writes only to a scratch directory. Each lesson opens with a Colab badge and a metadata line (estimated time, difficulty), then follows the course rhythm: ✋ Quick exercise (~2 min) checkpoints with collapsible 💡 solutions, end-of-lesson 🧪 practice exercises (⭐-rated, including a "Debug me 🐞"), 🧠 stretch exercises, and a 🎁 bonus mini-project in the core lessons.
+Every notebook runs **100% offline**. NB 12 talks to two free, keyless public APIs (Open-Meteo and JSONPlaceholder) when you have internet, and every networked cell, except the *Debug me* exercise, wraps its call in `try/except`: without internet it shows a recorded value, or it prints a message and skips the step — plus "offline proof" cells that model the whole request/response lifecycle with plain dicts. NB 13 never touches the network at all (in-memory SQLite), A1 scrapes a local HTML fixture and mocks the Firecrawl SDK, and A2 generates its 6M-row dataset inline and writes only to a scratch directory. Each lesson opens with a Colab badge and a metadata line (estimated time, difficulty), then follows the course rhythm: ✋ Quick exercise (~2 min) checkpoints with collapsible 💡 solutions, end-of-lesson 🧪 practice exercises (⭐-rated, including a "Debug me 🐞"), 🧠 stretch exercises, and a 🎁 bonus mini-project in the core lessons.
 
 ## Where next
 
