@@ -87,14 +87,15 @@ The *engineering* twin of NB 47. One concrete artefact carries the whole noteboo
 The mental model here is a **factory assembly line for messages**: Classify is the stamping press, Validate is quality control, the rules engine is the sorting bins, RAG is the instruction-sheet attacher, and the final station packages everything into a report. Two things run alongside the belt — a **trace log** (the factory's CCTV) and an **eval gate** (the safety inspector who can shut the line down before a bad batch ships). The notebook opens with an ASCII architecture diagram that literally *is* the belt, then builds one station per section:
 
 ```
-raw feedback ──► Classify (LLM, JSON) ──► Validate (schema)
-                       │                        │
-                       ▼                        ▼
-                 Rules engine (priority)   RAG: ground answer in docs
-                       └──────────┬─────────────┘
-                                  ▼
-                        Aggregate + report ──► daily executive summary
-                                            └► cost / latency / eval trace
+raw feedback ──► Classify (LLM, JSON) ──► Validate (schema) ──► Rules engine (priority)
+                                                                  │              │
+                                                              p0 (urgent)    p1, p2, p3
+                                                                  ▼              ▼
+                                                          a human takes over   RAG: ground answer in docs
+                                                                  └──────┬───────┘
+                                                                         ▼
+                                                               Aggregate + report ──► daily executive summary
+                                                                                  └─► cost / latency / eval trace
 ```
 
 The finished artefact is ~250 lines of self-contained Python demonstrating every AI-engineering pattern in the course: a package-shaped `daily_run` function that refuses to ship a regressed prompt, processes all 50 messages end-to-end, computes a cost/latency/accuracy dashboard from its own trace, saves the trace to disk, and emits a five-bullet executive summary to (mock) Slack — the thing you point to in an interview when asked "what AI project have you built?".
@@ -140,4 +141,4 @@ From there, **what you build is up to you**.
 
 ---
 
-📝 **No quiz for this module** — the two capstones *are* the assessment (see the [quizzes README](../quizzes/README.md)). Ship both deliverables and you've passed.
+📝 **No quiz for this module** — the two capstones *are* the assessment (see the [quizzes README](../quizzes/README.md)). Finish the one that fits your goal and you have passed. Finish both and you have seen the job from both sides.
