@@ -18,7 +18,7 @@
                  ▼
       Is the page static HTML?  ── yes ─▶  Parse it yourself.
                  │                          (NB 14 — requests + BeautifulSoup)
-                 no  (JavaScript-rendered / anti-bot / messy)
+                 no  (JavaScript-rendered / messy / very many pages)
                  ▼
       Use a managed scraper.  ──────────▶  (NB 15 — Firecrawl → markdown / typed JSON)
 ```
@@ -54,7 +54,7 @@ The foundation: how to pull structured data out of raw HTML with `requests` + **
 
 ### 15 · Scraping with Firecrawl — `15_scraping_with_firecrawl.ipynb`
 
-When DIY scraping hits JavaScript rendering, anti-bot walls, or just messy markup, a **managed scraping API** that returns clean **markdown or typed JSON** earns its keep. This lesson is the fuller, dedicated treatment of **Firecrawl** (the Module 3 appendix [`../03_real_world_io/A1_web_scraping_firecrawl.ipynb`](../03_real_world_io/A1_web_scraping_firecrawl.ipynb) is the quick intro). Mental model: **give Firecrawl a URL, get back LLM-ready content** — scrape one page, crawl a whole site, map its URLs, or search the web.
+When DIY scraping hits JavaScript rendering, very many pages, or just messy markup, a **managed scraping API** that returns clean **markdown or typed JSON** earns its keep. This lesson is the fuller, dedicated treatment of **Firecrawl** (the Module 3 appendix [`../03_real_world_io/A1_web_scraping_firecrawl.ipynb`](../03_real_world_io/A1_web_scraping_firecrawl.ipynb) is the quick intro). Mental model: **give Firecrawl a URL, get back LLM-ready content** — scrape one page, crawl a whole site, map its URLs, or search the web.
 
 **Learning objectives:**
 - Explain when a managed scraper beats DIY — and when it's overkill for a static page.
@@ -91,7 +91,7 @@ The most important scraping lesson is often *don't scrape at all* — check for 
 1. **Check for an API before you scrape.** A clean, documented endpoint beats a brittle HTML parser every time (NB 16).
 2. **Be a polite guest.** Read `robots.txt`, set a `User-Agent`, throttle, cache, and say who you are — whether you're scraping HTML or hitting an API.
 3. **Parse defensively.** Real pages have missing fields and null values; `.find(...)` returns `None`. The 🐞 debug-me exercises in NB 14 and NB 16 are versions of that bug.
-4. **Escalate only when you must.** Static page → BeautifulSoup; JavaScript/anti-bot → a managed scraper; never reach for the heavy tool when three lines of `requests` would do.
+4. **Escalate only when you must.** Static page → BeautifulSoup; JavaScript or very many pages → a managed scraper; a block → stop, and look for an API or ask the owner; never reach for the heavy tool when three lines of `requests` would do.
 
 ## How these notebooks work
 
@@ -99,7 +99,7 @@ Each lesson follows the course rhythm: short teaching sections punctuated by **�
 
 ## Where next
 
-→ **Module 5 — Machine Learning** (`../05_machine_learning/`) — the spine continues. What you collect here feeds **Module 8 — AI Engineering** (`../08_ai_engineering/`) for RAG and document processing, and the **Module 15 capstones** (`../15_capstones/`) turn it into end-to-end projects.
+→ **Module 5 — Machine Learning** (`../05_machine_learning/`) — the spine continues. What you collect here feeds **Module 8 — AI Engineering** (`../08_ai_engineering/`) for RAG and document processing, and the **Module 15 capstones** (`../15_capstones/`) show how such data becomes an end-to-end project.
 
 ---
 
