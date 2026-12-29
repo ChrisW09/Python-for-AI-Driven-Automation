@@ -95,3 +95,5 @@ changes, also rerun `scripts/generate_course_images.py` for its infographics.
 - **Intentional bugs are content.** 🐞 Debug-me cells and anything marked "Buggy on purpose" / "💥" *should* error in committed output — don't "fix" them.
 - **Audit the sibling.** Most lessons have a fast-track mirror; a defect found in one almost always lives in the other.
 - **Never tune a decision threshold on the test set** — the course's most recurrent historical defect. Thresholds come from train/validation or from the economics (`D/V`, `PD* = m/(m+LGD)`), never from the eval argmax.
+- **Write amounts of money as code.** JupyterLab reads the text between two dollar signs as a formula, so
+  "$200 and a false alarm costs $5" loses its spaces and its dollar signs. A backslash does not help there. Write `` `$200` ``.
