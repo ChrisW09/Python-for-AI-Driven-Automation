@@ -156,7 +156,7 @@ on:
 ```
 
 - `workflow_dispatch:` lets a human start the workflow by clicking a button in the Actions tab. Perfect for a deploy you want to trigger on demand, or a one-off maintenance task.
-- `schedule:` runs the workflow on a timer using `cron` syntax. The five fields are `minute hour day-of-month month day-of-week`. `0 3 * * *` means "at minute 0 of hour 3, every day." Great for nightly builds, dependency-update checks, or cleanup. Note: scheduled times are always **UTC**.
+- `schedule:` runs the workflow on a timer using `cron` syntax. The five fields are `minute hour day-of-month month day-of-week`. `0 3 * * *` means "at minute 0 of hour 3, every day." Great for nightly builds, dependency-update checks, or cleanup. Note: the times are **UTC**, unless you add a time zone to the same list item, for example `timezone: "Europe/Berlin"`. With a time zone, 03:00 stays 03:00 in summer and in winter.
 
 You can list several triggers at once — a workflow can run on push, on PR, on a button click, *and* on a schedule.
 

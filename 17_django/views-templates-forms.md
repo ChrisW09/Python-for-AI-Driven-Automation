@@ -36,7 +36,7 @@ def index(request):
 
 `render(request, template, context)` is the workhorse: it fills the template with the context dict and returns an `HttpResponse`.
 
-> ⚠️ **The reload trap.** ChurnScope shows the result directly after the POST. If the user reloads the page, the browser sends the form again, and the same prediction is logged twice. Real apps answer a successful POST with a **redirect** (`return redirect("scoring:history")`): after that, a reload only repeats a harmless GET. This pattern is called *Post/Redirect/Get*.
+> ⚠️ **The reload trap.** ChurnScope shows the result directly after the POST. If the user reloads the page, the browser sends the form again, and the same prediction is logged twice. Real apps answer a successful POST with a **redirect** (`return redirect("scoring:history")`): after that, a reload only repeats a harmless GET. This pattern is called *Post/Redirect/Get*. If you build it into ChurnScope, one test goes red, and rightly so: `test_form_post_logs_prediction` expects status 200, and a redirect answers with 302. Change the test together with the view.
 
 ## Forms = validation you don't write twice
 
