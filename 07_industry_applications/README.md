@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Deep Learning with PyTorch](../06_pytorch/)  ·  [🏠 Course home](../README.md)  ·  [AI Engineering ▶](../08_ai_engineering/)
 
+> 🎓  **Lecture slides:** [Machine Learning in Industry](../course_slides/module_07_industry_applications.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Apply everything from Modules 1–5 to the four use-case families that dominate business data science in practice — and learn the one pattern they share: *model → money → decision*.
 
 **Estimated time:** 10–12 hours of focused study (core NB 23–26); the fourteen optional appendices add ~38 h 30 m.

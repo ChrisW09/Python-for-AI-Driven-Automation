@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Onboarding](../00_onboarding/)  ·  [🏠 Course home](../README.md)  ·  [Data Science ▶](../02_data_science/)
 
+> 🎓  **Lecture slides:** [Python Foundations](../course_slides/module_01_foundations.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Become fluent enough to read and write Python without friction. By the end of this module you will not be looking up "how do I make a list?" anymore.
 
 **Estimated time:** 9–12 hours of focused study (six notebooks of ~30–60 min each, plus exercises and mini-projects). The optional mixed review adds about 2 hours.

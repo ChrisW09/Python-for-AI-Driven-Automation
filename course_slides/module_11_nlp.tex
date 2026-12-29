@@ -1,0 +1,1240 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Language as Data: Topics and Sentiment -- lecture deck for Module 11 (folder 11_nlp)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% Which program printed the numbers: Notebook 41 = real BERTopic, Notebook 42 = the small stand-in (NMF),
+% Notebook 43 = real VADER and a real language model (DistilBERT, SST-2).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% The 36 notes of Notebook 41 on the map of meaning. Calculated: embeddings with all-MiniLM-L6-v2 (the model of
+% Notebook 41), then t-SNE to two dimensions (scikit-learn, cosine, perplexity 8, init pca, random_state 1).
+% Positions from 0 to 1, y upwards; the map is 1.43 times wider than high.
+\def\mapcloud{0.313/0.924,0.192/0.826,0.388/0.910,0.274/0.858,0.135/0.899,0.355/1.000,0.236/0.953}
+\def\mapchurn{0.268/0.465,0.310/0.540,0.376/0.541,0.347/0.453,0.214/0.671,0.223/0.547,0.290/0.645}
+\def\maphealth{0.514/0.130,0.575/0.263,0.432/0.061,0.553/0.337,0.469/0.160,0.476/0.001,0.646/0.214}
+\def\mapsport{0.067/0.050,0.038/0.166,0.245/0.083,0.000/0.235,0.089/0.125,0.217/0.000,0.213/0.155}
+\def\mapcooking{0.933/0.608,0.980/0.468,0.799/0.648,0.897/0.723,0.985/0.675,0.893/0.535,1.000/0.556,0.868/0.649}
+% \dots of one group: \mapgroup{list}{colour}{x}{y top}{width}{radius}
+\newcommand{\mapgroup}[6]{\foreach \u/\v in #1 {\fill[#2] ({#3+\u*#5},{#4-(1-\v)*#5/1.43}) circle (#6);}}
+\newcommand{\notemap}[4]{\mapgroup{\mapcloud}{cBlue}{#1}{#2}{#3}{#4}\mapgroup{\mapchurn}{cOrange}{#1}{#2}{#3}{#4}%
+  \mapgroup{\maphealth}{cRed}{#1}{#2}{#3}{#4}\mapgroup{\mapsport}{cGreen}{#1}{#2}{#3}{#4}\mapgroup{\mapcooking}{cPurple}{#1}{#2}{#3}{#4}}
+\newcommand{\notemapgray}[4]{\mapgroup{\mapcloud}{cGray}{#1}{#2}{#3}{#4}\mapgroup{\mapchurn}{cGray}{#1}{#2}{#3}{#4}%
+  \mapgroup{\maphealth}{cGray}{#1}{#2}{#3}{#4}\mapgroup{\mapsport}{cGray}{#1}{#2}{#3}{#4}\mapgroup{\mapcooking}{cGray}{#1}{#2}{#3}{#4}}
+% coloured areas behind the groups: \mapareas{x}{y top}{width}{strength of the colour}
+\newcommand{\mapareas}[4]{\foreach \cx/\cy/\rx/\ry/\c in {0.262/0.912/0.18/0.13/cBlue,0.295/0.56/0.135/0.155/cOrange,0.538/0.17/0.155/0.22/cRed,0.122/0.12/0.17/0.17/cGreen,0.905/0.597/0.145/0.18/cPurple}{%
+  \fill[\c!#4] ({#1+\cx*#3},{#2-(1-\cy)*#3/1.43}) ellipse [x radius={\rx*#3*1cm},y radius={\ry*#3/1.43*1cm}];}}
+
+\title[Language as Data]{Language as Data:\\ Topics and Sentiment}
+\subtitle{What do 50,000 messages talk about, and how do the people who wrote them feel?}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{11}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Language as Data: Topics and Sentiment (Module 11)},pdfsubject={Lecture slides for Module 11 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={topic modelling, BERTopic, STREAM, sentiment analysis, VADER, embeddings},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 43 in Colab in a second window, install the word list there (\texttt{pip install vaderSentiment}) and run the cells up to the end of section 1. Then you can score sentences from the audience live in Part~3.\par
+\textbf{Time:} just under 60 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} a feeling for tables, and from Module 5 the idea of training data and test data.\par
+\textbf{Where the numbers come from:} in Notebooks 41 and 43 the real programs printed them (BERTopic, VADER, a language model). In Notebook 42 a small stand-in did. If a library is missing in your own window, the notebook uses a stand-in, and the numbers differ.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{50,000 customers have written. Who reads it all?}{Three messages from Notebook 42. Suppose there are 50,000 of them.}
+  \slide{question}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\ic/\t in {0/cBlue/\faBox/{The courier left my parcel in the rain\\ and the contents were soaked.},
+      -1.63/cPurple/\faMobile*/{The mobile app keeps crashing every\\ time I open the dashboard.},
+      -3.26/cOrange/\faCreditCard/{I was charged twice for the same\\ subscription this month.}}{
+      \fill[\c!9,rounded corners=8pt] (1.35,\y) rectangle (8.6,\y-1.42);
+      \fill[\c!9] (1.45,\y-0.5) -- (1.05,\y-0.71) -- (1.45,\y-0.92) -- cycle;
+      \node[inner sep=0pt,text=\c,font=\fontsize{20}{20}\selectfont] at (0.5,\y-0.71) {\ic};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (1.75,\y-0.71) {\t};}
+    \fill[cNavy,rounded corners=8pt] (9.3,0) rectangle (14.7,-4.68);
+    \node[inner sep=0pt,text=white,font=\fontsize{22}{22}\selectfont] at (12.0,-0.85) {\faGlasses};
+    \node[anchor=base,inner sep=0pt,text=white,font=\fontsize{46}{46}\selectfont\bfseries] at (12.0,-2.65) {52};
+    \node[anchor=base,inner sep=0pt,text=white,font=\large\bfseries] at (12.0,-3.4) {working days};
+    \node[anchor=base,inner sep=0pt,text=white!75!cNavy,font=\normalsize] at (12.0,-4.0) {only to read them once};
+  \end{canvas}
+  \punch{A program can read them all, once we have turned \textbf{language into data}.}
+  % 50,000 x 30 seconds = 416.7 hours = 52 days with 8 hours
+  \source{Notebook 41 (50,000 tickets) and Notebook 42, section 2. Our assumption: 30 seconds per message, 8 hours a day}
+  \note{\textbf{About 3 minutes.} Read the three messages aloud. Nobody has any trouble with them: a parcel, an app, a bill. Now think of 50,000. With 30 seconds for each, one person reads for 52 working days, and then the next quarter begins. That is one reason why the box ``Anything else you would like to tell us?'' is so often ignored.\par
+  \textbf{The point:} much of what customers tell us is free text, and often nobody uses it.\par
+  \textbf{Question for the room:} ``What would the boss want to know about these messages?'' Two answers always come: what are they about, and are people angry? These are the two questions of today.\par
+  \textbf{Good to know:} the messages are invented for the notebook, and the 30 seconds are an assumption.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: two questions for a pile of text}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faMap}{From text to numbers}{count the words, then\\ draw a map of meaning}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faLayerGroup}{What is it about?}{sort by meaning, give\\ names, check the result}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faSmile[regular]}{How do they feel?}{word list, classifier\\ or language model}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} three notebooks with notes, messages and reviews}
+  \end{canvas}
+  \punch{\textbf{What} it is about and \textbf{how they feel}: together they make one page for the boss.}
+  \note{\textbf{About 1 minute.} Part~1 solves the basic problem: a computer can only compare numbers. Part~2 answers the first question of the boss, what the messages are about. Part~3 answers the second one, how the writers feel.\par
+  \textbf{How the deck works:} the small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.\par
+  \textbf{Three small data sets} appear today: 36 notes about five themes, 36 customer messages, and 60 reviews of gadgets. The subtitle says when we change.}
+\end{frame}
+
+% ==================================================================
+\section{From text to numbers}
+\partnote{\textbf{This part: about 10 minutes.} A computer cannot compare two sentences. It can only compare numbers. So everything today depends on one question: how does a text become numbers?\par
+\textbf{Start with a question:} ``How would you explain to a computer that two messages are about the same thing?'' Most people say: ``It could look for the same words.'' That is a good idea, and it is our first slide.\par
+\textbf{If time is short:} leave out slide \aidalecno{count} and begin with slide \aidalecno{limits}.}
+\partslide[cBlue]{\faMap}{A computer compares numbers, not sentences.}{%
+  \goal{Explain how a computer compares two texts}%
+  \goal{Say where counting words fails}%
+  \goal{Read a map of meaning}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A computer can count words}{Three reviews from Notebook 43. We show six of the words and skip small ones such as ``and''.}
+  \slide{count}\details{tfidf}
+  \begin{canvas}{4.7}
+    \foreach \w [count=\i from 0] in {great,design,slow,buggy,waste,money}{
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=cBlue] at (7.0+\i*1.13,-0.25) {\w};}
+    \foreach \y/\t in {-0.55/{Love it, great design and\\ excellent build quality},-1.95/{Great design but slow, buggy\\ and a waste of money},-3.35/{Slow, buggy and unreliable,\\ a complete waste of money}}{
+      \fill[cGrayL,rounded corners=6pt] (0,\y) rectangle (13.35,\y-1.25);
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (0.35,\y-0.625) {\t};}
+    \foreach \y/\lst in {-1.175/{1,1,0,0,0,0},-2.575/{1,1,1,1,1,1},-3.975/{0,0,1,1,1,1}}{
+      \foreach \v [count=\i from 0] in \lst {
+        \ifnum\v=1 \node[fill=cBlue,text=white,rounded corners=3pt,minimum width=0.8cm,minimum height=0.7cm,inner sep=0pt,font=\normalsize\bfseries,one] at (7.0+\i*1.13,\y) {1};
+        \else \node[text=cGray!70,inner sep=0pt,font=\normalsize] at (7.0+\i*1.13,\y) {0};\fi}}
+    \foreach \y/\n/\c in {-1.875/2/cGray,-3.275/4/cBlue}{
+      \draw[\c,line width=1.6pt] (13.45,\y+0.6) -- (13.63,\y+0.6) -- (13.63,\y-0.6) -- (13.45,\y-0.6);
+      \node[inner sep=0pt,font=\Large\bfseries,text=\c] at (14.2,\y+0.16) {\n};
+      \node[inner sep=0pt,font=\small,text=\c] at (14.22,\y-0.27) {shared};}
+  \end{canvas}
+  \punch{The more words two texts \textbf{share}, the more alike they look to the computer.}
+  \source{Notebook 43, section 2: three of the 60 reviews}
+  \note{\textbf{About 3 minutes.} Every word gets a column, every review gets a row. The computer writes a 1 if the word is there and a 0 if not. Now we can compare the rows.\par
+  \textbf{Look at the brackets:} the second review shares two words with the first and four with the third. That is right: reviews two and three are complaints, although the second begins with praise.\par
+  \textbf{The point:} the program does not understand a single word, and it still puts the two complaints together.\par
+  \textbf{Question for the room:} ``What gets lost in this table?'' The order of the words. ``Dog bites man'' and ``man bites dog'' have the same row.\par
+  \textbf{Words:} this table is called a \emph{bag of words}. Better versions give rare words more weight (\aidaid{tfidf}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Counting words misses the meaning}{Churn means: customers leave. A hike is a rise, and spiked means: rose sharply.}
+  \slide{limits}\details{embedding}
+  \begin{canvas}{4.75}
+    \foreach \x/\h/\a/\b/\n/\t in {%
+      0/{Same meaning, other words}/{Customers churn\\ after a price hike}/{Cancellations spiked\\ when we raised prices}/0/{words shared},
+      7.5/{Same words, opposite meaning}/{{\color{cBlue}\bfseries This is a good product}}/{{\color{cBlue}\bfseries This is} {\color{cRed}\bfseries NOT} {\color{cBlue}\bfseries a good product}}/{5 of 6}/{words shared}}{
+      \fill[cBlue!8,rounded corners=6pt] (\x,0) rectangle ++(7.2,-4.7);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (\x+3.6,-0.55) {\h};
+      \foreach \y/\s in {-0.95/\a,-2.25/\b}{
+        \fill[white,rounded corners=5pt] (\x+0.35,\y) rectangle ++(6.5,-1.15);
+        \node[align=center,inner sep=0pt,font=\normalsize] at (\x+3.6,\y-0.575) {\s};}
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=cRed] at (\x+3.6,-4.22) {{\Large\n}\ \ \t};}
+  \end{canvas}
+  \punch{Words are only the surface. We need a measure for the \textbf{meaning}.}
+  \source{Notebook 41, section 3 (left) and Notebook 43 (right, the sentence without ``not'' is our addition)}
+  \note{\textbf{About 3 minutes.} On the left are two sentences that say the same: we raised the prices, and customers left. They do not share one word. ``Price'' and ``prices'' are different words for the computer. On the right, five of six words are the same, and the meaning is the opposite.\par
+  \textbf{The point:} counting is wrong in both directions. It misses what belongs together, and it puts together what does not.\par
+  \textbf{Question for the room:} ``How many ways do you know to say that a parcel is late?'' Collect five. Customers will find fifty.\par
+  \textbf{Words:} \emph{churn} means that customers leave. We will see it again.\par
+  \textbf{Good to know:} the left problem is solved on the next slide. The right one is harder, and it comes back in Part~3.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Meaning becomes a place on a map}{36 notes about five themes. A language model, trained on masses of text, gives every note its place.}
+  \slide{map}\details{embedding}
+  \begin{canvas}{4.7}
+    \fill[cGrayL,rounded corners=6pt] (0,0) rectangle (8.9,-4.68);
+    \notemap{0.55}{-0.35}{5.7}{0.115}
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (3.0,-0.72) {\strut cloud computing};
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (2.95,-2.25) {\strut churn};
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (4.4,-3.8) {\strut health};
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (0.5,-3.05) {\strut sport};
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (6.5,-1.95) {\strut cooking};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (9.4,-0.35) {Is the nearest note};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (9.4,-0.83) {about the same theme?};
+    \foreach \y/\c/\n/\t in {-1.2/cGray/12/by shared words,-3.02/cGreen/36/by meaning}{
+      \fill[\c!11,rounded corners=6pt] (9.4,\y) rectangle (14.7,\y-1.66);
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=\c] at (9.75,\y-0.85) {\n\,\normalsize of 36};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.75,\y-1.36) {\t};}
+  \end{canvas}
+  \punch{\textbf{Near} means \textbf{a similar topic}, even without one shared word. The mood comes later.}
+  % calculated: cosine similarity, nearest other note. Words = TF-IDF without English stop words (12 right, 10 wrong, 14 notes share no word with any note);
+  % meaning = all-MiniLM-L6-v2 (36 right)
+  \source{Calculated with the 36 notes and the embedding model of Notebook 41}
+  \note{\textbf{About 4 minutes.} A language model has read a huge amount of text. It knows which words are used in the same surroundings. It gives every note a place on a map, and notes with a similar meaning lie close together.\par
+  \textbf{The test on the right:} we take each note, look for the nearest one and ask: same theme? With shared words this works for 12 of 36. For 14 notes it cannot even try, because they share no word with any other note. By meaning it works for all 36. These notes were written for the course, so real messages are harder.\par
+  \textbf{Question for the room:} ``Which two themes are neighbours here, and why?'' Cloud and churn: both speak the language of a software company. They are also the closest pair if you use all the numbers behind the map.\par
+  \textbf{Good to know:} the map has no north. What counts is who is close to whom. Each place has 384 numbers, pressed flat for the slide. The technical word is \emph{embedding} (Module 8).}
+\end{frame}
+
+% ==================================================================
+\section{What are they talking about?}
+\partnote{\textbf{This part: about 18 minutes.} Now we use the map. The program sorts a pile of notes, and nobody has told it the topics. Two slides show how well this works, three show why you must check it.\par
+\textbf{Start with a question:} ``You get a box with 3,000 handwritten notes and one afternoon. How do you begin?'' Most people say: read some, make piles, write a label for each pile. Exactly this is a topic model.\par
+\textbf{If time is short:} leave out slide \aidalecno{quality}.}
+\partslide[cOrange]{\faLayerGroup}{A program makes piles. You check them.}{%
+  \goal{Describe how a topic model works}%
+  \goal{Explain why a box for leftovers is honest}%
+  \goal{Check a result before you show it}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A topic model sorts like a librarian}{The program is called BERTopic. It starts with a map like ours.}
+  \slide{librarian}\details{steps--lda}
+  \begin{canvas}{4.7}
+    \foreach \x/\n/\t/\s in {0/1/Place/{\strut every note gets\\ \strut a place on the map},5.0/2/Group/{\strut many notes close together\\ \strut are a topic},10.0/3/Name/{\strut typical words become\\ \strut the name}}{
+      \fill[cOrange!8,rounded corners=6pt] (\x,0) rectangle ++(4.7,-4.68);
+      \node[circle,fill=cOrange,text=white,font=\normalsize\bfseries,minimum size=0.62cm,inner sep=0pt] at (\x+0.6,-0.5) {\n};
+      \node[anchor=west,inner sep=0pt,font=\large\bfseries] at (\x+1.1,-0.5) {\strut\t};
+      \node[align=center,inner sep=0pt,font=\normalsize,text=cGray] at (\x+2.35,-4.12) {\s};}
+    \notemapgray{0.8}{-1.08}{3.1}{0.07}
+    \mapareas{5.8}{-1.08}{3.1}{24}\notemap{5.8}{-1.08}{3.1}{0.07}
+    \foreach \cx/\cy/\c/\t in {0.262/0.912/cBlue/cloud,0.295/0.56/cOrange/churn,0.545/0.17/cRed/monitor,0.105/0.12/cGreen/half,0.905/0.597/cPurple/rest}{
+      \node[fill=\c,text=white,rounded corners=3pt,inner xsep=5pt,inner ysep=2.5pt,font=\small\bfseries,one] at ({10.8+\cx*3.1},{-1.08-(1-\cy)*3.1/1.43}) {\strut\t};}
+  \end{canvas}
+  \punch{Nobody tells the program the topics. It \textbf{finds the groups itself}.}
+  \source{Notebook 41, sections 3 and 4. Positions calculated as on slide \aidalecno{map}}
+  \note{\textbf{About 3 minutes.} Think of a librarian who gets a box full of notes. First every note gets a place, that is our map. Then the librarian looks for places where many notes lie close together: these are the shelves. At the end every shelf gets a name: words that are frequent here and rare elsewhere.\par
+  \textbf{The point:} we do not have to say what we are looking for, not even how many topics there are. But our settings have an influence.\par
+  \textbf{Question for the room:} ``What is different from Module 5?'' There somebody had to give the right answers for the training. Here nobody knows them.\par
+  \textbf{Good to know:} BERTopic really has four steps. Between ``place'' and ``group'' it simplifies the map (\aidaid{steps}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The groups are right. The names are not.}{What BERTopic printed for our 36 notes in this run}
+  \slide{topics}\details{bertopiccode,knobs}
+  \begin{canvas}{4.7}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-0.25) {notes in the group};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (4.3,-0.25) {words from the program};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.6,-0.25) {our name for it};
+    \foreach \i/\n/\c/\w/\o in {0/8/cPurple/{the, before, it, rest}/cooking,1/7/cBlue/{cloud, we, our, to}/cloud computing,
+      2/7/cOrange/{churn, customers, when}/churn,3/7/cRed/{the, to, monitor, rate}/health,4/7/cGreen/{the, in, final, half}/sport}{
+      \foreach \k in {1,...,\n}{\fill[\c,rounded corners=1.5pt] (-0.38+\k*0.38,-0.62-\i*0.84) rectangle ++(0.31,-0.52);}
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\normalsize] at (4.3,-0.88-\i*0.84) {\strut\w};
+      \draw[barr] (9.55,-0.88-\i*0.84) -- ++(0.75,0);
+      \node[anchor=west,fill=\c,text=white,rounded corners=4pt,minimum width=4.1cm,minimum height=0.64cm,inner sep=0pt,font=\normalsize\bfseries,one] at (10.6,-0.88-\i*0.84) {\o};}
+  \end{canvas}
+  \punch{The program sorts. \textbf{You read} some of the notes and give the names.}
+  \source{Notebook 41, section 7: output of the real BERTopic. The names on the right are ours}
+  \note{\textbf{About 3 minutes.} This is a real result. We had 36 notes about five themes: 8 about cooking and 7 about each of the others. The program did not know the themes, and it found exactly these groups.\par
+  \textbf{Now read the names in the middle.} ``The, before, it, rest'' is the cooking group. From these words alone nobody would guess it.\par
+  \textbf{The point:} sorting and naming are two different jobs. The program is good at the first one. For the second one, open five notes and read.\par
+  \textbf{Question for the room:} ``Why does the program take words like \emph{the}?'' Nobody has told it to leave them out. One extra line of code does that, and the groups stay the same (\aidaid{bertopiccode}). A language model can also write the names.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Some notes fit nowhere. The program admits it.}{We add two notes about electric cars and let the program sort again.}
+  \slide{misc}\details{knobs}
+  \begin{canvas}{4.7}
+    \fill[cOrange!8,rounded corners=6pt] (0,0) rectangle (6.6,-4.68);
+    \foreach \n/\c/\t [count=\i from 0] in {8/cOrange/churn,8/cPurple/cooking,7/cBlue/cloud,6/cRed/health,4/cGreen/{sport 1},3/cGreen!60/{sport 2}}{
+      \pgfmathsetmacro{\px}{0.45+mod(\i,3)*1.98}\pgfmathsetmacro{\py}{-1.42-int(\i/3)*1.35}
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\px+0.8,\py-0.38) {\t};
+      \foreach \k in {1,...,\n}{\fill[\c,rounded corners=1pt] (\px-0.19+\k*0.2,\py) rectangle ++(0.16,0.8);}
+      \draw[cOrange!55,line width=2.2pt] (\px-0.1,\py-0.05) -- ++(1.8,0);}
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (3.3,-0.4) {six topics now: sport was split};
+    \draw[cGray,line width=1.4pt,dashed,rounded corners=4pt] (0.35,-3.25) rectangle (6.25,-4.4);
+    \foreach \k in {0,1}{\fill[cGray,rounded corners=1pt] (0.7+\k*0.24,-4.22) rectangle ++(0.17,0.8);}
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (1.5,-3.83) {\strut misc (leftovers): 2 notes};
+    \foreach \y/\c/\ic/\a/\b in {0/cGreen/\faCheck/{Electric cars charge overnight\\ using a home wall charger.}/{right: there is no topic for it},
+      -2.42/cRed/\faTimes/{Vaccines train the immune\\ system to recognise the virus.}/{wrong: it belongs to health}}{
+      \fill[\c!9,rounded corners=6pt] (7.1,\y) rectangle (14.7,\y-2.26);
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (7.45,\y-0.28) {\strut\a};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (7.45,\y-1.88) {\ic\ \ \b};}
+  \end{canvas}
+  \punch{Read a sample of the misc box. Some of the notes \textbf{do belong} to a topic.}
+  \source{Notebook 41, section 9 and exercise 1: output of the real BERTopic for 38 notes}
+  \note{\textbf{About 3 minutes.} BERTopic does not press every note into a group. A note without close neighbours goes into a box with the number \minus1, the \emph{misc cart} of the notebook. Here it holds two notes: one real stray, and one that belongs to health.\par
+  \textbf{The point:} a program that must sort everything hides its doubts. This one shows them.\par
+  \textbf{Question for the room:} ``On real data, 30 per cent of the notes are in this box. Is that a failure?'' No. But read twenty of them. If many belong somewhere, change the settings (\aidaid{knobs}).\par
+  \textbf{Good to know:} where is the other car note? The sizes suggest that it went to churn, which now has 8 notes. And sport was split. Two new notes were enough to change the result.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How many topics are there? Ask more than once.}{The same 36 notes and the same program. But it uses chance, so we ran it 26 times.}
+  \slide{howmany}\details{knobs,stream}
+  \begin{canvas}{4.7}
+    \foreach \k in {0,...,25}{
+      \pgfmathtruncatemacro{\ok}{\k<7}
+      \ifnum\ok=1 \node[fill=cGreen,text=white,rounded corners=3pt,minimum width=0.48cm,minimum height=0.95cm,inner sep=0pt,font=\small,one] at (0.26+\k*0.567,-0.6) {\faCheck};
+      \else \fill[cGray!28,rounded corners=3pt] (0.02+\k*0.567,-0.125) rectangle ++(0.48,-0.95);\fi}
+    \draw[cGreen,line width=1.8pt] (0.02,-1.3) -- ++(3.88,0); \draw[cGray,line width=1.8pt] (3.99,-1.3) -- (14.68,-1.3);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (0.02,-1.85) {7 runs};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.02,-2.33) {our five themes};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (3.99,-1.85) {19 runs};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (3.99,-2.33) {not exactly our themes. All runs: 4, 5 or 6 topics};
+    \foreach \x/\n/\t/\s in {0/1/Repeat/{5 to 10 runs},5.0/2/Compare/{which notes stay together?},10.0/3/Report/{only the stable groups}}{
+      \fill[cOrange!9,rounded corners=6pt] (\x,-2.95) rectangle ++(4.7,-1.7);
+      \node[circle,fill=cOrange,text=white,font=\normalsize\bfseries,minimum size=0.62cm,inner sep=0pt] at (\x+0.6,-3.5) {\n};
+      \node[anchor=west,inner sep=0pt,font=\large\bfseries] at (\x+1.1,-3.5) {\strut\t};
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (\x+0.35,-4.2) {\strut\s};}
+  \end{canvas}
+  \punch{One run is \textbf{one opinion}. Look for the groups that keep coming back, and read them.}
+  \source{Notebook 41, section 4: 26 runs with other random starts, on two devices}
+  \note{\textbf{About 3 minutes.} The program uses chance when it simplifies the map, so another run can give other groups. For the notebook we tried it 26 times. Only 7 runs found exactly our five themes. Other runs can merge or split a theme.\par
+  \textbf{The point:} the program always gives an answer. It does not tell you that the next run would look different. Repeating shows you. And a group that comes back every time is stable, but only reading shows whether it makes sense.\par
+  \textbf{Question for the room:} ``Your colleague shows a chart with eleven customer topics. What do you ask?'' How many runs? Which topics came back every time? May I read some notes from topic 7?\par
+  \textbf{Good to know:} a fixed random start gives the same result every time, but only on the same computer. On another one, the notebook can show 4 topics instead of 5.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{58\,\% talk about the same topic. Really?}{Our 36 notes again. This time we let the program merge its topics to three. It counts from 0.}
+  \slide{forced}\details{knobs}
+  \begin{canvas}{4.7}
+    \fill[cNavy,rounded corners=5pt] (0,0) rectangle (8.5,-1.35);
+    \fill[cPurple,rounded corners=5pt] (8.62,0) rectangle (11.78,-1.35);
+    \fill[cGreen,rounded corners=5pt] (11.9,0) rectangle (14.7,-1.35);
+    \node[text=white,inner sep=0pt,font=\Large\bfseries] at (4.25,-0.675) {\strut topic 0: 21 of 36 notes = 58\,\%};
+    \node[text=white,inner sep=0pt,font=\large\bfseries] at (10.2,-0.675) {\strut 8}; \node[text=white,inner sep=0pt,font=\large\bfseries] at (13.3,-0.675) {\strut 7};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (0,-2.0) {Now open the topics and read the notes:};
+    \foreach \x/\w/\c/\t/\n in {0/2.77/cBlue/cloud/7 notes,2.87/2.77/cOrange/churn/7 notes,5.73/2.77/cRed/health/7 notes,8.62/3.16/cPurple/cooking/8 notes,11.9/2.8/cGreen/sport/7 notes}{
+      \draw[barr] ({\x+\w/2},-2.3) -- ++(0,-0.6);
+      \fill[\c!13,rounded corners=5pt] (\x,-3.05) rectangle ++(\w,-1.6);
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=\c] at ({\x+\w/2},-3.75) {\t};
+      \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at ({\x+\w/2},-4.33) {\n};}
+  \end{canvas}
+  \punch{Never show a share before you have \textbf{read some of the notes} behind it.}
+  \source{Notebook 41, section 10: output of the real BERTopic after merging to three topics}
+  \note{\textbf{About 3 minutes.} Start with the upper bar. ``58 per cent of our customers talk about topic 0.'' That sounds like a headline for the management. Then open the topic. It contains 7 notes about the cloud, 7 about churn and 7 about health. We asked for three topics, so the program pressed five themes into three groups.\par
+  \textbf{The point:} a large number can be a product of the settings.\par
+  \textbf{Question for the room:} ``How could we have noticed this?'' Read ten notes from the group. Look at the typical words. Ask for more topics and see whether the group falls apart.\par
+  \textbf{Good to know:} merging is useful. With real data you often get dozens of tiny topics, three of them about late parcels. But look at what was merged.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Is a topic any good? Two simple checks}{Now 36 customer messages about parcels, an app and bills (Notebook 42)}
+  \slide{quality}\details{measures,stream}
+  \begin{canvas}{4.7}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0,-0.28) {1\ \ Do the words belong together?};
+    \foreach \y/\h in {-0.55/0.92,-1.54/0.92,-2.53/0.92,-3.52/0.48}{\fill[cGrayL,rounded corners=4pt] (0,\y) rectangle (10.1,\y-\h);}
+    \begin{scope}[shift={(9.75,0)},x=4.4cm,y=1cm]
+      \foreach \v/\l in {-1/\minus1,-0.5/\minus0.5,0/0}{\draw[cGray!45,line width=0.6pt] (\v,-0.55) -- (\v,-4.0);\node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\v,-4.28) {\l};}
+      \foreach \y/\v/\c/\l in {-1.01/-0.298/cGreen/{\minus0.30},-2.0/-0.492/cOrange/{\minus0.49},-2.99/-0.564/cRed/{\minus0.56},-3.76/-0.808/cGray/{\minus0.81}}{
+        \draw[\c!50,line width=2.4pt] (-1,\y) -- (\v,\y);\fill[\c] (\v,\y) circle (0.13cm);
+        \node[anchor=west,inner sep=0pt,font=\small\bfseries,text=\c] at (\v+0.055,\y+0.01) {\l};}
+    \end{scope}
+    \foreach \y/\t in {-1.01/{package, delivery, parcel,\\ delivered, tracking, arrived \ldots},-2.0/{code, price, invoice, monthly,\\ fails, charge, billing \ldots},-2.99/{app, mobile, screen, dashboard,\\ fails, {\color{cRed}\bfseries great, free, delivery}}}{
+      \node[anchor=west,align=left,inner sep=0pt,font=\small] at (0.25,\y) {\t};}
+    \node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (0.25,-3.76) {\strut words chosen at random};
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (5.0,-4.64) {never together};
+    \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (10.1,-4.64) {more often\ \ \faLongArrowAltRight};
+    \fill[cOrange!9,rounded corners=6pt] (10.4,0) rectangle (14.7,-4.68);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.7,-0.6) {2\ \ Do the topics};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.7,-1.08) {\phantom{2}\ \ differ?};
+    \node[anchor=base,inner sep=0pt,font=\fontsize{27}{27}\selectfont\bfseries,text=cOrange] at (12.55,-2.65) {22 of 24};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (12.55,-3.33) {typical words (3 × 8)};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (12.55,-3.81) {are different};
+  \end{canvas}
+  \punch{Compare with \textbf{random words}. And read the words yourself.}
+  % 22 of 24: counted from the printed topics; "delivery" and "fails" appear twice
+  % +0.06 in the note: calculated with the NPMI function of Notebook 42, section 7, for app, mobile, screen, dashboard, fails
+  \source{Notebook 42, sections 4 and 7: output of the small stand-in (word counts), not of STREAM. Second check: counted by us}
+  \note{\textbf{About 3 minutes.} First check: do the typical words of a topic appear in the same messages? The scale goes from \minus1 (never together) to +1 (always together). The parcel topic is best. The app topic is worst, and you can see why: ``great, free, delivery'' do not belong there. Without them it would reach +0.06.\par
+  \textbf{Why are all values negative?} The messages are very short, so most words never meet. That is why we compare with random words: they reach \minus0.81.\par
+  \textbf{Second check:} if three topics share the same words, we perhaps have only one topic. Here ``delivery'' and ``fails'' appear twice.\par
+  \textbf{Question for the room:} ``Is a high value enough?'' No. A topic of empty phrases can score well.\par
+  \textbf{The idea of Notebook 42:} give the same messages to several topic models and use the same checks for all. The library for this is called STREAM (\aidaid{stream}).\par
+  \textbf{Words:} the checks are called \emph{coherence} and \emph{diversity} (\aidaid{measures}).}
+\end{frame}
+
+% ==================================================================
+\section{How do they feel?}
+\partnote{\textbf{This part: about 21 minutes.} On our map, ``This is a good product'' and ``This is NOT a good product'' are close neighbours: same topic, opposite mood. So the map cannot answer the second question of the boss. We need another tool.\par
+\textbf{Start with a question:} ``Which single word tells you that a customer is angry?'' Collect some words on the board. This is already a word list, the first step of the ladder.\par
+\textbf{If time is short:} leave out slide \aidalecno{trained}.\par
+\textbf{Good to know:} the similarity of the two sentences is 0.75, calculated with the model from Notebook 41. The highest possible value is 1.}
+\partslide[cTeal]{\faSmile[regular]}{The map knows the topic. It does not know the mood.}{%
+  \goal{Explain three ways to measure a mood}%
+  \goal{Say where all three fail}%
+  \goal{Choose a way for a given task}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three steps, from simple to complex}{New texts: gadget reviews. Is a review positive or negative?}
+  \slide{ladder}\details{vader,classifiercode}
+  \begin{canvas}{4.7}
+    \foreach \x/\h/\c/\n/\ic/\t/\a/\b in {%
+      0/3.0/cBlue/1/\faListUl/Word list/{knows about 7,500 words\\ and adds up their points}/{no labels, instant},
+      5.0/3.84/cTeal/2/\faGraduationCap/Classifier/{learns the words from\\ reviews that people\\ have labelled}/{a few hundred labels, fast},
+      10.0/4.68/cPurple/3/\faBrain/Language model/{reads words in context,\\ trained on masses of text\\ and on film reviews,\\ marked good or bad}/{none of your labels, slower}}{
+      \fill[\c!12,rounded corners=6pt] (\x,-4.68) rectangle ++(4.7,\h);
+      \begin{scope}\clip[rounded corners=6pt] (\x,-4.68) rectangle ++(4.7,\h);\fill[\c] (\x,-4.68+\h) rectangle ++(4.7,-0.84);\end{scope}
+      \node[anchor=west,inner sep=0pt,text=white,font=\large\bfseries] at (\x+0.35,-4.68+\h-0.42) {\strut\n\ \ \t};
+      \node[anchor=east,inner sep=0pt,text=white,font=\large] at (\x+4.4,-4.68+\h-0.42) {\ic};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (\x+0.35,-4.68+\h-1.05) {\strut\a};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+0.35,-4.38) {\b};}
+  \end{canvas}
+  \punch{Climb only \textbf{as high as the task forces you} to.}
+  \source{Notebook 43: the ``sentiment ladder''}
+  \note{\textbf{About 3 minutes.} All three steps answer the same question: positive or negative? Step 1 is a list made by people. The program adds up the points of the words. Step 2 is the classifier from Module 5: it learns from labelled reviews which words speak for a good one. Step 3 is a language model, also trained on film reviews. It reads whole sentences.\par
+  \textbf{The point:} every step has its price: labels for step 2, computing power for step 3, and less insight into the reasons.\par
+  \textbf{Question for the room:} ``Why not always take the third one?'' It is slower, needs more power, and nobody can explain its answer easily.\par
+  \textbf{Words:} measuring a mood in text is called \emph{sentiment analysis}. The notebook calls our steps \emph{rungs} of a ladder.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Step 1 adds up points. A missing word is invisible.}{The word list is called VADER. It presses the sum into a scale from \minus1 (bad) to +1 (good).}
+  \slide{wordlist}\details{vader}
+  \begin{canvas}{4.7}
+    \foreach \y/\c in {0/cGreen,-2.42/cRed}{\fill[\c!8,rounded corners=6pt] (0,\y) rectangle (14.7,\y-2.26);}
+    \tikzset{wd/.style={anchor=base west,inner sep=0pt,font=\large},hit/.style={rounded corners=3pt,inner xsep=4pt,inner ysep=5pt,text=white,font=\large\bfseries}}
+    \node[wd] (a) at (0.4,-0.98) {This is};
+    \node[wd,hit,fill=cOrange] (b) at ($(a.base east)+(0.18,0)$) {NOT};
+    \node[wd] (c) at ($(b.base east)+(0.18,0)$) {a};
+    \node[wd,hit,fill=cGreen] (d) at ($(c.base east)+(0.18,0)$) {good};
+    \node[wd] (e) at ($(d.base east)+(0.18,0)$) {product. Avoid it.};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cOrange] at ($(b.base)+(0,-0.72)$) {turns round};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGreen] at ($(d.base)+(0.1,-0.72)$) {plus};
+    \node[wd] (f) at (0.4,-3.4) {Setup was};
+    \node[wd,hit,fill=cGreen] (g) at ($(f.base east)+(0.18,0)$) {painless};
+    \node[wd] (h) at ($(g.base east)+(0.18,0)$) {but the app keeps};
+    \node[wd,hit,fill=cGray] (i) at ($(h.base east)+(0.18,0)$) {crashing!!!};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGreen] at ($(g.base)+(0,-0.72)$) {+1.2};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at ($(i.base)+(0,-0.72)$) {not in the list};
+    \foreach \y/\c/\n/\t/\ic in {0/cGreen/\minus0.56/negative/\faCheck,-2.42/cRed/+0.36/positive/\faTimes}{
+      \node[anchor=base east,inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=\c] at (14.3,\y-1.1) {\n};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (14.3,\y-1.75) {\t\ \ \ic};}
+  \end{canvas}
+  \punch{For this list, an app that \textbf{keeps crashing} is good news.}
+  \source{Notebook 43, section 1: output of the real VADER. The points are set by people}
+  \note{\textbf{About 3 minutes.} The first sentence is scored correctly. ``Good'' gives plus points, and the word NOT before it turns them round.\par
+  \textbf{The second sentence is wrong.} ``Painless'' is in the list and gives 1.2 points. ``Crash'' is in the list too, but ``crashing'' is not. So the complaint does not exist for the program, and the three exclamation marks make the good mood even stronger.\par
+  \textbf{Show it live:} the students shout sentences, and you score them in Notebook 43. Who beats the list?\par
+  \textbf{Question for the room:} ``Where could such a list still be useful?'' For a quick first look at thousands of short messages, without any preparation. And you can always see why it decided.\par
+  \textbf{Words:} the technical word for the list is \emph{lexicon}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Step 2 learns the words from your own reviews}{It has seen only 42 labelled reviews. Every word now has a learned weight.}
+  \slide{trained}\details{classifiercode,confusion}
+  \begin{canvas}{4.7}
+    \begin{scope}[shift={(4.35,0)},x=5.9cm,y=1cm]
+      \foreach \v/\l in {-0.5/\minus0.5,0/0,0.5/+0.5}{\draw[cLine,line width=0.7pt] (\v,-0.05) -- (\v,-3.78);\node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\v,-4.12) {\l};}
+      \foreach \i/\w/\v/\l in {0/works/0.591/+0.59,1/great/0.552/+0.55,2/easy/0.541/+0.54,3/disappointed/-0.548/\minus0.55,4/terrible/-0.581/\minus0.58,5/slow/-0.588/\minus0.59}{
+        \pgfmathtruncatemacro{\pos}{\v>0}
+        \ifnum\pos=1 \fill[cGreen] (0,-0.1-\i*0.62) rectangle (\v,-0.56-\i*0.62);
+          \node[anchor=east,inner sep=0pt,font=\normalsize] at (-0.03,-0.33-\i*0.62) {\strut\w};
+          \node[anchor=east,inner sep=0pt,font=\small\bfseries,text=white] at (\v-0.02,-0.33-\i*0.62) {\strut\l};
+        \else \fill[cRed] (0,-0.1-\i*0.62) rectangle (\v,-0.56-\i*0.62);
+          \node[anchor=west,inner sep=0pt,font=\normalsize] at (0.03,-0.33-\i*0.62) {\strut\w};
+          \node[anchor=west,inner sep=0pt,font=\small\bfseries,text=white] at (\v+0.02,-0.33-\i*0.62) {\strut\l};\fi}
+    \end{scope}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (4.35,-4.56) {weight: speaks for a bad review\ \ $\longleftrightarrow$\ \ for a good review};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (9.4,-0.4) {18 new reviews};
+    \foreach \y/\t/\n/\k in {-0.8/trained classifier/17/17,-2.8/word list/18/18}{
+      \fill[cTeal!9,rounded corners=6pt] (9.4,\y) rectangle (14.7,\y-1.85);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.7,\y-0.6) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize,text=cTeal] at (14.4,\y-0.6) {{\Large\bfseries\n} right};
+      \foreach \j in {1,...,18}{\pgfmathtruncatemacro{\ok}{\j<=\k}
+        \ifnum\ok=1 \fill[cGreen] (9.57+\j*0.265,\y-1.3) circle (0.1); \else \fill[cRed] (9.57+\j*0.265,\y-1.3) circle (0.1);\fi}}
+  \end{canvas}
+  \punch{Here the simple list was at least as good. \textbf{Compare} before you climb.}
+  \source{Notebook 43, section 2: 60 reviews, 42 to learn and 18 to test. Word list: real VADER}
+  \note{\textbf{About 3 minutes.} We gave the program 42 reviews with the right answer. It has learned that ``works'' and ``great'' speak for a good review, and ``slow'' and ``terrible'' for a bad one.\par
+  \textbf{Then comes the honest part:} on 18 new reviews it makes one mistake, and the word list makes none. The reviews are full of simple words that every list knows.\par
+  \textbf{The point:} training pays off when your customers use words that a general list does not know, for example ``overheats''.\par
+  \textbf{Question for the room:} ``Is 17 of 18 a good result?'' With 18 reviews we cannot say much: a true accuracy of 74 per cent would also fit (\aidaid{confusion}).\par
+  \textbf{Good to know:} the mistake was ``Had a slow start but support fixed it fast, very happy now''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Irony fools all three steps}{Steps 2 and 3 know only two answers: positive and negative.}
+  \slide{compare}\details{pitfalls,vader}
+  \begin{canvas}{4.7}
+    \foreach \x/\t/\c in {6.775/our answer/cInk,8.8/word list/cBlue,11.0/classifier/cTeal,13.425/language model/cPurple}{
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=\c] at (\x,-0.28) {\t};}
+    \foreach \i/\s/\o/\a/\b/\d in {%
+      0/{This is NOT a good product.\\ Avoid it.}/negative/n1/n1/n1,
+      1/{Setup was painless but the app\\ keeps crashing!!!}/negative/p0/p0/n1,
+      2/{Delivery was fine,\\ nothing special.}/neutral/n0/px/nx,
+      3/{Great. Another broken update.\\ Just what I needed.}/negative/p0/p0/p0}{
+      \fill[cGrayL,rounded corners=5pt] (0,-0.55-\i*1.04) rectangle (7.65,-1.51-\i*1.04);
+      \node[anchor=west,align=left,inner sep=0pt,font=\small] at (0.25,-1.03-\i*1.04) {\s};
+      \node[inner sep=0pt,font=\small\bfseries] at (6.775,-1.03-\i*1.04) {\strut\o};
+      \foreach \x/\w/\v in {7.75/2.1/\a,9.95/2.1/\b,12.15/2.55/\d}{
+        \def\tn{n1}\def\tp{p0}\def\tq{n0}\def\tr{px}\def\ts{nx}\edef\tv{\v}
+        \ifx\tv\tn \def\cc{cGreen}\def\ct{negative\ \ \faCheck}\fi
+        \ifx\tv\tp \def\cc{cRed}\def\ct{positive\ \ \faTimes}\fi
+        \ifx\tv\tq \def\cc{cRed}\def\ct{negative\ \ \faTimes}\fi
+        \ifx\tv\tr \def\cc{cGray}\def\ct{positive\ \ \faBan}\fi
+        \ifx\tv\ts \def\cc{cGray}\def\ct{negative\ \ \faBan}\fi
+        \fill[\cc!11,rounded corners=5pt] (\x,-0.55-\i*1.04) rectangle ++(\w,-0.96);
+        \node[inner sep=0pt,font=\small\bfseries,text=\cc] at ({\x+\w/2},-1.03-\i*1.04) {\strut\ct};}}
+  \end{canvas}
+  \punch{Only step 3 hears the complaint in line 2. \textbf{Nobody} hears the irony in line 4.}
+  % line 2: word list from the exercise in section 1; classifier (0.53) and language model (NEGATIVE, 0.993) calculated with the code of Notebook 43
+  \source{Notebook 43, sections 1 to 4 (language model: DistilBERT). Line 2, last two columns: calculated with its code}
+  \note{\textbf{About 3 minutes.} Go line by line, and let the room answer first. Line 1: all are right. Line 2 is the crashing app: only the language model reads the whole sentence. Line 3 is neutral. The classifier and the language model cannot say this, because they only know two answers. That is why their fields are grey. The word list could say neutral, but it stumbles over ``nothing''. Line 4 is irony (\emph{sarcasm} in the notebook), and all are fooled by ``Great''.\par
+  \textbf{The point:} more power solves some problems, but not all.\par
+  \textbf{Question for the room:} ``Where does this hurt most?'' On a complaints channel. There, friendly words are often ironic.\par
+  \textbf{Good to know:} the classifier is right in line 1 by luck. ``This is a good product'' gets the same value, because it has seen neither ``good'' nor ``not''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One review, four opinions}
+  \slide{aspects}\details{aspectcode}
+  \begin{canvas}{4.75}
+    \fill[cGrayL,rounded corners=6pt] (0,0) rectangle (14.7,-1.5);
+    \node[align=center,inner sep=0pt,font=\normalsize] at (7.35,-0.75) {``The {\color{cGreen}\bfseries screen is gorgeous} and bright, but the {\color{cRed}\bfseries battery is a disaster}\\[2pt] and the {\color{cRed}\bfseries price is outrageous}. {\color{cGreen}\bfseries Support was helpful} though.''};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (1.9,-2.1) {one label};
+    \fill[cGray!15,rounded corners=6pt] (0,-2.4) rectangle (3.8,-4.72);
+    \node[inner sep=0pt,text=cRed,font=\fontsize{24}{24}\selectfont] at (1.9,-3.2) {\faThumbsDown};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (1.9,-4.35) {negative};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (9.65,-2.1) {one label for every aspect};
+    \foreach \x/\t/\c/\ic in {4.6/screen/cGreen/\faThumbsUp,7.17/battery/cRed/\faThumbsDown,9.74/price/cRed/\faThumbsDown,12.31/support/cGreen/\faThumbsUp}{
+      \fill[\c!11,rounded corners=6pt] (\x,-2.4) rectangle ++(2.39,-2.32);
+      \node[inner sep=0pt,text=\c,font=\fontsize{24}{24}\selectfont] at (\x+1.195,-3.2) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x+1.195,-4.35) {\t};}
+  \end{canvas}
+  \punch{One label hides the praise. \textbf{A label for every aspect} shows what to repair.}
+  % one label: language model of Notebook 43 on the whole review: NEGATIVE, 0.801 (calculated)
+  \source{Notebook 43, section 5. The single label is calculated with its language model}
+  \note{\textbf{About 3 minutes.} Ask first: ``Is this review positive or negative?'' There is no good answer. The customer likes the screen and the support, and is angry about the battery and the price. One label throws all this away.\par
+  \textbf{The point:} the marketing team needs the praise for the screen, and the engineers need the battery. An average helps nobody.\par
+  \textbf{How it works in the notebook:} the program looks for the word ``battery'' and scores only the words around it. This breaks easily. For ``The battery is great and the price is too high'' it says that the price is good, because ``great'' stands nearby (\aidaid{aspectcode}).\par
+  \textbf{Question for the room:} ``Which aspects would you choose for your university?'' Teaching, rooms, canteen, timetable.\par
+  \textbf{Words:} this is called \emph{aspect-based sentiment analysis}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which step for which task?}
+  \slide{which}\details{llm,pitfalls}
+  \begin{canvas}{4.75}
+    \foreach \i/\a/\b/\c/\n/\t in {%
+      0/{You have no labelled texts}/{short messages, an answer today}/cBlue/1/Word list,
+      1/{You have a few hundred labelled texts}/{from your own area}/cTeal/2/Classifier,
+      2/{The sentences are difficult}/{the context decides}/cPurple/3/Language model,
+      3/{You need several answers at once}/{for example one per aspect, with a reason}/cNavy/\faRobot/Chat model with a form}{
+      \fill[\c!9,rounded corners=6pt] (0,-\i*1.2) rectangle (8.5,-\i*1.2-1.08);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-\i*1.2-0.47) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-\i*1.2-0.88) {\b};
+      \draw[barr] (8.65,-\i*1.2-0.54) -- ++(0.75,0);
+      \fill[\c,rounded corners=6pt] (9.55,-\i*1.2) rectangle (14.7,-\i*1.2-1.08);
+      \node[anchor=west,inner sep=0pt,text=white,font=\large\bfseries] at (9.8,-\i*1.2-0.54) {\strut\makebox[0.75cm][l]{\n}\normalsize\t};}
+  \end{canvas}
+  \punch{Whatever you choose: check a \textbf{sample of your own texts} by hand first.}
+  \source{Notebook 43, sections 1 to 4. Chat model with a form: see Module 8}
+  \note{\textbf{About 3 minutes.} Read all four lines first. Often more than one fits. Then begin with the simplest one and test it. With labelled texts from your own area, step 2 is the normal choice: cheap, fast, and you see its words.\par
+  \textbf{The last line} comes from Module 8: a chat model that fills in a form. It needs no labels. But you pay for every message, and the text leaves your computer unless the model runs on it.\par
+  \textbf{Question for the room:} ``A bank wants to send angry customers to a person. Which step?'' Start with step 1 or 2 and test it on 200 messages. Climb only if it misses too many.\par
+  \textbf{A useful trick:} let the chat model label a few hundred texts, check them by hand, and train the classifier with them (\aidaid{llm}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One page for the boss: topic, mood, quote}{The 36 messages of Notebook 42, sorted by hand. The mood comes from the language model.}
+  \slide{page}\details{further}
+  \begin{canvas}{4.7}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (4.35,-0.25) {12 messages: {\color{cRed}\bfseries negative} or {\color{cGreen}\bfseries positive}};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.6,-0.25) {a quote};
+    \foreach \y/\ic/\t/\n/\q/\s in {-0.5/\faMobile*/App and login/12/0/{After the latest update\\ the app freezes \ldots},
+      -1.8/\faCreditCard/Price and bills/11/11/{I was charged twice for\\ the same subscription \ldots},
+      -3.1/\faBox/Delivery/9/9/{The courier left my parcel\\ in the rain \ldots}}{
+      \fill[cGrayL,rounded corners=6pt] (0,\y) rectangle (14.7,\y-1.17);
+      \node[inner sep=0pt,text=cNavy,font=\Large] at (0.6,\y-0.585) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (1.15,\y-0.585) {\strut\t};
+      \foreach \k in {1,...,12}{\pgfmathtruncatemacro{\bad}{\k<=\n}\pgfmathtruncatemacro{\wrong}{\k==\q}
+        \ifnum\bad=1 \fill[cRed,rounded corners=1.5pt] (3.98+\k*0.37,\y-0.33) rectangle ++(0.31,-0.51); \else \fill[cGreen,rounded corners=1.5pt] (3.98+\k*0.37,\y-0.33) rectangle ++(0.31,-0.51);\fi
+        \ifnum\wrong=1 \node[inner sep=0pt,text=white,font=\small\bfseries] at (4.135+\k*0.37,\y-0.585) {?};\fi}
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (9.0,\y-0.585) {\strut\n\,\normalfont\small of 12};
+      \node[anchor=west,align=left,inner sep=0pt,font=\small] at (10.6,\y-0.585) {\s};}
+    \node[anchor=base west,inner sep=0pt,font=\small] at (4.35,-4.62) {{\color{cRed}\bfseries ?}\ \ praise, taken for a complaint};
+  \end{canvas}
+  \punch{\textbf{Two of these moods are wrong.} Read a sample before you show the page.}
+  % calculated: DistilBERT (SST-2), the default model of Notebook 43, on the 36 messages of Notebook 42 (12 per theme, in the order of the notebook):
+  % negative 9 delivery, 12 app, 11 billing. Wrong by our reading: "Fast shipping, the package was delivered earlier ...", "Affordable pricing and a clear monthly bill ..."
+  \source{Messages and themes: Notebook 42, section 2. Mood: calculated with the language model of Notebook 43}
+  \note{\textbf{About 3 minutes.} On slide~\aidalecno{question} the boss had two questions: what is it about, and how do people feel? This page answers both, and the quotes make it believable.\par
+  \textbf{Then point at the two question marks.} The model called these messages negative: ``Fast shipping, the package was delivered earlier than the estimate'' and ``Affordable pricing and a clear monthly bill, no surprises''. Both are praise. We found them because we read all 36. With 50,000, read a sample from every topic.\par
+  \textbf{Question for the room:} ``Is the app worse than the bills?'' We cannot say. 12 and 11 of 12 is no real difference.\par
+  \textbf{Good to know:} the messages are invented, 12 for each theme. In real data the size of a topic is as important as its mood. And to decide what to repair first, you also need to know how expensive each problem is.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Words are a start}{Counting them works,\\ meaning works better.}
+    \remembercard{1}{0}{2}{cBlue}{Near means similar}{On the map of meaning,\\ neighbours fit together.}
+    \remembercard{2}{0}{3}{cOrange}{You give the names}{The program sorts.\\ You read and name.}
+    \remembercard{0}{1}{4}{cOrange}{Ask more than once}{Look for groups that\\ keep coming back.}
+    \remembercard{1}{1}{5}{cTeal}{Climb only if needed}{Compare with the\\ simpler step first.}
+    \remembercard{2}{1}{6}{cTeal}{Check a sample}{Irony fools every step,\\ and one label hides a lot.}
+  \end{canvas}
+  \punch{The program reads everything. \textbf{You decide} what it means.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} explain why counting words is not enough. Describe the way from a pile of notes to named topics. Say what the misc box is good for. Name the three steps of sentiment analysis with one strength and one weakness each. Choose a step for a given task and give a reason.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: three notebooks}{Click a row to open it in Google Colab. Install the library first, or you will see other numbers.}
+  \slide{notebooks}\details{further}
+  \begin{canvas}{4.8}
+    \nbrow[cOrange]{0}{NB 41}{\colab{11_nlp/41_topic_modeling_bertopic.ipynb}}{Topics with BERTopic}{sort 36 notes by meaning, read the topics, merge them}{45 to 75 min}
+    \nbrow[cBlue]{-1.23}{NB 42}{\colab{11_nlp/42_topic_modeling_stream.ipynb}}{Comparing topic models with STREAM}{find topics in customer messages and measure how good they are}{45 to 75 min}
+    \nbrow[cTeal]{-2.46}{NB 43}{\colab{11_nlp/43_sentiment_analysis.ipynb}}{Sentiment analysis}{score the same reviews with all three steps}{45 to 75 min}
+    \nbrow[cGray]{-3.69}{Quiz}{\colab{quizzes/quiz_11_nlp.ipynb}}{Check yourself}{five questions on all three notebooks, best a few days later}{about 10 min}
+  \end{canvas}
+  \punch{\textbf{Start today} with Notebook 43, section 1: write a sentence that fools the word list.}
+  \note{\textbf{About 2 minutes.} Open Notebook 43 and show section 1. The six sentences and the word list are the same as in the lecture. It is also the easiest one, so begin there and not with Notebook 41.\par
+  \textbf{Important:} at the top, every notebook names the library it needs. Without it, a small stand-in does the work, and you get other topics and other numbers than on the slides. The installation of BERTopic can take a few minutes.\par
+  \textbf{Homework until next time:} Notebook 43 up to the end of section 2, with both short exercises. Bring the best sentence that fools the word list.\par
+  \textbf{For everybody who wants more:} Notebook 41, exercise 1. Add a sixth theme and see whether the program finds it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 43 and try to fool the word list.}{11_nlp}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Which pile of text does nobody read in your company, or in your last job? Would you ask first what it is about, or how the people feel?''\par
+  \textbf{A question that often comes:} ``Why not simply give all messages to a chat model?'' You can, for a few hundred. With 50,000 it costs money for every message, it takes longer, and the texts leave your computer. And you still have to check a sample. Appendix slide \aidaid{llm} compares both ways.}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faMap}{From text to numbers}{rare words count more, similarity by meaning}
+  \appcard{cOrange}{7.5}{0}{B}{\faLayerGroup}{What are they talking about?}{four steps, code, LDA, settings, measures, STREAM}
+  \appcard{cTeal}{0}{-2.6}{C}{\faSmile[regular]}{How do they feel?}{word list, classifier, aspects, traps, chat model}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the numbers come from:} printed outputs of Notebooks 41 to 43, or calculated with their data and code. If a number is calculated, the source line says so.}
+
+% ==================================================================
+\appsection[cBlue]{\faMap}{From text to numbers}{why rare words count more, and how the similarity of a meaning is measured}
+
+% ------------------------------------------------------------------
+\begin{frame}{Rare words count more}{The review ``Great design but slow, buggy and a waste of money'' among the 60 reviews}
+  \app{tfidf}{count}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.42}
+      \begin{tabularx}{\linewidth}{@{}L{1.4cm}L{1.9cm}Y@{}}
+        \toprule
+        \textbf{Word} & \textbf{In how many of the 60} & \textbf{Weight in this review} \\
+        \midrule
+        great & 15 & \textcolor{cBlue}{\rule{1.24cm}{5pt}}\ \ 0.31 \\
+        slow & 13 & \textcolor{cBlue}{\rule{1.32cm}{5pt}}\ \ 0.33 \\
+        money & 9 & \textcolor{cBlue}{\rule{1.48cm}{5pt}}\ \ 0.37 \\
+        waste & 7 & \textcolor{cBlue}{\rule{1.60cm}{5pt}}\ \ 0.40 \\
+        design & 3 & \textcolor{cBlue}{\rule{2.00cm}{5pt}}\ \ 0.50 \\
+        buggy & 3 & \textcolor{cBlue}{\rule{2.00cm}{5pt}}\ \ 0.50 \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{infobox}[\strut TF-IDF multiplies two numbers]
+        \footnotesize \textbf{TF:} how often is the word in this text?\\[2pt]
+        \textbf{IDF:} how rare is it in all texts?\\[2pt]
+        $\ln\frac{1+\text{number of texts}}{1+\text{texts with this word}}+1$\\[3pt]
+        At the end, every row is scaled to length 1.
+      \end{infobox}
+      \vspace{5pt}
+      \begin{keybox}[\strut Then we can compare]
+        \footnotesize 0: no shared word. 1: the same words.\\[2pt]
+        With ``Love it, great design \ldots'': \textbf{0.35}\\[2pt]
+        With ``Slow, buggy and unreliable \ldots'': \textbf{0.59}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{A word that stands in nearly every text tells us little about this one.}
+  % calculated: TfidfVectorizer(stop_words="english") on the 60 reviews of Notebook 43, section 2; similarity = product of the rows
+  \source{Calculated with the 60 reviews of Notebook 43, section 2 (single words, without small words)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} On the lecture slide every word counted the same. Here a rare word gets more weight. ``Great'' is in 15 of the 60 reviews, so it does not tell us much. ``Buggy'' is in only 3, and it says something about this review.\par
+  \textbf{The result agrees with the lecture:} the second review is closer to the third than to the first.\par
+  \textbf{Good to know:} the method is old and cheap, and it is still the start of step 2 in Part~3.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Embeddings compare the meaning, with one weak point}{Similarity from the model of Notebook 41. 1 is the highest value. About 0: the model sees no relation.}
+  \app{embedding}{map}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{4.6cm}Yrr@{}}
+    \toprule
+    \textbf{Text 1} & \textbf{Text 2} & \textbf{Shared words} & \textbf{Similarity} \\
+    \midrule
+    Customers churn after a price hike & Cancellations spiked when we raised prices & 0 & \textbf{\color{cGreen}0.54} \\
+    Customers churn after a price hike & The clinic uses electronic records \ldots & 0 & \textbf{0.02} \\
+    This is a good product. & This is NOT a good product. & 5 & \textbf{\color{cRed}0.75} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{10pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{emb}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Where the numbers come from]
+        \footnotesize The model \cmd{all-MiniLM-L6-v2} has learned from a huge amount of text. It turns every text into 384 numbers. Texts with a similar meaning get similar numbers.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut How to read our map]
+        \footnotesize The map presses 384 numbers onto a flat page. Look at the neighbours, not at the long distances. The test with 36 of 36 uses all 384 numbers.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Line 3 is why we need Part 3: same topic, opposite mood.}
+  % calculated with all-MiniLM-L6-v2 (sentence-transformers), cosine similarity
+  \source{Calculated with the embedding model of Notebook 41. Sentences: Notebook 41, section 3, and Notebook 43}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Line 1 is the success: no shared word, and still a clear similarity. Line 2 is a control: two different subjects get a value close to 0. Line 3 is the weak point. Both sentences are about the quality of a product, so they are neighbours. The small word NOT hardly moves the place.\par
+  \textbf{Question for the room:} ``Is 0.54 high?'' Only the comparison tells you. Within one of our themes the average is about 0.29, between two themes about 0.05.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faLayerGroup}{What are they talking about?}{BERTopic step by step, code, comparison with LDA, settings, measures, STREAM}
+
+% ------------------------------------------------------------------
+\begin{frame}{BERTopic works in four steps}{The librarian of the lecture, now with the names of the tools}
+  \app{steps}{librarian}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{1.8cm}L{2.7cm}YL{2.9cm}@{}}
+    \toprule
+    \textbf{Step} & \textbf{The librarian} & \textbf{What happens} & \textbf{Tool} \\
+    \midrule
+    1\ \ Embed & reads the note & every note becomes 384 numbers & SentenceTransformer \\
+    2\ \ Reduce & clears the table & 384 numbers become 5, neighbours stay close & UMAP \\
+    3\ \ Cluster & builds the shelves & dense groups become topics, strays get \minus1 & HDBSCAN \\
+    4\ \ Describe & writes the label & typical words are chosen for every topic & c-TF-IDF \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{10pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{stp}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut When does a word get onto the label?]
+        \footnotesize If it is \textbf{frequent here} and \textbf{rare elsewhere}:\\[4pt]
+        share in this topic $\times\ \log\!\left(1+\frac{A}{\text{count in all topics}}\right)$\\[4pt]
+        $A$ is the average number of words per topic.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Every step can be exchanged]
+        \footnotesize Texts in another language? Take another model in step 1. Labels full of small words? Change step 4. The groups stay as they are, because the names come last.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 41, sections 3 and 12}
+  \note{\textbf{About 2 minutes, only if somebody asks.} In the lecture we had three steps: place, group, name. The real program has one more. Before it groups the notes, it simplifies the 384 numbers to 5, because dense groups are hard to find among so many numbers.\par
+  \textbf{Question for the room:} ``Which step brings chance into the result?'' Step 2. UMAP begins with a random start.\par
+  \textbf{Good to know:} in step 4, a small word that is frequent everywhere gets less weight. With only 36 notes this was not enough.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{One call sorts all the notes}{From Notebook 41, sections 4 and 12. It needs \texttt{pip install bertopic}.}
+  \app{bertopiccode}{topics}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+\begin{lstlisting}[language=Python]
+from bertopic import BERTopic
+from sklearn.feature_extraction.text import CountVectorizer
+from umap import UMAP
+
+model = BERTopic(
+    embedding_model="all-MiniLM-L6-v2",
+    min_topic_size=2,             # at least 2 per topic
+    umap_model=UMAP(
+        n_neighbors=15, n_components=5, min_dist=0.0,
+        metric="cosine", random_state=7))
+topics, probs = model.fit_transform(docs)   # sort the notes
+print(model.get_topic_info()[["Topic", "Count", "Name"]])
+
+# better labels, the groups stay the same
+model.update_topics(docs, vectorizer_model=CountVectorizer(
+    stop_words="english", ngram_range=(1, 2)))
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{graybox}[\strut What the notebook printed]
+        \footnotesize
+        \renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{3.4pt}%
+        \begin{tabular}{@{}crl@{}}
+          \textbf{Topic} & \textbf{Count} & \textbf{Name} \\
+          0 & 8 & \texttt{the\_before\_it} \\
+          1 & 7 & \texttt{cloud\_we\_our} \\
+          2 & 7 & \texttt{churn\_customers} \\
+          3 & 7 & \texttt{the\_to\_monitor} \\
+          4 & 7 & \texttt{the\_in\_final} \\
+        \end{tabular}
+      \end{graybox}
+      \begin{warnbox}[\strut Only for our tiny example]
+        \footnotesize We have 36 notes, so a topic may have only 2. With thousands of notes, take 10 or more.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{\cmd{random\_state=7} makes the run repeatable on one computer. It does not make it right.}
+  \source{Notebook 41, sections 4, 7 and 12: output of the real BERTopic, names shortened}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The work happens in one line: \texttt{fit\_transform}. It takes a list of texts and gives back a topic number for each of them. The lines above are settings, the lines below read the result.\par
+  \textbf{The last two lines} calculate the labels once more, without small words and with pairs of words.\par
+  \textbf{Good to know:} without BERTopic, the notebook uses a small stand-in. It only counts words, and its groups have almost nothing to do with our five themes.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{LDA or BERTopic?}{LDA is the classic among the topic models. It counts words.}
+  \app{lda}{librarian}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\textwidth}{@{}L{3.7cm}L{4.4cm}Y@{}}
+    \toprule
+    & \textbf{LDA} & \textbf{BERTopic} \\
+    \midrule
+    It looks at & the words in a text & the meaning of a text \\
+    ``car'' and ``automobile'' & are two different words & lie close together \\
+    The number of topics & you choose it before & it finds it, your settings influence it \\
+    One text & is a mixture of several topics & belongs to one topic \\
+    Texts that fit nowhere & are sorted in anyway & go into the misc box (\minus1) \\
+    Computer & a normal one is enough & more power, and a large installation \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{lda}%
+    \begin{column}{0.4755\textwidth}
+      \begin{graybox}[\strut LDA fits better]
+        \footnotesize for long and formal texts, if one text may have several topics, or for very many texts on a small computer.
+      \end{graybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut BERTopic fits better]
+        \footnotesize for short texts such as tickets, reviews and answers in a survey, where people say the same thing in many ways.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 41, section 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} LDA is more than twenty years old and still in use. It asks which words often appear together. That works well if the texts are long. A customer message with ten words gives it too little to count.\par
+  \textbf{Question for the room:} ``You have 200 annual reports with 100 pages each. Which one?'' LDA is a good start, because every report has many topics at once.\par
+  \textbf{Good to know:} Notebook 42 shows how to compare several models on the same texts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which setting for which problem?}{Read some notes first. Then change one setting at a time.}
+  \app{knobs}{howmany}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}YL{3.5cm}L{1.8cm}@{}}
+    \toprule
+    \textbf{What you see} & \textbf{What you can do} & \textbf{Setting} & \textbf{New groups?} \\
+    \midrule
+    Labels such as ``the, to, it'' & leave out small words & \cmd{vectorizer\_model} & no \\
+    Dozens of tiny topics & merge similar ones, then read & \cmd{reduce\_topics()} & yes \\
+    Topics too fine or too coarse & change the smallest topic size & \cmd{min\_topic\_size} & yes \\
+    Good notes in the misc box & move them to the nearest topic & \cmd{reduce\_outliers()} & only the box \\
+    Another language or field & take a model that knows it & \cmd{embedding\_model} & yes \\
+    Every run looks different & make 5 to 10 runs and compare & \cmd{random\_state} in UMAP & yes \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{The first line is cheap: only the names change, the groups stay.}
+  \source{Notebook 41, sections 4, 9, 10 and 12}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Begin on the left with what you see in your result. The last column is important if somebody already uses the topics: after some changes, topic 4 is no longer the same topic 4.\par
+  \textbf{Question for the room:} ``Which line would you try first?'' Usually the first one. Often the topics are fine and only the labels are bad.\par
+  \textbf{Good to know:} the notebook also shows the longer way: there \texttt{min\_topic\_size} is called \texttt{min\_cluster\_size} and belongs to HDBSCAN. A larger number gives fewer and broader topics and a fuller misc box.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Measures for topics, and their limits}{A foreign word is a word from another topic that is mixed in on purpose}
+  \app{measures}{quality}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}YL{4.6cm}@{}}
+    \toprule
+    \textbf{Measure} & \textbf{Question} & \textbf{Good value} \\
+    \midrule
+    NPMI (coherence) & Do the typical words appear in the same texts? & high, from \minus1 to +1 \\
+    Diversity & How many of the typical words are different? & high, here 22 of 24 = 92\,\% \\
+    INT & Is it easy to find a foreign word in the topic? & high \\
+    ISIM, ISH & How similar is the topic to foreign words? & low \\
+    Expressivity & How similar is it to empty words such as ``the''? & low \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{mea}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut NPMI for two pairs of words]
+        \footnotesize ``package'' is in 5 of the 36 messages, ``delivered'' in 3, and all 3 have both: \textbf{+0.79}.\\[2pt]
+        ``app'' and ``delivery'' never meet: \textbf{\minus1}.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A measure is not a judge]
+        \footnotesize Notebook 42 tried 2 to 8 topics. The best NPMI belonged to 2, although we had planted 3 themes. Read the topics as well.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  % NPMI of the pairs calculated with the function of Notebook 42, section 7: log(p(a,b)/(p(a)p(b))) / -log p(a,b)
+  \source{Notebook 42, sections 7 and 8. The pairs and the diversity are calculated with its messages and topics}
+  \note{\textbf{About 2 minutes, only if somebody asks.} NPMI goes through all pairs of typical words and asks how often the two meet in one text. The value of a topic is the average of its pairs. In very short messages most pairs never meet, and each of them counts as \minus1. That is why our values are all negative.\par
+  \textbf{Lines 3 to 5} are measures from STREAM. They compare meanings and need an embedding model.\par
+  \textbf{Good to know:} the foreign words are drawn at random, so repeat the measurement.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{STREAM: change one line, get another model}{From Notebook 42. The notebook itself printed its results with a small stand-in.}
+  \app{stream}{quality}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}[language=Python]
+from stream_topic.models import KmeansTM, ProdLDA
+from stream_topic.metrics import NPMI
+from stream_topic.utils import TMDataset
+
+dataset = TMDataset()
+dataset.fetch_dataset("BBC_News")
+dataset.preprocess(model_type="KmeansTM")
+
+model = KmeansTM()               # or: ProdLDA()
+model.fit(dataset, n_topics=20)
+topics = model.get_topics()      # 20 lists of words
+
+# the same measure for every model
+judge = NPMI(dataset, language="english")
+print(judge.score(topics))
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{infobox}[\strut Clustering models]
+        \footnotesize \cmd{KmeansTM}, \cmd{CEDC}, \cmd{SOMTM}\\[2pt] A topic is a group of texts that lie close together. Good for short texts.
+      \end{infobox}
+      \vspace{5pt}
+      \begin{graybox}[\strut Probabilistic models]
+        \footnotesize \cmd{LDA}, \cmd{ProdLDA}, \cmd{ETM}, \cmd{CTM}\\[2pt] A topic is a list of words with probabilities. A text can be a mixture of several topics.
+      \end{graybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Same texts, same commands, same measure. Only then is a comparison fair.}
+  \source{Notebook 42, sections 4, 5 and 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The notebook compares STREAM with a test kitchen. The texts are the ingredients, the models are the cooks, and the measures are the judges. You can change the cook, and everything else stays.\par
+  \textbf{Important:} STREAM is not easy to install. Without it, the notebook uses a small model that counts words. Its results are on lecture slide \aidalecno{quality}.\par
+  \textbf{Good to know:} STREAM can also search for the number of topics. With our 36 messages it chose first 5 and then 3.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faSmile[regular]}{How do they feel?}{word list, classifier in code, a closer look at the test, aspects, traps, chat model}
+
+% ------------------------------------------------------------------
+\begin{frame}{What the word list does with six sentences}{VADER gives every sentence one score between \minus1 and +1}
+  \app{vader}{wordlist}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}L{7.35cm}rL{0.4cm}Y@{}}
+    \toprule
+    \textbf{Sentence} & \textbf{Score} & & \textbf{Why} \\
+    \midrule
+    I absolutely love this laptop, best purchase of the year! & +0.875 & \yesmark & good words, made stronger \\
+    The battery life is terrible and it overheats constantly. & \minus0.477 & \yesmark & ``terrible'' has minus points \\
+    This is NOT a good product. Avoid it. & \minus0.558 & \yesmark & ``NOT'' turns ``good'' round \\
+    Delivery was fine, nothing special. & \minus0.117 & \nomark & ``nothing'' turns ``special'' round \\
+    Great. Another broken update. Just what I needed. & +0.250 & \nomark & ``Great'' outweighs ``broken'' \\
+    The screen is gorgeous but the price is outrageous. & \minus0.361 & ? & after ``but'', words count more \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{vad}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut From the score to the label]
+        \footnotesize +0.05 or more: \textbf{positive}. \minus0.05 or less: \textbf{negative}. Between the two: \textbf{neutral}. You may move these limits.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut What makes a word stronger]
+        \footnotesize ``very'' and ``extremely'', CAPITAL letters and exclamation marks. The list also knows smileys such as \cmd{:)}.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 43, section 1: output of the real VADER}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Three of the six sentences are right. One is neutral and gets a minus. One is irony. The last one has two opinions, so there is no single right answer.\par
+  \textbf{Question for the room:} ``What happens if we make the neutral zone wider?'' With limits of \minus0.3 and +0.3, sentences 4 and 5 become neutral. For the delivery that is right (exercise 1).\par
+  \textbf{Good to know:} the list was made for short and informal English texts. It does not know German words.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A classifier of your own in a few lines}{Shortened from Notebook 43, section 2. It runs there after the cell with the 60 reviews.}
+  \app{classifiercode}{trained}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+\begin{lstlisting}[language=Python]
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+
+X_train, X_test, y_train, y_test = train_test_split(
+    texts, labels, test_size=0.30, random_state=1,
+    stratify=labels)                # 42 to learn, 18 to test
+
+clf = make_pipeline(
+    TfidfVectorizer(ngram_range=(1, 2), stop_words="english"),
+    LogisticRegression(max_iter=1000))
+clf.fit(X_train, y_train)
+print(clf.score(X_test, y_test))    # 0.944 = 17 of 18
+new = ["Cheaply made and it broke fast, "
+       "total waste of money."]
+print(clf.predict_proba(new)[0, 1]) # 0.38, so negative
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{infobox}[\strut What goes in]
+        \footnotesize \cmd{texts}: 60 reviews\\[1pt]
+        \cmd{labels}: 1 = positive, 0 = negative
+      \end{infobox}
+      \vspace{1pt}
+      \begin{graybox}[\strut What it learns]
+        \footnotesize One weight for every word and for pairs such as ``poor quality''.
+      \end{graybox}
+      \vspace{1pt}
+      \begin{warnbox}[\strut A hidden trap]
+        \footnotesize \cmd{stop\_words="english"} also removes the word ``not''.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{The last number is the probability of ``positive''. Below 0.5 means negative.}
+  \source{Notebook 43, sections 2 and 6 (exercise 3)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} This is the same pattern as in Module 5: split, fit, score. Only the first step is new. It turns every review into a row of numbers, as on lecture slide \aidalecno{count}.\par
+  \textbf{The trap:} ``not'' is on the list of small words that are thrown away. So this classifier cannot learn that ``not good'' is bad. If you delete the setting, it can, but only if such pairs are in your training data.\par
+  \textbf{Good to know:} training takes seconds, an answer takes microseconds.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{17 of 18 right: how much is that worth?}{The same 18 reviews that nobody used for the training}
+  \app{confusion}{trained}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \path[use as bounding box] (0,0.5) rectangle (6.9,-4.2);
+        \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=cTeal] at (4.4,0.22) {what the classifier says};
+        \node[anchor=base,inner sep=0pt,font=\small] at (3.1,-0.25) {negative};
+        \node[anchor=base,inner sep=0pt,font=\small] at (5.7,-0.25) {positive};
+        \foreach \x/\y/\n/\c in {1.85/-0.45/9/cGreen,4.45/-0.45/0/cGray,1.85/-2.4/1/cRed,4.45/-2.4/8/cGreen}{
+          \fill[\c!14,rounded corners=5pt] (\x,\y) rectangle ++(2.45,-1.8);
+          \node[inner sep=0pt,font=\fontsize{26}{26}\selectfont\bfseries,text=\c] at (\x+1.225,\y-0.9) {\n};}
+        \node[anchor=east,align=right,inner sep=0pt,font=\small] at (1.65,-1.35) {really\\ negative};
+        \node[anchor=east,align=right,inner sep=0pt,font=\small] at (1.65,-3.3) {really\\ positive};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.28}
+      \begin{tabularx}{\linewidth}{@{}Yr@{}}
+        \toprule
+        \textbf{Who?} & \textbf{Right, of 18} \\
+        \midrule
+        Classifier, trained with 42 reviews & 17 \\
+        Word list VADER, without training & 18 \\
+        Language model, without our reviews & 18 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{7pt}
+      \begin{warnbox}[\strut Few reviews, and easy ones]
+        \footnotesize 17 of 18 is 94\,\%. But a true accuracy of only 74\,\% would also fit this result (95\,\% interval).\\[3pt]
+        And all 60 reviews were written for the notebook, with the same few phrases.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{All three work on easy reviews. This test does not show which one is best.}
+  % language model: DistilBERT (SST-2), the default model of Notebook 43, run offline on the 18 test reviews: 18 right. 74 % is the lower end of the Wilson interval
+  \source{Notebook 43, section 2. The language model of section 3 was tested by us on the same 18 reviews}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The square is called a \emph{confusion matrix}. Read it line by line: all 9 bad reviews were found, and one good review was called bad. The reason is the word ``slow'': ``Had a slow start but support fixed it fast, very happy now''.\par
+  \textbf{Question for the room:} ``Which mistake is worse?'' A complaint that nobody reads is usually worse than a happy customer who gets a call.\par
+  \textbf{Good to know:} with five different splits the notebook gets 98 per cent on average.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Aspects with a small window of words}{Shortened from Notebook 43, section 5: here only the last place of an aspect counts.}
+  \app{aspectcode}{aspects}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}[language=Python]
+KEYS = {"screen": ["screen", "display"],
+        "battery": ["battery", "charge"],
+        "price": ["price", "cost"],
+        "support": ["support", "service"]}
+
+def aspect_scores(text, window=4):
+    words = re.findall(r"[a-z']+", text.lower())
+    found = {}
+    for i, word in enumerate(words):
+        for aspect, keys in KEYS.items():
+            if word in keys:
+                near = words[max(0, i - window):
+                             i + window + 1]
+                score = vader_scores(" ".join(near))
+                found[aspect] = score["compound"]
+    return found
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{keybox}[\strut It works here]
+        \footnotesize ``\ldots\ the \textbf{battery} is a disaster and \ldots''\\[2pt]
+        battery: {\color{cRed}\bfseries negative}
+      \end{keybox}
+      \vspace{5pt}
+      \begin{badbox}[\strut And it fails here]
+        \footnotesize ``The battery is great and the \textbf{price} is too high.''\\[3pt]
+        price: {\color{cGreen}\bfseries positive}\\[3pt]
+        ``Great'' is only three words away from ``price'', and the word list does not know ``too high''.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Good enough to show the idea. For real decisions take a special model or a chat model.}
+  \source{Notebook 43, section 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The program looks for a key word, for example ``battery''. It takes four words to the left and four to the right and gives them to the word list. That is the whole trick. If an aspect appears twice, this short version keeps only the last place. The notebook puts all places together.\par
+  \textbf{Question for the room:} ``What happens with: The battery overheats?'' It is a complaint, but no word has points, so the result is neutral.\par
+  \textbf{Good to know:} a wide window catches words that belong to the next part of the sentence. A narrow one misses the opinion.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Six traps when you measure a mood}
+  \app{pitfalls}{compare}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.7}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}YL{5.0cm}@{}}
+    \toprule
+    \textbf{Trap} & \textbf{Example} & \textbf{What helps} \\
+    \midrule
+    Irony & ``Great. Another broken update.'' & read the complaints yourself \\
+    Another field & ``This drug is insane'' in a chat, or in a clinic & a model for your field, your own test \\
+    Neutral texts & ``It arrived Tuesday'': positive, score 0.99 & a model that knows ``neutral'' \\
+    One side is rare & 90\,\% happy: ``always positive'' is 90\,\% right & look at the rare side separately \\
+    The score & 0.92 does not mean 92\,\% certain & compare the scores with labelled texts \\
+    Stars as labels & five stars with the text ``it's fine'' & check a sample by hand \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Most mistakes come from the texts and the labels, not from the model.}
+  \source{Notebook 43, section 6. ``It arrived Tuesday'': the language model of section 3}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Choose two lines that fit the question. Line 4 is the most expensive one in practice. If 90 of 100 customers are happy, a program that always says ``happy'' is right in 90 per cent. And it finds no angry customer.\par
+  \textbf{A better measure for line 4:} the F1 score for each side, and then the average. For ``always happy'' it is only 0.47 (Module 5).\par
+  \textbf{Other languages:} the word list knows only English. Notebook 43 names a model for several languages.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Can a chat model do everything?}{The three steps as we use them in this module, and the fourth possibility}
+  \app{llm}{which}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{2.1cm}L{2.1cm}L{2.6cm}Y@{}}
+    \toprule
+    & \textbf{Word list} & \textbf{Classifier} & \textbf{Language model} & \textbf{Chat model} \\
+    \midrule
+    Labelled texts & none & a few hundred & none & none \\
+    Time for one text & almost nothing & microseconds & up to seconds & slower \\
+    You pay for & nothing & the labels & a strong computer & every call \\
+    Text leaves the computer & no & no & no & yes, unless it is local \\
+    You can see why & yes, points & yes, weights & hardly & it writes a reason \\
+    Several answers at once & no & no & no & yes \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{canvas}{1.5}
+    \foreach \x/\w/\n/\t/\s in {0/4.9/1/{Chat model}/{labels a few hundred texts},5.5/3.9/2/{People}/{check these labels},10.0/4.7/3/{Classifier}/{learns, then does the rest}}{
+      \fill[cTeal!10,rounded corners=5pt] (\x,0) rectangle ++(\w,-1.35);
+      \node[circle,fill=cTeal,text=white,font=\small\bfseries,minimum size=0.55cm,inner sep=0pt] at (\x+0.5,-0.675) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (\x+0.95,-0.57) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+0.95,-1.03) {\s};}
+    \draw[barr] (4.97,-0.675) -- ++(0.46,0); \draw[barr] (9.47,-0.675) -- ++(0.46,0);
+  \end{canvas}
+  \source{Notebook 43, section 4. The lower part is the pattern that the notebook recommends}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The table has no winner. For 500 messages, take the chat model and check a sample. For 50,000 messages every month, think about the price of every call and about where the data goes.\par
+  \textbf{The lower part combines both:} the chat model does the boring work of labelling, people find its mistakes, and the classifier is cheap and works inside the company.\par
+  \textbf{Good to know:} the reason that a chat model writes sounds convincing, but it can be wrong.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to go from here}{What you can do when topics and moods have become a table}
+  \app{further}{notebooks}
+  \small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}L{4.0cm}Yr@{}}
+    \toprule
+    \textbf{Where} & \textbf{Topic} & \textbf{What it adds} & \textbf{Notebook} \\
+    \midrule
+    This module & Topics over time & which complaint grows this week & 41 \\
+    Module 8 & Embeddings & search by meaning, on the same map & 29 \\
+    Module 8 & Answers in a form & topic, mood and reason in one step & 28 \\
+    Module 12 & Deep learning for tables & the next module of the course & 44 \\
+    Module 15 & Capstone project & a support inbox, sorted overnight & 48 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Topics, their size, their mood, some real quotes, and a line over time: that is a full report.}
+  \note{\textbf{About 1 minute, only if somebody asks.} The most useful next step for a company is the first line. If every message has a date, you can draw a line for every topic. Then you see a new problem in the week in which it begins.\par
+  \textbf{Back to the page for the boss:} with dates it also shows since when people complain about the app.\par
+  \textbf{A tip for projects:} begin with 200 messages and read all of them. You will understand the results much better.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Aspect}{One feature of a product, for example the battery.}{\applink{aspectcode}}}
+          {\term{Misc box}{Topic \minus1: notes that fit into no topic.}{\applink{steps}}}
+  \vfill
+  \pairrow{\term{Bag of words}{A text as a row of word counts, without the order.}{\applink{tfidf}}}
+          {\term{Sentiment analysis}{Measuring the mood in a text.}{\applink{vader}}}
+  \vfill
+  \pairrow{\term{Coherence}{Do the typical words of a topic belong together?}{\applink{measures}}}
+          {\term{STREAM}{A library with many topic models and measures.}{\applink{stream}}}
+  \vfill
+  \pairrow{\term{Diversity}{Do the topics have different typical words?}{\applink{measures}}}
+          {\term{TF-IDF}{Word counts in which rare words weigh more.}{\applink{tfidf}}}
+  \vfill
+  \pairrow{\term{Embedding}{The place of a text on the map of meaning.}{\applink{embedding}}}
+          {\term{Topic model}{A program that sorts texts by their topic.}{\applink{steps}}}
+  \vfill
+  \pairrow{\term{Label}{The right answer that a person gives to a text.}{\applink{classifiercode}}}
+          {\term{VADER}{A list of words with points, plus some rules.}{\applink{vader}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} topic and sentiment. The topic says what a text is about, the sentiment says how the writer feels. ``The app is great'' and ``the app is terrible'' have the same topic.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{Two messages do not share a single word. How can a program still see that they mean the same?}}
+          {\question{5}{A slide says: ``58\,\% of our customers talk about topic 0.'' What do you ask?}}
+  \pairline
+  \pairrow{\question{2}{``This is a good product'' and ``This is NOT a good product'' are neighbours on the map. Why?}}
+          {\question{6}{``The app keeps crashing'' gets no minus points from the word list. How is that possible?}}
+  \pairline
+  \pairrow{\question{3}{The program calls a topic ``the, before, it, rest''. What do you do?}}
+          {\question{7}{The word list has 18 of 18 right, your trained classifier 17. Which one do you use?}}
+  \pairline
+  \pairrow{\question{4}{A third of your messages lies in the misc box. Is the model broken?}}
+          {\question{8}{``The camera is great, but the battery is dead by noon.'' Why is one label not enough?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``No, because these notes simply have no neighbours'' is better than ``no''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{With an embedding. A similar meaning gets a place nearby.}{\applink{embedding}}}
+          {\answer{5}{What is in topic 0? I want to read ten of the messages. And is it still there in another run?}{\applink{knobs}}}
+  \pairline
+  \pairrow{\answer{2}{The map shows the topic, and the topic is the same. It does not show the mood.}{\applink{embedding}}}
+          {\answer{6}{``Crashing'' is not in the list, only ``crash''. A missing word is invisible.}{\applink{vader}}}
+  \pairline
+  \pairrow{\answer{3}{I read some of the notes and give the name myself. Then I leave out small words.}{\applink{knobs}}}
+          {\answer{7}{The word list: just as good, and no training. One review more or less can be chance.}{\applink{confusion}}}
+  \pairline
+  \pairrow{\answer{4}{No. I read a sample. If many belong to a topic, I change a setting.}{\applink{knobs}}}
+          {\answer{8}{It has praise and a complaint. Every aspect needs its own label.}{\applink{aspectcode}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 5 is the best one for a discussion.} What can be wrong with such a number? Too few topics were requested, the result changes from run to run, or many messages do not belong there. A good slide shows the number, the name and two real messages.\par
+  \textbf{A follow-up to question 7:} ``And if the customers use product names that no list knows?'' Then measure again. This is where training can pay off.}
+\end{frame}
+
+\end{document}

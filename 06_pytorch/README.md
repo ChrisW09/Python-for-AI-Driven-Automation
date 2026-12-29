@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Machine Learning](../05_machine_learning/)  ·  [🏠 Course home](../README.md)  ·  [Industry Applications ▶](../07_industry_applications/)
 
+> 🎓  **Lecture slides:** [Deep Learning with PyTorch](../course_slides/module_06_pytorch.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Open the black box under every model in the second half of this course. You'll write the training loop that scikit-learn hides, train neural networks *honestly* (validation curves, regularisation, early stopping), give categorical data learned **embeddings**, race your network against gradient boosting with no thumb on the scale — and wrap the result behind a scikit-learn API, ready to serve.
 
 **Estimated time:** ~3.5–4.5 hours (three lessons of ~65–80 min each, plus exercises).

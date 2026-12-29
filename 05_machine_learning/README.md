@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Web Scraping](../04_webscraping/)  ·  [🏠 Course home](../README.md)  ·  [Deep Learning with PyTorch ▶](../06_pytorch/)
 
+> 🎓  **Lecture slides:** [Machine Learning](../course_slides/module_05_machine_learning.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Train your first models with scikit-learn, evaluate them *honestly*, and learn the feature-engineering moves that give a model more to learn from.
 
 **Estimated time:** 6–8 hours (core lessons 17–19); the five optional appendices add roughly 5–7 hours more.

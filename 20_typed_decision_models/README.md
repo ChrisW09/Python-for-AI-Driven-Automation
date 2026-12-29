@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Containers & Docker](../19_containers_docker/)  ·  [🏠 Course home](../README.md)
 
+> 🎓  **Lecture slides:** [Typed Decision Models](../course_slides/module_20_typed_decision_models.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Many programs ask an LLM for a decision and get a paragraph. A **typed decision model** (TDM) returns the decision itself: you send some material and a question with a fixed list of answers, and you get one probability per answer. No text, nothing to parse, and a fraction of the price. In this module you learn how such a model works, how to turn its probabilities into actions, and how to find out whether you can trust it.
 
 **Estimated time:** 90–100 minutes for the lesson and 75–90 minutes for the lab. The guide (35–45 minutes) is for looking things up.

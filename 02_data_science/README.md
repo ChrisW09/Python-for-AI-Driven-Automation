@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Foundations](../01_foundations/)  ·  [🏠 Course home](../README.md)  ·  [Real-world I/O ▶](../03_real_world_io/)
 
+> 🎓  **Lecture slides:** [Data Science with Python](../course_slides/module_02_data_science.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Master the library stack that powers every analytical Python codebase — pandas, NumPy, seaborn/matplotlib, statsmodels — plus the statistics you need to interpret what they show you.
 
 **Estimated time:** 8–10 hours of focused study (core lessons 7–11; the optional appendices add ~10–11 hours more).

@@ -22,6 +22,7 @@ This site is the reference documentation for the course: one section per module 
 - **Short on time?** The [fast track](extras/fast_track.md) condenses the whole course into 22 notebooks (~26.5 h).
 - **Here for one topic?** The sidebar is grouped by theme — jump straight to the module you need; each one names its prerequisites at the top.
 - **Checking what stuck?** Nearly every module has a short [quiz](extras/quizzes.md).
+- **Teaching with it?** Every module from 1 to 20 has a [lecture deck](https://github.com/ChrisW09/Python-for-AI-Driven-Automation/tree/main/course_slides) that introduces the topic in about an hour; the link stands at the top of each module page.
 
 ## The shape of the course
 

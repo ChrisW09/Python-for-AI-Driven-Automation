@@ -1,0 +1,850 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Deep Learning for Tables -- lecture deck for Module 12 (folder 12_deeptab)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% IMPORTANT: Notebook 44 runs without the library DeepTab. Its stored results come from a small
+% network of scikit-learn (the "stand-in"). The slides call it "small stand-in network". Results of the
+% real DeepTab are only those that the text of the notebook reports, and they are labelled.
+% Values that the notebook does not print were calculated with its code. A comment at the slide says so.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\tikzset{
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+  tk/.style={cGray!70,line width=0.6pt},
+  tkx/.style={anchor=north,inner sep=4pt,font=\footnotesize,text=cGray},
+  tky/.style={anchor=east,inner sep=4pt,font=\footnotesize,text=cGray},
+  axl/.style={anchor=base,inner sep=0pt,font=\footnotesize,text=cGray},
+  t/.style={anchor=base west,inner sep=0pt,font=\normalsize},
+  tr/.style={anchor=base east,inner sep=0pt,font=\normalsize},
+  tc/.style={anchor=base,inner sep=0pt,font=\normalsize},
+}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}   % right-aligned column that wraps
+% the handwritten digit number 189 of the data set "digits" in scikit-learn: column/row/darkness in per cent (a little stronger),
+% and the same picture with its eight columns in the order 5,2,7,0,4,1,6,3
+\newcommand{\digitA}{1/0/29,2/0/86,3/0/93,4/0/93,5/0/43,1/1/43,2/1/100,3/1/58,4/1/93,5/1/100,4/2/79,5/2/100,6/2/14,4/3/100,5/3/100,4/4/86,5/4/100,6/4/22,4/5/29,5/5/100,6/5/65,2/6/7,3/6/29,4/6/86,5/6/100,6/6/58,1/7/14,2/7/93,3/7/100,4/7/86,5/7/43}
+\newcommand{\digitB}{0/0/43,1/0/86,4/0/93,5/0/29,7/0/93,0/1/100,1/1/100,4/1/93,5/1/43,7/1/58,0/2/100,4/2/79,6/2/14,0/3/100,4/3/100,0/4/100,4/4/86,6/4/22,0/5/100,4/5/29,6/5/65,0/6/100,1/6/7,4/6/86,6/6/58,7/6/29,0/7/43,1/7/93,4/7/86,5/7/14,7/7/100}
+% \digit{list}{x}{y}{size of one pixel}
+\newcommand{\digit}[4]{\fill[white] (#2,#3) rectangle ++(#4*8,-#4*8);
+  \foreach \c/\r/\v in #1{\fill[cNavy!\v!white] (#2+\c*#4,#3-\r*#4) rectangle ++(#4,-#4);}
+  \draw[cNavy!30,line width=0.4pt] (#2,#3) rectangle ++(#4*8,-#4*8);}
+
+\title[Deep Learning for Tables]{Deep Learning\\ for Tables}
+\subtitle{When a neural network is worth a try, how you test it fairly, and why one number is often not enough}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{12}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Deep Learning for Tables (Module 12)},pdfsubject={Lecture slides for Module 12 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={deep learning, tables, DeepTab, boosted trees, embeddings, prediction intervals},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 44 in Colab in a second window. It runs in a few seconds, because it uses a small stand-in when the library DeepTab is not installed.\par
+\textbf{Time:} about 45 minutes, plus questions. The module is optional.\par
+\textbf{What the students need:} Module 5 (training and test data, boosted trees, the ROC AUC score). Module 6 helps, but it is not necessary.\par
+\textbf{What this lecture does:} it shows when a neural network is worth a try for a table, and when it is not. It is not an advertisement for a library. The results of the network on the slides come from the small stand-in, not from DeepTab. Each of these slides says so.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{Does this table need a neural network?}{The customers of a service provider. The boss wants to know who will leave.}
+  \slide{table}\details{tools}
+  \begin{canvas}{4.75}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (9.0,-3.95);
+      \fill[cNavy!5] (0,0) rectangle (9.0,-3.95); \fill[cNavy] (0,0) rectangle (9.0,-0.8);
+      \fill[cNavy!10] (0,-1.43) rectangle (9.0,-2.06) (0,-2.69) rectangle (9.0,-3.32);\end{scope}
+    \foreach \x/\h in {1.35/Months,2.95/Charge,4.35/Tickets,5.35/~}{\node[tr,text=white,font=\small\bfseries] at (\x,-0.52) {\h};}
+    \node[t,text=white,font=\small\bfseries] at (4.85,-0.52) {Contract}; \node[tr,text=white,font=\small\bfseries] at (8.7,-0.52) {Left?};
+    \foreach \a/\b/\c/\d/\e/\k [count=\i from 0] in {25/42.87/2/one year/no/cBlue,7/49.24/1/month to month/yes/cOrange,29/91.04/0/two years/no/cBlue,18/45.69/1/one year/yes/cOrange,29/65.16/0/month to month/no/cBlue}{
+      \foreach \x/\v in {1.35/\a,2.95/\b,4.35/\c}{\node[tr,font=\small] at (\x,-1.22-\i*0.63) {\v};}
+      \node[t,font=\small] at (4.85,-1.22-\i*0.63) {\d};
+      \node[tr,font=\small\bfseries,text=\k] at (8.7,-1.22-\i*0.63) {\e};}
+    \node[t,text=cGray,font=\small] at (0.1,-4.45) {5 of 400 customers, 4 of 7 columns and the answer};
+    \fill[cOrange!14,rounded corners=8pt] (9.7,0) rectangle (14.7,-2.35);
+    \fill[cOrange!14] (12.35,-2.3) -- (13.15,-2.3) -- (12.35,-2.85) -- cycle;
+    \node[anchor=center,align=center,inner sep=0pt,font=\normalsize] at (12.2,-1.17) {``Everybody talks about\\[2pt] \textbf{neural networks}. Why don't\\[2pt] we use one for this table?''};
+    \node[text=cNavy,inner sep=0pt,font=\fontsize{36}{36}\selectfont] at (12.1,-3.72) {\faUserTie};
+  \end{canvas}
+  \punch{On most tables, \textbf{boosted trees} still win. When is a network \textbf{worth a try}?}
+  \source{Notebook 44, section 2. Synthetic data. Charge: euros per month. Tickets: requests for help}
+  \note{\textbf{About 3 minutes.} This is the table of the notebook. Each row is one customer. The last column is what we want to predict: did the customer leave? The boss has read about neural networks and asks a fair question.\par
+  \textbf{The point:} remember Module 5. Boosted trees are many small trees, and each one corrects the mistakes of the last. On most tables this is still the model to beat. So the question is not whether networks are modern. The question is when they help.\par
+  \textbf{Question for the room:} ``What would you answer the boss?'' Collect two or three answers and come back to them on slide \aidalecno{exits}.\par
+  \textbf{Good to know:} all numbers in this table are synthetic. About half of the 400 customers left, which is far more than in a real company.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: understand the table, race the tools, ask for more}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faTable}{Why tables are special}{columns have\\ no neighbours}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faPlug}{One socket, many tools}{change one word,\\ then race it fairly}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faChartArea}{More than one number}{know how sure\\ a forecast is}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} one notebook, and it is optional}
+  \end{canvas}
+  \punch{You will learn when to \textbf{say no} to a network, and when to say yes.}
+  \note{\textbf{About 1 minute.} Part~1 explains why trees are so strong on tables, and gives four good reasons for a network. Part~2 shows how easy it is to change the model, and how careful we must be when we name a winner. Part~3 is the part that is new for most students: a forecast that also says how sure it is.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.\par
+  The notebook follows the same order.}
+\end{frame}
+
+% ==================================================================
+\section{Why tables are special}
+\partnote{\textbf{This part: about 11 minutes.} It answers one question: why do networks win with pictures and texts, but not with ordinary tables?\par
+\textbf{Start with a question:} ``What happens to a photo if you mix its columns?'' The next slide shows it.\par
+\textbf{If time is short:} leave out slide \aidalecno{questions}. The slides that must stay are \aidalecno{neighbours} and \aidalecno{four}.}
+\partslide[cBlue]{\faTable}{Many networks look for neighbours. A table has none.}{%
+  \goal{Explain why trees are strong on tables}%
+  \goal{Name four good reasons for a network}%
+  \goal{Say when you do not need one}}
+
+% ------------------------------------------------------------------
+% picture: a handwritten digit from the data set "digits" of scikit-learn, eight columns in another order. Table: customer 0 of Notebook 44
+\begin{frame}{Mix the columns: a picture breaks, a table does not}{The same experiment with a handwritten 3 and with a customer}
+  \slide{neighbours}\details{zoo}
+  \begin{canvas}{4.75}
+    \fill[cBlue!8,rounded corners=6pt] (0,0) rectangle (7.2,-4.65); \fill[cBlue!8,rounded corners=6pt] (7.5,0) rectangle (14.7,-4.65);
+    \node[t,font=\normalsize\bfseries] at (0.35,-0.58) {A picture}; \node[t,font=\normalsize\bfseries] at (7.85,-0.58) {A table};
+    \digit{\digitA}{0.45}{-0.95}{0.315}
+    \draw[barr] (3.12,-2.2) -- ++(0.95,0);
+    \digit{\digitB}{4.23}{-0.95}{0.315}
+    \node[t] at (0.4,-4.13) {\nomark\ \ Nobody can read it any more.};
+    \foreach \yy/\list in {-0.95/{8.6/Months/25,10.2/Charge/42.87,11.8/Tickets/2,13.4/Contract/one year},-2.45/{8.6/Tickets/2,10.2/Contract/one year,11.8/Months/25,13.4/Charge/42.87}}{
+      \fill[white,rounded corners=3pt] (7.8,\yy) rectangle ++(6.4,-1.02);
+      \begin{scope}\clip[rounded corners=3pt] (7.8,\yy) rectangle ++(6.4,-1.02);\fill[cNavy] (7.8,\yy) rectangle ++(6.4,-0.5);\end{scope}
+      \foreach \x/\h/\v in \list{\node[tc,font=\small\bfseries,text=white] at (\x,\yy-0.35) {\h};\node[tc,font=\small] at (\x,\yy-0.86) {\v};}}
+    \draw[barr] (11.0,-2.0) -- ++(0,-0.42);
+    \node[t] at (7.9,-4.13) {\yesmark\ \ Still the same customer.};
+  \end{canvas}
+  \punch{Networks for pictures and texts use \textbf{neighbours}. In a table they usually \textbf{mean nothing}.}
+  \source{Notebook 44, section 2 (first row), and a handwritten digit from the examples of scikit-learn}
+  \note{\textbf{About 4 minutes.} On the left is a small picture with eight columns of pixels. It shows a 3. Now we put the eight columns in another order. All pixels are still there, but the 3 is gone. The meaning was in the neighbourhood. On the right we do the same with a customer. Months, charge, tickets and contract stand in another order, and nothing is lost.\par
+  \textbf{The point:} networks became famous with pictures and texts, because neighbouring pixels and words belong together. A table does not give them this help. The order is free, but the names are not: a trained model still needs every column under its own name.\par
+  \textbf{Question for the room:} ``What about a sentence?'' Mix the words of ``The customer pays the bill'', and it breaks as well.\par
+  \textbf{Good to know:} modern networks for tables have an answer. They treat each column like a word and learn which columns belong together (appendix \aidaid{zoo}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+% a decision tree with two levels, calculated with the 300 training customers of Notebook 44 (at least 20 customers per leaf):
+% more than 2 tickets 85 of 93 left, month to month 56 of 107, all others 17 of 100
+\begin{frame}{A tree asks about one column at a time}{Two questions about 300 customers of our table}
+  \slide{questions}\details{tools}
+  \begin{canvas}{4.75}
+    \begin{scope}[every path/.style={cGray!60,line width=1.6pt}]
+      \draw (4.55,-0.9) -- (1.4,-1.9); \draw (4.55,-0.9) -- (6.15,-1.9); \draw (6.15,-2.7) -- (4.55,-3.4); \draw (6.15,-2.7) -- (7.75,-3.4);\end{scope}
+    \fill[cBlue,rounded corners=5pt] (1.75,-0.05) rectangle (7.35,-0.95); \node[tc,text=white,font=\normalsize\bfseries] at (4.55,-0.62) {More than 2 support tickets?};
+    \fill[cBlue,rounded corners=5pt] (4.25,-1.9) rectangle (8.05,-2.75); \node[tc,text=white,font=\normalsize\bfseries] at (6.15,-2.45) {Month to month?};
+    \foreach \x/\y/\w in {2.3/-1.35/yes,6.0/-1.35/no,4.55/-3.02/yes,7.75/-3.02/no}{\node[tc,font=\small,text=cGray,fill=white,inner sep=1.5pt] at (\x,\y) {\w};}
+    \foreach \x/\y/\p/\n/\c/\s in {0/-1.9/91/{85 of 93 left}/cOrange/38,3.15/-3.4/52/{56 of 107 left}/cOrange/18,6.35/-3.4/17/{17 of 100 left}/cBlue/12}{
+      \fill[\c!\s,rounded corners=5pt] (\x,\y) rectangle ++(2.8,-1.3);
+      \node[tc,font=\fontsize{17}{17}\selectfont\bfseries] at (\x+1.4,\y-0.65) {\p\,\%}; \node[tc,font=\small] at (\x+1.4,\y-1.08) {\n};}
+    \node[t,font=\normalsize\bfseries,text=cBlue] at (9.7,-0.6) {Why this suits tables};
+    \foreach \a/\b [count=\i from 0] in {{the order of the}/{columns is not important},{numbers and words}/{side by side},{trained in seconds,}/{hard to beat}}{
+      \node[text=cGreen,inner sep=0pt,font=\normalsize] at (9.9,-1.35-\i*1.2) {\faCheck};
+      \node[t] at (10.35,-1.5-\i*1.2) {\a}; \node[t] at (10.35,-2.0-\i*1.2) {\b};}
+  \end{canvas}
+  \punch{\textbf{Boosted trees} add up hundreds of such small trees. They are the \textbf{first choice}.}
+  \source{Notebook 44, section 1. The small tree was calculated with the 300 training customers of section 2}
+  \note{\textbf{About 3 minutes.} This tree was calculated with our table. The first question is about one column: more than two support tickets? If yes, 91 per cent of these customers left. If no, the tree asks about another column: is the contract month to month? If the answer is no again, only 17 per cent left.\par
+  \textbf{The point:} a tree never needs neighbours. It looks at one column at a time and finds the best border. This suits business tables, where every column has its own meaning.\par
+  \textbf{Question for the room:} ``Which group would you call first?'' The left one has the highest risk. But would a call still help there? Perhaps many have already decided. The table does not tell us, only an experiment can. Module 7 shows one.\par
+  \textbf{Good to know:} the notebook compares boosted trees with a cordless drill. You already have it, and it does most jobs.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four good reasons to try a network}{Then a test is worth the effort}
+  \slide{four}\details{tools}
+  \begin{canvas}{4.6}
+    \crow[cBlue]{0}{-0.05}{7.2}{2.05}{\faDatabase}{A lot of data}{well over 100,000 rows:\\ a network can keep improving}
+    \crow[cBlue]{7.5}{-0.05}{7.2}{2.05}{\faImages}{More than a table}{with texts or pictures, such as\\ e-mails from the customers}
+    \crow[cBlue]{0}{-2.4}{7.2}{2.05}{\faChartArea}{A whole range}{how sure is the forecast?\\ for prices, stock and risk}
+    \crow[cBlue]{7.5}{-2.4}{7.2}{2.05}{\faRecycle}{Knowledge to use again}{find similar customers,\\ or help a smaller table}
+  \end{canvas}
+  \punch{No reason from this list? Then a boosted tree is \textbf{probably better and cheaper}.}
+  \source{Notebook 44, section 1. Its table has five rows. The last card here puts two of them together}
+  \note{\textbf{About 4 minutes.} Go through the four cards with one example each. A lot of data: a bank with millions of payments. More than a table: an insurance company with claims, photos and letters. A whole range: a shop that must decide how much to order. Knowledge to use again: finding similar customers, or learning from a large table to help with a small one.\par
+  \textbf{The point:} ``it is modern'' is not on the list. Without one of these reasons, start with the tree and stay with it.\par
+  \textbf{Question for the room:} ``Which reason fits our table with 400 customers?'' Not the first one. Perhaps the third, and we come back to it in Part~3.\par
+  \textbf{Good to know:} boosted trees can predict single borders of a range, and with an extra package also the whole range. DeepTab has it built in.}
+\end{frame}
+
+% ==================================================================
+\section{One socket, many tools}
+\partnote{\textbf{This part: about 13 minutes.} DeepTab makes it very easy to try networks. This is good and dangerous at the same time: easy to try also means easy to be fooled by chance.\par
+\textbf{Say this at the beginning:} the notebook runs without DeepTab. Then a small network of scikit-learn takes its place, with the same commands. All results in this part come from this small stand-in, if the slide does not say something else. They tell us nothing about the quality of DeepTab.\par
+\textbf{If time is short:} leave out slide \aidalecno{points}. The slide that must stay is \aidalecno{race}.}
+\partslide[cOrange]{\faPlug}{Changing the model is easy. Naming a winner is hard.}{%
+  \goal{Change a model with one word}%
+  \goal{Read a race without being fooled by chance}%
+  \goal{Explain why it helps to see a customer as a point}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Same buttons, another tool}{The library DeepTab puts 15 kinds of networks behind the commands of scikit-learn}
+  \slide{socket}\details{firstcode,settings}
+  \begin{canvas}{4.75}
+    \crow[cNavy]{0}{0}{4.7}{1.08}{\faTree}{Boosted trees}{the first choice}
+    \crow[cOrange]{0}{-1.2}{4.7}{1.08}{\faStream}{Mambular}{columns as a series}
+    \crow[cNavy]{0}{-2.4}{4.7}{1.08}{\faProjectDiagram}{FT-Transformer}{compares columns}
+    \crow[cNavy]{0}{-3.6}{4.7}{1.08}{\faLayerGroup}{TabM}{a team of networks}
+    \foreach \y/\c in {-0.54/cNavy!45,-2.94/cNavy!45,-4.14/cNavy!45}{
+      \draw[\c,line width=2pt] (4.7,\y) -- (4.92,\y); \fill[\c,rounded corners=2pt] (4.9,\y+0.2) rectangle ++(0.3,-0.4);
+      \draw[\c,line width=1.6pt] (5.2,\y+0.1) -- ++(0.2,0) (5.2,\y-0.1) -- ++(0.2,0);}
+    \draw[cOrange,line width=3pt] (4.7,-1.74) .. controls (5.3,-1.74) and (4.9,-2.2) .. (5.45,-2.2);
+    \fill[cOrange,rounded corners=2pt] (5.42,-1.93) rectangle ++(0.42,-0.54); \draw[cOrange,line width=2.2pt] (5.8,-2.07) -- ++(0.32,0) (5.8,-2.33) -- ++(0.32,0);
+    \fill[cGrayL,rounded corners=8pt] (6.2,-1.05) rectangle (8.5,-3.35); \draw[cGray!50,line width=1pt,rounded corners=8pt] (6.2,-1.05) rectangle (8.5,-3.35);
+    \fill[white] (7.35,-2.2) circle (0.88); \draw[cGray!50,line width=1pt] (7.35,-2.2) circle (0.88);
+    \fill[cInk] (7.03,-2.2) circle (0.12) (7.67,-2.2) circle (0.12);
+    \node[tc,font=\normalsize\bfseries] at (7.35,-0.75) {scikit-learn}; \node[tc,text=cGray] at (7.35,-3.85) {fit, predict};
+    \codecard[cOrange]{8.95}{-0.25}{5.75}{2.65}{Notebook 44, section 3}{%
+      model = {\color{cOrange}\bfseries Mambular}Classifier()\\[4pt]
+      model.fit(X\_train, y\_train)\\[4pt]
+      model.predict(X\_test)}
+    \draw[barr,cOrange] (11.35,-1.72) ++(-0.0,-1.32) -- ++(0,-0.45);
+    \node[tc] at (11.82,-3.95) {or {\ttfamily\color{cOrange}\bfseries FTTransformer}, {\ttfamily\color{cOrange}\bfseries TabM},};
+    \node[tc] at (11.82,-4.45) {{\ttfamily\color{cOrange}\bfseries SAINT}, {\ttfamily\color{cOrange}\bfseries ResNet} and others};
+  \end{canvas}
+  \punch{The commands stay the same. \textbf{Only one word changes.} Then the race can start.}
+  \source{Notebook 44, introduction and section 3. The socket is the picture that the notebook uses}
+  \note{\textbf{About 4 minutes.} Think of a socket in the wall. It does not care whether you plug in a drill or a saw. scikit-learn is this socket: every model has the buttons fit and predict. DeepTab builds 15 kinds of networks that fit into it. You need no training loop of your own as in Module 6.\par
+  \textbf{The point:} look at the code. To try another network you change one word. If you choose your own settings, the name of the settings object changes, too. The work is done in a minute. Then the computer needs a few minutes.\par
+  \textbf{Question for the room:} ``What is dangerous about this?'' If you try fifteen models, one of them can win by pure luck. This is the next slide.\par
+  \textbf{Good to know:} boosted trees use the same buttons, but they come from scikit-learn, not from DeepTab. There are also versions for numbers (\cmd{MambularRegressor}) and for whole ranges (\cmd{MambularLSS}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+% scores 0.848 and 0.817: printed in Notebook 44, section 3. Logistic regression (one-hot encoding, scaled numbers) and the 95 % ranges
+% (5,000 samples of the 100 test customers with replacement): calculated with the data and the split of the notebook.
+% Logistic regression with support_tickets and contract only: 0.845; with the other five columns only: 0.492 (both calculated).
+% Gap on the same drawn customers (4,000 samples): simple model minus trees +0.036 (95 per cent: -0.022 to 0.092), simple model minus network +0.004 (-0.044 to 0.050)
+% Real Mambular, two runs: text of the notebook (key takeaways)
+\begin{frame}{The race on our table: nobody wins}{300 customers to learn from, and the same 100 new customers as a test for everybody}
+  \slide{race}\details{racedetail,tuning}
+  \begin{canvas}{4.8}
+    \begin{scope}[shift={(5.6,-3.72)},x=17.4cm,y=1cm]
+      \foreach \g/\l in {0/0.5,0.1/0.6,0.2/0.7,0.3/0.8,0.4/0.9,0.5/1.0}{\draw[cLine,line width=0.5pt] (\g,0) -- (\g,3.75);\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\l};}
+      \draw[axis] (0,0) -- (0.522,0);
+      \node[axl,anchor=base west] at (-0.024,-0.85) {guessing}; \node[axl] at (0.25,-0.85) {score (ROC AUC)}; \node[axl,anchor=base east] at (0.522,-0.85) {perfect};
+      \foreach \y/\a/\m/\b/\c/\v in {3.3/0.275/0.353/0.420/cNavy/0.853,2.35/0.266/0.348/0.419/cOrange/0.848,1.4/0.224/0.317/0.397/cGray/0.817}{
+        \draw[\c!30,line width=11pt] (\a,\y) -- (\b,\y); \fill[\c] (\m,\y) circle (4.6pt); \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (0.432,\y) {\v};}
+      \foreach \m in {0.30,0.28}{\node[diamond,fill=cPurple,inner sep=0pt,minimum size=9pt] at (\m,0.45) {};}
+      \node[anchor=west,fill=white,inner sep=2pt,font=\normalsize\bfseries,text=cPurple] at (0.314,0.45) {0.78 and 0.80};
+      \node[anchor=east,fill=white,inner sep=2pt,font=\small,text=cGray] (ch) at (0.207,2.83) {possible by chance}; \draw[-{Stealth[length=5pt]},cGray,line width=0.9pt] (0.21,2.86) -- (0.262,3.17);
+    \end{scope}
+    \foreach \y/\t/\u in {-0.42/Simple model/logistic regression,-1.37/Small stand-in network/{scikit-learn, not DeepTab},-2.32/Boosted trees/HistGradientBoosting,-3.27/The real Mambular/{DeepTab, two runs}}{
+      \node[t,font=\normalsize\bfseries] at (0,\y+0.02) {\t}; \node[t,font=\small,text=cGray] at (0,\y-0.4) {\u};}
+  \end{canvas}
+  \punch{100 test customers are \textbf{too few to name a winner}. Then the \textbf{simplest model} is enough.}
+  \source{Notebook 44, section 3 and key takeaways. Simple model and ranges: calculated with the same data}
+  \note{\textbf{About 5 minutes. The most important slide of this part.} The score is from Module 5. Take one customer who left and one who stayed: how often does the model give the higher risk to the right one? 0.5 is guessing. The light bars show where the score could be with other test customers.\par
+  \textbf{The point:} the gaps are small. Suppose we draw the 100 test customers again and again. Then the gap between the simple model and the trees lies between minus 0.02 and plus 0.09, so zero is possible, too. With 30 other splits into training and test data, each model wins sometimes, the simple model most often: 21 times.\par
+  \textbf{Question for the room:} ``Why is the simple model so good here?'' Two columns carry almost everything: tickets and contract, as on slide \aidalecno{questions}. With only these two, it already gets 0.845. A real table can be different.\par
+  \textbf{Good to know:} with the real DeepTab, the whole notebook needs about 7 minutes on a laptop.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% positions: principal component analysis of the 64 numbers per test customer (Notebook 44, section 6), calculated with its code;
+% A = test customer 0, B = nearest neighbour of A in all 64 numbers (test customer 41, distance 0.39)
+\begin{frame}{Every customer becomes a point}{The 100 test customers on the map of the small stand-in network}
+  \slide{points}\details{encodecode}
+  \begin{canvas}{4.8}
+    \begin{scope}[shift={(4.55,-2.0)},x=1.62cm,y=1.42cm]
+      \foreach \g/\l in {-1/\minus1,0/0,1/1}{\draw[cLine,line width=0.5pt] (-2.1,\g) -- (2.5,\g);\node[tky] at (-2.1,\g) {\l};}
+      \foreach \g/\l in {-2/\minus2,-1/\minus1,0/0,1/1,2/2}{\draw[tk] (\g,-1.45) -- ++(0,-3pt);\node[tkx] at (\g,-1.45) {\l};}
+      \draw[axis] (-2.1,-1.45) -- (2.6,-1.45); \draw[axis] (-2.1,-1.45) -- (-2.1,1.32);
+      \node[axl] at (0.2,-1.93) {first direction}; \node[axl,rotate=90] at (-2.55,-0.1) {second direction};
+      \draw[cGreen!60,line width=1.2pt] (0.28,-0.24) .. controls (0.9,-0.62) and (1.9,-0.5) .. (2.73,-0.176);
+      \foreach \x/\y in {-1.84/0.44,-0.11/-0.58,0.32/0.16,0.18/0.16,-1.23/-0.07,-0.93/-0.48,-0.70/0.44,-1.74/0.50,-0.77/0.17,0.13/-0.07,-0.93/0.78,-1.62/0.36,-1.62/0.74,0.28/-0.06,-0.58/0.12,-0.18/-1.33,-0.25/-0.45,-0.32/0.48,-0.69/0.53,-0.88/0.51,-0.13/-0.08,-0.30/-0.88,-0.89/0.33,-0.23/-0.24,-0.41/-0.26,-0.08/-0.20,-0.30/0.26,-1.61/0.57,0.09/-0.68,-0.10/-0.73,-1.70/0.28,-0.35/-0.80,0.35/-0.03,0.28/-0.82,-1.13/-0.53,-1.81/0.38,-1.50/0.71,-0.72/0.09,-1.26/0.90,-0.61/-0.23,1.35/0.97,-0.05/0.64,-0.96/-0.00,-0.23/-0.87,-0.44/0.43,-0.26/-0.70,-0.41/-0.15}{\fill[cBlue!75] (\x,\y) circle (2.3pt);}
+      \foreach \x/\y in {-1.05/0.00,0.94/0.15,0.03/0.27,0.82/0.47,0.95/-0.04,0.70/-0.35,0.60/0.31,-0.01/-0.78,1.75/0.52,0.73/-0.79,0.38/-0.12,1.70/0.56,0.02/-0.48,-0.34/0.34,0.47/0.61,0.40/0.51,1.52/-0.08,0.10/0.04,0.52/0.89,0.09/-0.49,1.74/0.54,0.89/-0.07,0.32/-0.28,1.19/-0.38,-0.15/-0.75,0.26/0.25,1.57/0.77,0.15/-0.07,1.58/0.62,0.36/-0.46,1.54/0.28,0.30/-0.33,0.53/0.63,-0.66/-0.43,1.11/0.25,0.63/-0.55,0.66/-0.21,2.33/0.16,0.44/-0.12,0.20/-0.10,0.38/-0.44,-0.75/-0.49,-0.72/0.46,0.49/0.27,0.73/-0.16,0.26/-0.37,-0.19/-0.10,-0.74/-0.38,0.83/0.13,1.58/0.11,-0.50/-0.62}{\fill[cOrange!75] (\x,\y) circle (2.3pt);}
+      \node[tc,font=\normalsize\bfseries,text=cBlue] at (-1.6,-1.32) {stayed}; \node[tc,font=\normalsize\bfseries,text=cOrange] at (1.75,-1.32) {left};
+      \coordinate (A) at (0.01,-0.20); \coordinate (B) at (0.15,-0.21);
+      \draw[cGreen!80!black,line width=1.6pt] ($(A)!0.5!(B)$) ellipse (0.21 and 0.15);
+      \fill[cOrange] (A) circle (3pt) (B) circle (3pt);
+    \end{scope}
+    \draw[cGreen!80!black,line width=1.2pt] (8.98,-2.25) -- (8.98,-1.02) -- (9.3,-1.02) (8.98,-2.25) -- (8.98,-3.47) -- (9.3,-3.47);
+    \foreach \y/\h/\a in {0/This customer/{13 months, 49.87 euros},-2.45/The nearest point/{9 months, 49.71 euros}}{
+      \fill[cGreen!9,rounded corners=6pt] (9.3,\y) rectangle ++(5.4,-2.05);
+      \node[t,font=\normalsize\bfseries,text=cGreen!80!black] at (9.65,\y-0.6) {\h}; \node[t] at (9.65,\y-1.13) {\a}; \node[t] at (9.65,\y-1.64) {month to month};}
+  \end{canvas}
+  \punch{Points that are close are \textbf{similar customers}. Such a point is called an \textbf{embedding}.}
+  \source{Notebook 44, section 6. Each customer has 64 numbers. The picture shows two directions of them}
+  \note{\textbf{About 4 minutes.} Inside the network, every customer becomes a row of 64 numbers. We can draw them as points. Nobody placed them by hand: the training did it. Similar customers lie close together: more customers who stayed on the left, more who left on the right.\par
+  \textbf{The point:} now you can ask ``Who is like this customer?'' and take the nearest point. If a discount helped one, try it with the other. Another model can also use the points as its input.\par
+  \textbf{Question for the room:} ``Where do you meet this as a customer?'' ``People who bought this also bought ...''\par
+  \textbf{Good to know:} the nearest point is found with all 64 numbers. The two directions of the picture hold 62 per cent of the differences. On this small table the points bring no better forecast than the raw columns. With large tables they can.}
+\end{frame}
+
+% ==================================================================
+\section{More than one number}
+\partnote{\textbf{This part: about 13 minutes.} So far a model gave one number per customer. For prices, stock and risk we also have to know how sure it is.\par
+\textbf{Start with a question:} ``The weather forecast says 20 degrees. What else would you like to know before a garden party?'' How sure it is, and how bad it can get.\par
+\textbf{If time is short:} the slides that must stay are \aidalecno{count} and \aidalecno{exits}.}
+\partslide[cTeal]{\faChartArea}{A good forecast also says how sure it is.}{%
+  \goal{Read a forecast with a range}%
+  \goal{Check whether the range keeps its promise}%
+  \goal{Decide between a tree and a network}}
+
+% ------------------------------------------------------------------
+% two normal distributions with the mean 120: 95 per cent between 105 and 135 (sd 7.65) and between 60 and 180 (sd 30.6);
+% share below 100 euros: 0.448 and 25.7 per cent (slide: 0.4 and 26). An example, not a result of a model. The notebook compares 120 +- 3 with 120 +- 60
+\begin{frame}{Both forecasts say 120 euros. Are they the same?}{Suppose a model forecasts the monthly revenue of two customers}
+  \slide{band}\details{families}
+  \begin{canvas}{4.8}
+    \begin{scope}[shift={(-0.55,-4.02)},x=0.0405cm,y=0.68cm]
+      \fill[cOrange!16] plot coordinates {(20,0.01)(30,0.02)(40,0.04)(50,0.10)(60,0.19)(70,0.34)(80,0.55)(90,0.81)(100,1.05)(110,1.24)(120,1.30)(130,1.24)(140,1.05)(150,0.81)(160,0.55)(170,0.34)(180,0.19)(190,0.10)(200,0.04)(210,0.02)(220,0.01)} -- (220,0) -- (20,0) -- cycle;
+      \fill[cRed!55] (20,0) -- plot coordinates {(20,0.01)(30,0.02)(40,0.04)(50,0.10)(60,0.19)(65,0.26)(70,0.34)(75,0.44)(80,0.55)(85,0.68)(90,0.81)(95,0.93)(100,1.05)} -- (100,0) -- cycle;
+      \fill[cTeal!25] plot coordinates {(94,0.02)(98,0.08)(100,0.17)(102,0.33)(104,0.59)(106,0.98)(108,1.52)(110,2.22)(112,3.02)(114,3.83)(116,4.55)(118,5.04)(120,5.21)(122,5.04)(124,4.55)(126,3.83)(128,3.02)(130,2.22)(132,1.52)(134,0.98)(136,0.59)(138,0.33)(140,0.17)(142,0.08)(146,0.02)} -- (146,0) -- (94,0) -- cycle;
+      \draw[cOrange,line width=2.4pt,line join=round] plot[smooth] coordinates {(20,0.01)(30,0.02)(40,0.04)(50,0.10)(60,0.19)(70,0.34)(80,0.55)(90,0.81)(100,1.05)(110,1.24)(120,1.30)(130,1.24)(140,1.05)(150,0.81)(160,0.55)(170,0.34)(180,0.19)(190,0.10)(200,0.04)(210,0.02)(220,0.01)};
+      \draw[cTeal,line width=2.4pt,line join=round] plot[smooth] coordinates {(94,0.02)(98,0.08)(100,0.17)(102,0.33)(104,0.59)(106,0.98)(108,1.52)(110,2.22)(112,3.02)(114,3.83)(116,4.55)(118,5.04)(120,5.21)(122,5.04)(124,4.55)(126,3.83)(128,3.02)(130,2.22)(132,1.52)(134,0.98)(136,0.59)(138,0.33)(140,0.17)(142,0.08)(146,0.02)};
+      \draw[cGray,dashed,line width=1pt] (120,0) -- (120,5.75);
+      \draw[axis] (14,0) -- (229,0);
+      \foreach \g in {40,80,100,120,160,200}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\g};}
+      \node[axl] at (120,-1.08) {monthly revenue in euros};
+      \node[t,font=\normalsize\bfseries,text=cTeal] at (136,3.4) {customer A};
+      \node[t,font=\normalsize\bfseries,text=cOrange] at (164,1.1) {customer B};
+      \node[tr,font=\normalsize\bfseries,text=cRed] at (74,1.35) {26\,\%}; \draw[-{Stealth[length=5pt]},cRed,line width=1pt] (68,1.2) -- (86,0.42);
+    \end{scope}
+    \node[t,text=cGray] at (9.3,-0.42) {Chance of less than 100 euros:};
+    \foreach \y/\c/\p/\n/\r in {-0.75/cTeal/0.4\,\%/Customer A/{95\,\% sure: 105 to 135 euros},-2.8/cOrange/26\,\%/Customer B/{95\,\% sure: 60 to 180 euros}}{
+      \fill[\c!10,rounded corners=6pt] (9.3,\y) rectangle ++(5.4,-1.85);
+      \node[t,font=\normalsize\bfseries] at (9.6,\y-0.72) {\n}; \node[tr,font=\fontsize{18}{18}\selectfont\bfseries,text=\c] at (14.45,\y-0.78) {\p};
+      \node[t,font=\small,text=cGray] at (9.6,\y-1.4) {\r};}
+  \end{canvas}
+  \punch{The average hides the risk. The \textbf{whole distribution} shows it.}
+  \source{An example with two normal distributions. Idea: Notebook 44, section 5}
+  \note{\textbf{About 4 minutes.} Two customers, and for both the model says 120 euros. For A it is quite sure: with 95 per cent probability between 105 and 135. For B everything between 60 and 180 is possible. Now ask a business question: what is the chance of less than 100 euros? For A almost zero, for B one in four.\par
+  \textbf{The point:} the single number 120 cannot answer this question. The curve can. The area on the left of 100 is the answer.\par
+  \textbf{Question for the room:} ``Which decisions need this?'' How low a price can go, how much to keep in stock, how much money to set aside.\par
+  \textbf{Good to know:} the technical name is \emph{distributional regression}, in DeepTab \cmd{LSS}: location, scale, shape.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% error = actual revenue minus forecast for the 100 test customers of Notebook 44, section 5, in the order of the test table;
+% band: 1.96 x 4.62 = 9.06 euros; 79 of 100 inside is printed in the notebook; the single errors were calculated with its code
+\begin{frame}{Promised: 95 of 100. Counted: 79}{The small stand-in network says: ``With 95\,\% probability I am at most 9 euros off.''}
+  \slide{count}\details{lsscode}
+  \begin{canvas}{4.85}
+    \begin{scope}[shift={(1.35,-2.05)},x=0.0815cm,y=0.108cm]
+      \fill[cTeal!14] (0,-9.06) rectangle (101,9.06); \draw[cTeal!60,line width=0.9pt,dashed] (0,9.06) -- (101,9.06) (0,-9.06) -- (101,-9.06);
+      \foreach \g/\l in {-10/\minus10,0/0,10/10}{\draw[tk] (0,\g) -- ++(-3pt,0);\node[tky] at (0,\g) {\l};} \draw[cGray!50,line width=0.6pt] (0,0) -- (101,0);
+      \draw[axis] (0,-18.3) -- (104,-18.3); \draw[axis] (0,-18.3) -- (0,18.8);
+      \foreach \g in {1,50,100}{\draw[tk] (\g,-18.3) -- ++(0,-3pt);\node[tkx] at (\g,-18.3) {\g};}
+      \node[axl] at (51,-25.2) {the 100 test customers, one after the other}; \node[axl,rotate=90] at (-11.2,0) {actual minus forecast (euros)};
+      \foreach \x/\y in {2/-3.2,3/-3.0,5/-6.2,6/-4.2,7/-2.9,8/-1.2,9/-2.1,10/-7.3,11/-4.8,12/3.5,13/1.9,14/2.4,15/6.5,16/-2.5,17/-3.7,19/-6.3,20/-2.4,23/-0.7,24/2.7,26/-4.3,27/6.2,28/8.1,29/-8.4,30/0.7,31/-3.2,32/3.3,33/-1.3,34/-1.7,35/-0.8,36/-8.9,37/3.1,38/6.1,39/6.0,40/1.4,41/-8.1,43/-7.4,45/-2.4,46/1.0,47/-8.2,49/-8.7,50/-5.2,52/-4.7,54/4.9,55/3.6,58/5.3,59/-4.4,60/0.3,61/2.3,62/2.4,63/0.0,64/-0.3,65/6.9,66/-0.7,67/4.1,69/-3.8,70/-4.3,71/-8.2,72/-8.6,77/0.3,78/4.8,79/1.7,80/-4.9,81/4.0,82/1.5,83/1.8,84/0.3,85/1.9,86/5.7,89/-5.5,90/3.6,91/-2.9,92/5.5,94/-0.2,95/-3.4,96/4.0,97/2.8,98/-3.0,99/4.6,100/-5.7}{\fill[cTeal] (\x,\y) circle (2pt);}
+      \foreach \x/\y in {1/11.2,4/14.0,18/-16.1,21/-12.5,22/-12.2,25/-11.3,42/9.9,44/14.6,48/12.8,51/-12.8,53/14.1,56/9.1,57/9.2,68/-9.7,73/-15.0,74/-10.5,75/9.5,76/14.8,87/16.0,88/9.8,93/11.7}{\fill[cRed] (\x,\y) circle (2.7pt);}
+      \node[tc,font=\small\bfseries,text=cTeal] at (91,-15.2) {promised band}; \draw[-{Stealth[length=5pt]},cTeal,line width=1pt] (91,-12.6) -- (91,-8.2);
+      \node[tc,font=\normalsize\bfseries,text=cRed] at (23.5,13.2) {too far off};
+    \end{scope}
+    \foreach \y/\c/\n/\a/\b in {-0.05/cTeal/95/of 100/promised,-2.45/cRed/79/of 100/counted}{
+      \fill[\c!9,rounded corners=6pt] (10.6,\y) rectangle ++(4.1,-2.15);
+      \node[t,font=\fontsize{30}{30}\selectfont\bfseries,text=\c] at (10.9,\y-1.15) {\n}; \node[t,font=\normalsize\bfseries] at (12.35,\y-1.15) {\a};
+      \node[t,text=cGray] at (10.95,\y-1.75) {\b};}
+  \end{canvas}
+  \punch{A range is only a \textbf{promise}. \textbf{Count} on new customers how often it is right.}
+  \source{Notebook 44, section 5. Synthetic revenue, small stand-in network of scikit-learn, not DeepTab}
+  \note{\textbf{About 5 minutes. The most important slide of this part.} Every dot is a test customer. On the zero line the forecast was exactly right. The network promised that 95 of 100 dots lie in the green band. We count: 79. The red dots broke the promise.\par
+  \textbf{The point:} this is the test of a forecast with a range, and it takes two lines of code. If the promise were true, chance alone would give between 90 and 99. So 79 is far too few. The network was too sure, because it measured its mistakes with customers it already knew.\par
+  \textbf{Question for the room:} ``How wide must the band be for 95 of 100?'' About 14 euros instead of 9.\par
+  \textbf{Good to know:} the stand-in gives every customer the same width. The real DeepTab can give each customer their own. The notebook reports 94 and 86 per cent for it in two runs. When the revenue was not scaled before the training, it was 0 per cent, and there was no error message.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three exits before the network}{Ask these three questions in this order}
+  \slide{exits}\details{tools,tuning}
+  \begin{canvas}{4.75}
+    \fill[cGray!22] (0.3,-0.78) rectangle (11.8,-1.12);
+    \foreach \x/\v in {3.0/no,6.9/yes,10.8/yes}{\draw[barr] (\x+0.08,-0.95) -- ++(0.74,0); \node[tc,text=cGray] at (\x+0.42,-0.55) {\v};}
+    \foreach \x/\a/\b/\c in {0/Simple model/or trees/good enough?,3.9/One of the/four good/reasons?,7.8/Clear win/in a fair/race?}{
+      \fill[cTeal,rounded corners=6pt] (\x,0) rectangle ++(3.0,-1.9);
+      \foreach \t [count=\i from 0] in {\a,\b,\c}{\node[tc,text=white,font=\normalsize\bfseries] at (\x+1.5,-0.6-\i*0.5) {\t};}}
+    \foreach \x/\w/\a/\b/\c in {0/yes/Take it./{fast, cheap,}/easy to explain,3.9/no/Better data./{new columns,}/more customers,7.8/no/Keep it simple./a small lead/may be chance}{
+      \draw[barr] (\x+1.5,-1.97) -- ++(0,-0.72); \node[t,font=\normalsize\bfseries] at (\x+1.8,-2.45) {\w};
+      \fill[cGrayL,rounded corners=6pt] (\x,-2.75) rectangle ++(3.0,-1.9);
+      \node[tc,font=\normalsize\bfseries] at (\x+1.5,-3.35) {\a}; \node[tc,font=\small,text=cGray] at (\x+1.5,-3.88) {\b}; \node[tc,font=\small,text=cGray] at (\x+1.5,-4.32) {\c};}
+    \fill[cPurple,rounded corners=6pt] (11.7,0) rectangle (14.7,-1.9);
+    \node[text=white,inner sep=0pt,font=\fontsize{16}{16}\selectfont] at (13.2,-0.45) {\faFlagCheckered}; \node[tc,text=white,font=\normalsize\bfseries] at (13.2,-1.1) {Take the}; \node[tc,text=white,font=\normalsize\bfseries] at (13.2,-1.6) {network};
+    \draw[barr] (13.2,-1.97) -- ++(0,-0.72); \node[tc] at (13.2,-3.5) {Check it again}; \node[tc] at (13.2,-4.05) {every few months.};
+  \end{canvas}
+  \punch{The network is the \textbf{last candidate}, and it must \textbf{win clearly}.}
+  \source{Notebook 44, sections 1 and 3}
+  \note{\textbf{About 4 minutes.} Follow the road from left to right. First exit: if a simple model or a boosted tree is good enough, take it. Say before the test what ``good enough'' means. Second exit: without one of the four good reasons, work on the data. New columns often help more than another model. Third exit: let the network race. If it leads only by a little, stay with the simpler model.\par
+  \textbf{The point:} test every candidate with new customers. A network needs more computer time, more settings and more care. Its lead must pay for that. And whichever model you take, test it again every few months, because customers change.\par
+  \textbf{Question for the room:} ``What do you answer the boss from slide \aidalecno{table}?'' For example: ``We tried the simple way first. For 400 customers it is enough.''\par
+  \textbf{Good to know:} Module 6 says the same: up to about 50,000 rows, start with the tree.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words,selftest,answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{No neighbours}{Pixels have neighbours.\\ Table columns do not.}
+    \remembercard{1}{0}{2}{cBlue}{Four reasons}{Big tables, texts, photos,\\ ranges, points to reuse.}
+    \remembercard{2}{0}{3}{cOrange}{One socket}{Same commands. Only\\ the model name changes.}
+    \remembercard{0}{1}{4}{cOrange}{Fair race}{Simplest model included.\\ Small leads can be luck.}
+    \remembercard{1}{1}{5}{cTeal}{Range}{Ask how sure a forecast\\ is, not only how high.}
+    \remembercard{2}{1}{6}{cTeal}{Count}{Does the range keep\\ its promise? Test it.}
+  \end{canvas}
+  \punch{Start with the simple model. A network must \textbf{earn its place}.}
+  \note{\textbf{About 2 minutes.} Let the students explain the six points, for example in pairs, one point each. Then collect short answers.\par
+  \textbf{Good examples to come back to:} the mixed 3 for point 1, the e-mails of the customers for point 2, the plug for point 3, the overlapping bars for point 4, customer B for point 5, and 79 instead of 95 for point 6.\par
+  \textbf{If you have one minute left,} ask: ``Which of the six points is also true without any network?'' Points 4, 5 and 6. They are true for every model.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn}{The first row is this module. The others belong to Modules 5 and 6. Click a row to open it.}
+  \slide{notebooks}\details{firstcode}
+  \begin{canvas}{4.8}
+    \nbrow[cOrange]{0}{NB 44}{\colab{12_deeptab/44_deeptab_tabular_deep_learning.ipynb}}{DeepTab: deep learning for tables}{The race, the points, the ranges and the settings}{60 to 90 min}
+    \nbrow[cGray]{-1.23}{NB 22}{\colab{06_pytorch/22_pytorch_in_practice.ipynb}}{PyTorch in practice}{Build a network for a table yourself}{65 min}
+    \nbrow[cGray]{-2.46}{A4}{\colab{05_machine_learning/A4_tabpfn_priorlab.ipynb}}{TabPFN}{A network for tables that is already trained}{45 to 60 min}
+    \nbrow[cGray]{-3.69}{A5}{\colab{05_machine_learning/A5_conformal_prediction.ipynb}}{Conformal prediction}{Ranges that keep their promise}{60 to 75 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 44 up to section 3. Which model would \textbf{you} take?}
+  \note{\textbf{About 3 minutes.} Open Notebook 44 in Colab and run it up to section 3 in front of the students. It takes a few seconds. Show the line that says which backend is running: the stand-in or the real DeepTab.\par
+  \textbf{Order:} Notebook 44 first. Notebook A5 is the best next step for everybody who has to give a range to a boss or a bank.\par
+  \textbf{Installation:} nothing to do in Colab. For the real DeepTab you need a separate environment, see appendix \aidaid{firstcode}. The whole notebook then takes about 7 minutes.\par
+  \textbf{Homework until the next session:} exercise 2 of the notebook. Make the table larger, 50,000 rows, and compare again.}
+\end{frame}
+
+\moduleclosing{Then open Notebook 44 and let the models race.}{12_deeptab}{\textbf{Questions and answers.} About 5 minutes.\par
+  \textbf{If nobody asks,} use one of these questions. ``Does ChatGPT work like this?'' It also reads in small pieces, but its pieces are parts of words, not columns. ``Should I learn DeepTab for a job?'' First learn to compare models fairly. The library is quickly learned. ``Why not always take the network, to be safe?'' It costs time, needs care, and here it was not better.\par
+  \textbf{In the appendix:} all 15 networks, the code behind the main slides, a glossary with 12 terms, and a self-test with eight questions.}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faTable}{Why tables are special}{15 networks in five families, four tools compared}
+  \appcard{cOrange}{7.5}{0}{B}{\faPlug}{One socket, many tools}{first code, settings, the race, customers as points}
+  \appcard{cTeal}{0}{-2.6}{C}{\faChartArea}{More than one number}{code for ranges, six distributions, tuning}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{glossary, eight questions with answers}}
+  {\textbf{How to use the appendix:} do not present it from beginning to end. It has the details behind the lecture slides, in the same order. Jump to a slide when somebody asks, and jump back with the ``Lecture'' label at the bottom right.\par
+  \textbf{In the PDF viewer:} type the page number and press Enter, or click a card on this page.\par
+  \textbf{For the students:} the appendix is a reference for Notebook 44. Part D has a glossary and a self-test with answers.}
+
+% ==================================================================
+\appsection[cBlue]{\faTable}{Why tables are special}{the 15 networks of DeepTab, and which tool fits which table}
+
+% ------------------------------------------------------------------
+% 15 stable models in five families: description of the package deeptab 2.1.1; eight of the names are also in Notebook 44
+\begin{frame}{Fifteen networks in five families}{Each one exists as \texttt{...Classifier}, \texttt{...Regressor} and \texttt{...LSS}. The names are in DeepTab 2.1.}
+  \app{zoo}{neighbours}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{2.9cm}L{4.2cm}Y@{}}
+    \toprule
+    \textbf{Family} & \textbf{Models} & \textbf{Idea in one sentence} \\
+    \midrule
+    Transformers & FTTransformer, TabTransformer, SAINT, AutoInt & Each column is a word. The network learns which words belong together \\
+    State space models & Mambular, MambaTab, MambAttention & The columns are read one after the other, like the words of a sentence \\
+    Networks like trees & NODE, ENODE, NDTF & Trees with soft questions instead of yes or no \\
+    Residual networks & ResNet, TabR & Layers with shortcuts. TabR finds similar rows \\
+    Other networks & MLP, TabM, TabulaRNN & The network of Module 6 (MLP), or a team (TabM) \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+  \begin{infobox}[\strut Every column becomes a word]
+    \footnotesize Many of these networks first turn each column into a row of numbers, a \textbf{token}. Our table has 7 columns, so one customer is a sentence with 7 words. Then the network learns which columns belong together.
+  \end{infobox}
+  \source{Notebook 44, introduction and section 3. The families: description of the package DeepTab 2.1.1, December 2026}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Nobody has to know all 15 names. Three are enough for a first race: a transformer, TabM and the plain MLP, always against boosted trees.\par
+  \textbf{Question for the room:} ``Which family is closest to ChatGPT?'' The transformers. A sentence there has words, here it has columns.\par
+  \textbf{Good to know:} exercise 1 of the notebook lets four of them race: Mambular, FTTransformer, ResNet and TabM. It needs the real library.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which tool for which table?}{Four ways to a model. A simple model is always the fifth candidate.}
+  \app{tools}{four}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}YYL{3.3cm}@{}}
+    \toprule
+    \textbf{Tool} & \textbf{Strong when} & \textbf{Think of} & \textbf{In the course} \\
+    \midrule
+    Boosted trees & a normal table, up to about 50,000 rows and often more & no points for similar customers & Module 5, Notebooks 17 and 18 \\
+    Your own network & some columns have very many values: cities, products & you write and look after the training loop & Module 6, Notebook 22 \\
+    TabPFN & a small or medium table, and little time & graphics card or cloud; new versions are free only for non-commercial use & Module 5, Notebook A4 \\
+    DeepTab & very many rows, whole ranges, points to use again & a large installation, minutes instead of seconds & Notebook 44 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Let the simple model, the trees and one network race. More candidates also mean more luck.}
+  \source{Notebook 44, section 1, Notebook 22, section 8, and Notebook A4 of Module 5. As of December 2026}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the second column as a question: is this my situation? For most companies the answer is in the first row.\par
+  \textbf{Question for the room:} ``Your table has 3,000 rows and you need a result today. What do you try?'' A simple model, boosted trees, and TabPFN if the licence allows it.\par
+  \textbf{Good to know:} the limits are not sharp. Module 6 says 50,000 rows for trees, Notebook 44 says well over 100,000 for networks. In between, let both race.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faPlug}{One socket, many tools}{code, settings, the race in detail, customers as points}
+
+% ------------------------------------------------------------------
+% LISTING NB44 13
+\begin{frame}[fragile]{Your first network with DeepTab}{The same three steps as in Module 5: build, fit, predict}
+  \app{firstcode}{socket}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+from deeptab.models import MambularClassifier
+from deeptab.configs import (MambularConfig,
+                             PreprocessingConfig)
+from sklearn.metrics import roc_auc_score
+
+model = MambularClassifier(
+    model_config=MambularConfig(d_model=64, n_layers=4),
+    preprocessing_config=PreprocessingConfig(
+        numerical_preprocessing="ple", n_bins=50))
+
+model.fit(X_train, y_train,        # X_train: a DataFrame
+          max_epochs=150, lr=1e-4, patience=10)
+
+risk = model.predict_proba(X_test)[:, 1]
+roc_auc_score(y_test, risk)        # the score of the race
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{warnbox}[\strut Before you install]
+        \footnotesize DeepTab 2.1 needs pandas below version 3 and Python 3.11 to 3.13. This does not fit the course environment. Make a new one, then \cmd{pip install deeptab}.
+      \end{warnbox}
+      \begin{infobox}[\strut Score and total time]
+        \footnotesize
+        \begin{tabular}{@{}l@{\hspace{6pt}}l@{\hspace{6pt}}l@{}}
+          DeepTab & 0.78, 0.80 & 7 minutes \\
+          stand-in & 0.848 & seconds \\
+        \end{tabular}
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{Text columns may stay in the table. DeepTab finds the types and prepares the columns.}
+  \source{Notebook 44, introduction and section 3. As of December 2026}
+  \note{\textbf{About 3 minutes, only if somebody asks.} There is no training loop. \cmd{patience=10} is the early stopping of Module 6: ten epochs without progress, then stop.\par
+  \textbf{Question for the room:} ``Which line do you change for a transformer?'' The name of the class, and the name of its settings object. \cmd{FTTransformerClassifier()} without settings also works.\par
+  \textbf{Good to know:} since version 2.1, two settings have new names: \cmd{numerical\_method} and \cmd{output\_dim} instead of \cmd{numerical\_preprocessing} and \cmd{n\_bins}. The old names still work, with a warning.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three objects hold the settings}{Network, columns and training are separate, so you can change one without the others}
+  \app{settings}{socket}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}L{3.3cm}Y@{}}
+    \toprule
+    \textbf{Object} & \textbf{Controls} & \textbf{Settings you meet first} \\
+    \midrule
+    \cmd{MambularConfig} & the network & \cmd{d\_model} width, \cmd{n\_layers} depth, \cmd{dropout} \\
+    \cmd{PreprocessingConfig} & the columns & \cmd{numerical\_preprocessing="ple"}, \cmd{n\_bins=50} \\
+    \cmd{TrainerConfig} & the training & \cmd{lr} step size, \cmd{weight\_decay} \\
+    directly in \cmd{fit(...)} & the training & \cmd{max\_epochs}, \cmd{lr}, \cmd{patience} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.4755\textwidth}
+      \begin{tikzpicture}[x=0.066cm,y=2.15cm]
+        \path[use as bounding box] (-14,-0.36) rectangle (92,1.1);
+        \foreach \g in {15,28,42,60}{\draw[cOrange!45,dashed,line width=0.7pt] (\g,0) -- (\g,1.0);}
+        \draw[axis] (0,0) -- (86,0); \draw[axis] (0,0) -- (0,1.08);
+        \foreach \g in {0,20,40,60,80}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\g};}
+        \draw[cOrange,line width=2.2pt,line join=round] (0,0.9) -- (15,0.72) -- (28,0.38) -- (42,0.33) -- (60,0.2) -- (80,0.17);
+        \node[axl] at (40,-0.33) {months with us}; \node[axl,rotate=90] at (-6,0.5) {risk};
+        \node[t,font=\footnotesize,text=cOrange,fill=white,inner sep=2pt] at (30,0.74) {one slope for each range};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What is PLE?]
+        \footnotesize \emph{Piecewise linear encoding}: a number column is cut into ranges (\cmd{n\_bins}), and the network learns a slope for each range. So it can follow sudden changes, a little like a tree. The picture is an example.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 44, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Start with the default values. If you change something, begin with the width and the depth of the network, and with the step size.\par
+  \textbf{Question for the room:} ``Why is it practical to have three objects?'' You can keep the preparation of the columns and exchange only the network.\par
+  \textbf{Good to know:} the small stand-in reads only the width and the depth, and it limits both. It accepts all other settings, but ignores them. So do not learn from it which setting is good.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% accuracy and ROC AUC of the small network and the trees: printed in Notebook 44, section 3. All other values: calculated with its data and code.
+% Ranges: 5,000 samples of the 100 test customers with replacement. 30 splits: train_test_split with random_state 0 to 29, same settings.
+% Logistic regression with support_tickets and contract only: 0.845 on the test customers of the notebook.
+\begin{frame}{The race in detail}{53 of the 100 test customers left. The last columns: 30 other splits into training and test data}
+  \app{racedetail}{race}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}Yrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{The split of the notebook}} & \multicolumn{2}{r@{}}{\textbf{30 other splits}} \\
+    \textbf{Model} & correct & ROC AUC & 95\,\% range & ROC AUC & best \\
+    \midrule
+    Always ``leaves'' & 53 & 0.500 & & 0.500 & \\
+    Logistic regression & 76 & \textbf{0.853} & 0.78 to 0.92 & \textbf{0.862} \textpm\,0.027 & 21 times \\
+    Small stand-in network & \textbf{78} & 0.848 & 0.77 to 0.92 & 0.839 \textpm\,0.044 & 5 times \\
+    Boosted trees & 75 & 0.817 & 0.72 to 0.90 & 0.829 \textpm\,0.034 & 4 times \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rac}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut One split is a lottery]
+        \footnotesize The same network gets between 0.74 and 0.92, only because the customers are split in another way. So a lead of 0.03 proves nothing.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Why the simple model leads]
+        \footnotesize Two columns carry almost everything: tickets and contract. With only these two, it already gets 0.845. Little is left for a network to find.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{Repeat a race with several splits, and always let the simplest model take part.}
+  \source{Notebook 44, section 3. Logistic regression, ranges and the 30 splits: calculated with the same data}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The word ``best'' counts how often a model had the highest score in the 30 splits. The network beats the trees 19 times out of 30, which is hardly more than tossing a coin.\par
+  \textbf{Question for the room:} ``Why are 78 correct answers not a victory over 76?'' Two customers. With other test customers the order changes.\par
+  \textbf{From the score to a decision:} suppose we call everybody above 50 per cent risk. With the small network these are 63 calls, and they reach 47 of the 53 who leave. Above 70 per cent it is only 22 calls, nearly all of them right, but 32 of the 53 are missed. The score does not say which limit is better. The costs do.\par
+  \textbf{Good to know:} the real Mambular got 0.80 and 0.78 in two runs, as the text of the notebook reports.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% LISTING NB44 15
+% encode in deeptab 2.1.1: FTTransformer, TabTransformer, SAINT, Mambular, MambAttention, TabulaRNN (source code read, not run)
+\begin{frame}[fragile]{Customers as points: find similar ones}{\texttt{encode} returns the inner numbers of the network instead of a forecast}
+  \app{encodecode}{points}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+def points(model, X):              # one point per customer
+    Z = np.asarray(model.encode(X), dtype=float)
+    return Z.mean(axis=1) if Z.ndim == 3 else Z
+
+Z_train = points(model, X_train)
+Z = points(model, X_test)          # shape (100, 64)
+
+# who is like customer 0?
+dist = np.linalg.norm(Z - Z[0], axis=1)
+dist[0] = np.inf                   # not the customer itself
+dist.argsort()[:3]                 # 41, 48, 26
+
+# or: the points as input for a simple model
+head = LogisticRegression(max_iter=1000)
+head.fit(Z_train, y_train)
+head.score(Z, y_test)              # 0.78, the same as before
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut Customer 0 and the next three]
+        \footnotesize
+        \begin{tabular}{@{}rrrl@{}}
+          & \textbf{months} & \textbf{euros} & \textbf{contract} \\
+          0 & 13 & 49.87 & monthly \\
+          41 & 9 & 49.71 & monthly \\
+          48 & 20 & 47.18 & monthly \\
+          26 & 20 & 60.12 & monthly \\
+        \end{tabular}
+      \end{infobox}
+      \begin{warnbox}[\strut Not every network can do it]
+        \footnotesize \cmd{encode} works for 6 of the 15 networks, for example Mambular and FTTransformer, but not for the plain MLP.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{A short distance means similar for the network. Look at the customers before you trust it.}
+  \source{Notebook 44, section 6. Results of the small stand-in network. Networks with encode: DeepTab 2.1.1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The real library returns one row of numbers for each column, so the function takes the average. In the small table, all four customers pay monthly, and three of them almost the same amount. This makes sense.\par
+  \textbf{Question for the room:} ``Why not simply compare the raw columns?'' You can. Here it works equally well: in both cases about 65 of 100 neighbours had the same outcome. Chance would give 50.\par
+  \textbf{Good to know:} for millions of rows, use the vector databases of Module 8.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faChartArea}{More than one number}{the code for ranges, six distributions, choosing the settings}
+
+% ------------------------------------------------------------------
+% LISTING NB44 23
+% linear regression: 98 of 100 inside +-1.96 x 6.43 (standard deviation of its errors in the training data), calculated with the code of section 4
+\begin{frame}[fragile]{A forecast with a range, and its test}{\texttt{MambularLSS} forecasts two numbers per customer. Here \texttt{yr\_train} is the monthly revenue in euros.}
+  \app{lsscode}{count}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+mean, sd = yr_train.mean(), yr_train.std()
+y_scaled = (yr_train - mean) / sd    # do not forget this
+
+model = MambularLSS(model_config=MambularConfig(
+    d_model=64, n_layers=8, dropout=0.2))
+model.fit(Xr_train, y_scaled, family="normal",
+          max_epochs=150, lr=1e-3, patience=10)
+
+params = model.predict(Xr_test)      # two numbers per row
+middle = params[:, 0] * sd + mean    # back to euros
+spread = params[:, 1] * sd
+
+low = middle - 1.96 * spread
+high = middle + 1.96 * spread
+inside = (yr_test >= low) & (yr_test <= high)
+inside.mean()                        # small stand-in: 0.79
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut Inside the 95\,\% range]
+        \footnotesize
+        \begin{tabular}{@{}lr@{}}
+          small stand-in & \textbf{79\,\%} \\
+          DeepTab, two runs & 94 and 86\,\% \\
+          DeepTab, not scaled & \textcolor{cRed}{\textbf{0\,\%}} \\
+          linear regression & 98\,\% \\
+        \end{tabular}
+      \end{infobox}
+      \begin{badbox}[\strut Why 0\,\%?]
+        \footnotesize A new network starts near 0, our revenues are around 120 euros. Small steps do not get there in time. No error message appears.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Without the last two lines, nobody would notice that the range is wrong.}
+  \source{Notebook 44, sections 4 and 5. Linear regression: calculated with the same data}
+  \note{\textbf{About 3 minutes, only if somebody asks.} 1.96 belongs to the normal distribution: 95 per cent of the values lie within 1.96 spreads around the middle.\par
+  \textbf{Question for the room:} ``Linear regression has 98 instead of 95 per cent. Is this good?'' Yes. With 100 test customers, an honest range gives between 90 and 99 just by chance. So 98 is normal, and 79 is not.\par
+  \textbf{Good to know:} if the promise is broken, \emph{conformal prediction} can repair the width of the range for any model, if the new customers are like the old ones. This is Notebook A5 in Module 5.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% shapes: normal; Student t with 2 degrees of freedom; Poisson with mean 2; gamma with shape 2; beta(2, 5); compound Poisson-gamma. Calculated with SciPy, height scaled to 1
+\begin{frame}{Which distribution fits your target?}{You choose it with \texttt{family=...} when you call \texttt{fit}}
+  \app{families}{band}
+  \begin{canvas}{5.25}
+    \foreach \x/\y/\f/\a/\b/\key in {%
+      0/0/normal/values around a middle/{revenue per customer}/n, 7.5/0/studentt/{like normal, with outliers}/{returns of shares}/t,
+      0/-1.8/poisson/{counts: 0, 1, 2, ...}/{tickets next month}/p, 7.5/-1.8/gamma/{above zero, long tail}/{claims, durations}/g,
+      0/-3.6/beta/{shares between 0 and 1}/{click rate}/b, 7.5/-3.6/tweedie/{many zeros, then amounts}/{claims per contract}/w}{
+      \fill[cTeal!7,rounded corners=5pt] (\x,\y) rectangle ++(7.2,-1.6);
+      \node[anchor=base west,inner sep=0pt,font=\small\ttfamily\bfseries,text=cTeal] at (\x+2.75,\y-0.47) {"\f"};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (\x+2.75,\y-0.93) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+2.75,\y-1.33) {such as \b};
+      \draw[cGray!70,line width=0.7pt] (\x+0.25,\y-1.35) -- ++(2.2,0);}
+    \tikzset{shp/.style={cTeal,line width=1.6pt,line join=round}}
+    \begin{scope}[shift={(0.35,-1.35)},x=2cm,y=1.05cm]\draw[shp] plot[smooth] coordinates {(0.000,0.006)(0.083,0.029)(0.167,0.103)(0.250,0.278)(0.333,0.566)(0.417,0.867)(0.500,1.000)(0.583,0.867)(0.667,0.566)(0.750,0.278)(0.833,0.103)(0.917,0.029)(1.000,0.006)};\end{scope}
+    \begin{scope}[shift={(7.85,-1.35)},x=2cm,y=1.05cm]\draw[shp] plot[smooth] coordinates {(0.000,0.012)(0.100,0.023)(0.200,0.049)(0.275,0.100)(0.325,0.174)(0.375,0.323)(0.425,0.600)(0.450,0.780)(0.475,0.936)(0.500,1.000)(0.525,0.936)(0.550,0.780)(0.575,0.600)(0.625,0.323)(0.675,0.174)(0.725,0.100)(0.800,0.049)(0.900,0.023)(1.000,0.012)};\end{scope}
+    \begin{scope}[shift={(0.35,-3.15)},x=2cm,y=1.05cm]\foreach \k/\v in {0/0.5,1/1,2/1,3/0.667,4/0.333,5/0.133,6/0.044,7/0.013}{\fill[cTeal] (\k*0.13+0.02,0) rectangle ++(0.08,\v);}\end{scope}
+    \begin{scope}[shift={(7.85,-3.15)},x=2cm,y=1.05cm]\draw[shp] plot[smooth] coordinates {(0.000,0.000)(0.031,0.529)(0.062,0.824)(0.094,0.963)(0.125,1.000)(0.188,0.910)(0.250,0.736)(0.312,0.558)(0.375,0.406)(0.438,0.287)(0.500,0.199)(0.562,0.136)(0.625,0.092)(0.750,0.040)(0.875,0.017)(1.000,0.007)};\end{scope}
+    \begin{scope}[shift={(0.35,-4.95)},x=2cm,y=1.05cm]\draw[shp] plot[smooth] coordinates {(0.000,0.000)(0.031,0.337)(0.062,0.591)(0.094,0.774)(0.125,0.897)(0.188,1.000)(0.250,0.968)(0.312,0.854)(0.375,0.700)(0.438,0.536)(0.500,0.382)(0.562,0.252)(0.625,0.151)(0.688,0.080)(0.750,0.036)(0.844,0.006)(1.000,0.000)};\end{scope}
+    \begin{scope}[shift={(7.85,-4.95)},x=2cm,y=1.05cm]\fill[cTeal] (0,0) rectangle (0.06,1.0);\draw[shp] plot[smooth] coordinates {(0.10,0.27)(0.14,0.40)(0.18,0.43)(0.22,0.41)(0.30,0.31)(0.40,0.18)(0.50,0.10)(0.60,0.055)(0.75,0.025)(1.0,0.006)};\end{scope}
+  \end{canvas}
+  \source{Notebook 44, section 5 (the names of the families and three of the examples). The curves are typical shapes}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Look at your target first. Can it be negative? Is it a count? Does it have many zeros? The answer leads to the family.\par
+  \textbf{Question for the room:} ``What goes wrong with a normal distribution for tickets?'' It allows minus two tickets, and 1.7 tickets. Exercise 3 of the notebook compares both.\par
+  \textbf{Good to know:} version 2.1 has 16 families. The wrong one gives no error message as long as the values are allowed. Count how often the range is right.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% test accuracy 0.780 and 0.700, cross-validation 0.730: printed in Notebook 44, section 7. All four tries of this listing (without the third setting of the
+% notebook, which the stand-in ignores) and the default were calculated: 83/2 .730 -> .70, 46/4 .707 -> .81, 103/2 .730 -> .70, 52/4 .693 -> .79, default .727 -> .78
+% LISTING NB44 13
+\begin{frame}[fragile]{Two ways to choose the settings}{Both try several settings and keep the best one. The best one can also be a lucky one.}
+  \app{tuning}{race}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+# way 1: the search that DeepTab brings along
+model = MambularClassifier()
+best = model.optimize_hparams(X_train, y_train, time=20)
+
+# way 2: the search of scikit-learn, see Module 5
+space = {
+    "model_config__d_model": randint(32, 128),
+    "model_config__n_layers": randint(2, 6)}
+base = MambularClassifier(
+    model_config=MambularConfig(),
+    preprocessing_config=PreprocessingConfig())
+search = RandomizedSearchCV(base, space, n_iter=4, cv=3,
+                            random_state=42)
+search.fit(X_train, y_train, max_epochs=20)
+search.best_params_           # width 83, depth 2
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut Correct answers, small stand-in]
+        \footnotesize
+        \begin{tabular}{@{}lrr@{}}
+          \textbf{width, depth} & \textbf{checks} & \textbf{test} \\
+          64, 4 (default) & 72.7\,\% & 78\,\% \\
+          83, 2 (winner) & \textbf{73.0\,\%} & 70\,\% \\
+          46, 4 & 70.7\,\% & \textbf{81\,\%} \\
+          52, 4 & 69.3\,\% & 79\,\% \\
+        \end{tabular}\\[2pt]
+        checks = cross-validation, Module 5
+      \end{infobox}
+      \begin{warnbox}[\strut The winner comes last]
+        \footnotesize The best one in the checks is the worst in the test. The gaps are too small: chance decides.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Always compare the tuned model with the default settings. Here nothing was gained.}
+  \source{Notebook 44, section 7, with two of its three settings. The table: calculated with the code on the left}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \cmd{time=20} means 20 tries, not 20 minutes. At the end, version 2.1.1 trains the model once more with the best settings, so it is ready to use. The small stand-in does not search with way 1. The checks use only the 300 training customers. Two underscores mean: the setting \cmd{d\_model} inside the object \cmd{model\_config}.\par
+  \textbf{Question for the room:} ``Why must the search not see the test customers?'' Otherwise it chooses the settings that fit these 100 people by chance.\par
+  \textbf{Good to know:} the fourth try, 103 and 2, is not in the table. The stand-in limits the width to 64, so it was the same network as the winner. With the real library, plan many minutes for a search.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.475\textwidth}
+      \term{Architecture}{The building plan of a network.}{\applink{zoo}}
+      \term{Baseline}{A simple result that a new model must beat.}{\applink{racedetail}}
+      \term{Boosted trees}{Many small trees. Each corrects the sum so far.}{\applink{tools}}
+      \term{Coverage}{How often the truth lies inside the range.}{\applink{lsscode}}
+      \term{Distribution}{All possible values, and how likely they are.}{\applink{families}}
+      \term{Embedding}{Learned numbers that stand for a customer.}{\applink{encodecode}}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \term{LSS}{A model that forecasts a whole distribution.}{\applink{lsscode}}
+      \term{PLE}{A number becomes: which range, how far in it.}{\applink{settings}}
+      \term{Prediction interval}{A range with a promise, such as 95\,\%.}{\applink{lsscode}}
+      \term{Stand-in}{A small network that replaces DeepTab here.}{\applink{firstcode}}
+      \term{Token}{One column, turned into a row of numbers.}{\applink{zoo}}
+      \term{Tuning}{The search for good settings.}{\applink{tuning}}
+    \end{column}
+  \end{columns}
+  \note{\textbf{For reference.} The twelve words are in alphabetical order. Each number on the right is a link to the slide that explains the word.\par
+  \textbf{A game for the end of the lecture:} one student reads a definition, the others say the word.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \small
+  \pairrow{\question{1}{Why can nobody read a photo with mixed columns, but everybody can read a mixed table?}}{\question{5}{Why does it help to see a customer as a point?}}
+  \pairline
+  \pairrow{\question{2}{Name two of the four good reasons for a network.}}{\question{6}{A model promises 90\,\%. In the test, 70 of 100 values are inside. What does this mean?}}
+  \pairline
+  \pairrow{\question{3}{What do you change in the code to try another network?}}{\question{7}{You forecast the number of complaints next month. Which distribution fits?}}
+  \pairline
+  \pairrow{\question{4}{Model A has 0.85 and model B has 0.82, with 100 test customers. Who wins?}}{\question{8}{You tried 20 settings. Is the best one really better than the default?}}
+  \note{\textbf{About 8 minutes for all eight questions.} Good for the last minutes of the lecture or for the start of the next one. Let the students write down their answers before they talk to their neighbour.\par
+  \textbf{If you have less time,} take questions 2, 4 and 6. They are about the three messages of the lecture.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \small
+  \pairrow{\answer{1}{The meaning of a photo is in neighbouring pixels. The columns of a table have no fixed order.}{\applink{zoo}}}{\answer{5}{You find similar customers, and other models can use the points as input.}{\applink{encodecode}}}
+  \pairline
+  \pairrow{\answer{2}{A lot of data, texts or pictures, a whole range, or knowledge that you use again.}{\applink{tools}}}{\answer{6}{The model is too sure of itself. Its ranges are too narrow.}{\applink{lsscode}}}
+  \pairline
+  \pairrow{\answer{3}{Only the name of the class. The commands \cmd{fit} and \cmd{predict} stay the same.}{\applink{firstcode}}}{\answer{7}{Poisson. It knows only 0, 1, 2 and so on, and nothing below zero.}{\applink{families}}}
+  \pairline
+  \pairrow{\answer{4}{Nobody. This gap can be chance. Take the simpler model, or test with more customers.}{\applink{racedetail}}}{\answer{8}{You do not know. Compare both on data that the search has not seen.}{\applink{tuning}}}
+  \note{\textbf{About 4 minutes.} Go through the answers quickly and stay longer where many were wrong. Usually these are questions 4 and 6.\par
+  \textbf{For question 4,} go back to slide \aidalecno{race} and show how small the gaps are next to the light bars.\par
+  \textbf{For question 6,} slide \aidalecno{count} has the picture: 79 instead of 95.}
+\end{frame}
+\end{document}

@@ -1,0 +1,1184 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% AI in the Company -- lecture deck for Module 16 (folder 16_business_ai)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from Notebooks 49 to 52. Meridian is a fictional company.
+% Law part (EU AI Act): exactly the dates of Notebook 52, section 5, as of December 2026. No legal advice.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% \stamp{x}{y}{angle}{text}: red stamp on top of a picture
+\newcommand{\stamp}[4]{\node[rotate=#3,draw=cRed,fill=white,text=cRed,line width=1.3pt,rounded corners=3pt,inner xsep=7pt,inner ysep=4pt,font=\normalsize\bfseries] at (#1,#2) {\strut#4};}
+% \face{x}{y}{colour}{icon}: round picture of a person or a machine
+\newcommand{\face}[4]{\node[circle,fill=#3,text=white,minimum size=0.95cm,inner sep=0pt,font=\fontsize{13}{13}\selectfont] at (#1,#2) {#4};}
+% centred table column of a fixed width
+\newcolumntype{M}[1]{>{\centering\arraybackslash}p{#1}}
+% three steps of a project, from light to dark (white text on all three)
+\colorlet{stepA}{cTeal}\colorlet{stepB}{cTeal!78!black}\colorlet{stepC}{cTeal!55!black}
+
+\title[AI in the Company]{AI in the\\ Company}
+\subtitle{Choose the right task, build it simply, and bring it into daily work}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{16}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={AI in the Company (Module 16)},pdfsubject={Lecture slides for Module 16 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={AI strategy, digital transformation, architecture, AI-assisted development, governance, RACI, proof of concept, EU AI Act},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 49 in a second window. It has no code, so you can scroll through it and show the drawings.\par
+\textbf{Time:} just under 60 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} nothing. This lecture works at the beginning of the course and at the end. Students who have built something in Modules 8 or 9 will recognise more.\par
+\textbf{What this lecture does:} it follows one fictional company, Meridian, from the first question of its leadership to a tool in daily use. There is no code on the lecture slides.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{Customers wait four and a half hours. Can AI help?}{The leaders of Meridian, a fictional software company with about 400 people, want an AI strategy.}
+  \slide{question}
+  \begin{canvas}{4.65}
+    \fill[cNavy!6,rounded corners=7pt] (0,0) rectangle (5.1,-4.55);
+    \foreach \y/\c/\n/\t in {-0.82/cNavy/25 agents/work in customer support,-2.27/cNavy/{1{,}200 tickets}/requests every week,-3.72/cRed/4.5 hours/until the first answer}{
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{19}{19}\selectfont\bfseries,text=\c] at (0.4,\y) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.4,\y-0.5) {\t};}
+    \foreach \y/\c/\ic/\w/\q in {%
+      0/cRed/\faUserTie/The leadership asks/{How many support roles\\ can AI replace?},
+      -2.6/cGreen/\faHeadset/The support lead asks/{Which tasks take our time,\\ and which could AI do first?}}{
+      \fill[\c!9,rounded corners=7pt] (7.0,\y) rectangle (14.7,\y-1.95);
+      \fill[\c!9] (7.05,\y-0.75) -- (6.72,\y-0.95) -- (7.05,\y-1.15) -- cycle;
+      \face{6.1}{\y-0.95}{\c}{\ic}
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (7.35,\y-0.48) {\w};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\large\bfseries] at (7.35,\y-0.72) {\strut\q};}
+    \stamp{12.75}{-1.98}{5}{wrong question}
+  \end{canvas}
+  \punch{The first question creates \textbf{fear}. The second one creates a \textbf{plan}.}
+  \source{Notebook 49, section 2, and Notebook 52, section 4, Case 1}
+  \note{\textbf{About 3 minutes.} Meridian is fictional. It is the running example of all four notebooks. A ticket is one request from a customer, by email, chat or phone. At the moment a customer waits four and a half hours for the first answer. The goal is one hour.\par
+  \textbf{The point:} with the upper question every agent hears ``I will lose my job'', and nobody will help with the project. The lower question can be answered with a list.\par
+  \textbf{Question for the room:} ``You work in this support team and hear the first question. What do you do next week?'' Expected: update the CV, hide problems, work against the project.\par
+  \textbf{Good to know:} Meridian has five support teams. The notebooks call such a team a ``pod''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from the first question to daily use}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faUsers}{What changes?}{which tasks AI takes over\\ and where to begin}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faTools}{Build it simply}{the right size of software,\\ and a check of the AI}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faSitemap}{Into daily work}{people, responsibility,\\ the pilot and the law}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} four notebooks about Meridian}
+  \end{canvas}
+  \punch{One company, one task: from the \textbf{first idea} to a tool in \textbf{daily use}.}
+  \note{\textbf{About 1 minute.} Part~1 answers the question of the last slide: which task first? Part~2 is about building. It stays short, because the technology is the smaller part of the work. Part~3 is the longest one: people, responsibility, the way from a demo to daily use, and the law.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.\par
+  The four notebooks follow the same order: 49 (what to automate), 50 (how to structure it), 51 (how to build it) and 52 (how to bring it into use).}
+\end{frame}
+
+% ==================================================================
+\section{What changes?}
+\partnote{\textbf{This part: about 16 minutes.} It needs no technical knowledge. One idea carries it: talk about tasks instead of jobs.\par
+\textbf{Start with a question:} ``What does a cashier in a supermarket do all day?'' Collect answers for one minute: scan, take money, check the age of a customer, clean, fill the shelves. A job is a long list. This leads directly to slide \aidalecno{tasks}.\par
+\textbf{If somebody asks ``Why now?'':} three things have changed. A request to an AI model often costs less than a cent. You describe the task in plain language. And one model does many different tasks. In the past every task needed its own model and a team of specialists.\par
+\textbf{If time is short:} tell slide \aidalecno{fail} in one minute.}
+\partslide[cBlue]{\faUsers}{AI takes over tasks. It hardly ever takes over a whole job.}{%
+  \goal{Split a job into tasks and choose the first one for AI}%
+  \goal{Say how ready a company is for AI}%
+  \goal{Recognise a project that is going to fail}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A job is a bundle of tasks}{How a support agent at Meridian spends the day}
+  \slide{tasks}\details{score}
+  \begin{canvas}{4.75}
+    \foreach \x/\w/\c/\p/\t/\s in {%
+      0/3.675/cBlue/25/{read and sort\\ tickets}/0,
+      3.675/5.145/cBlue/35/{draft answers}/0,
+      8.82/2.94/cGray/20/{look up rules}/0,
+      11.76/2.205/cOrange/15/{talk to\\ customers}/0.22}{
+      \fill[\c] (\x+0.03,-0.75) rectangle ++(\w-0.06,-1.25);
+      \node[text=white,font=\Large\bfseries,inner sep=0pt] at (\x+\w/2,-1.375) {\p\,\%};
+      \node[anchor=north,align=center,inner sep=0pt,font=\normalsize] at (\x+\w/2-\s,-2.12) {\strut\t};}
+    \fill[cGray!45] (13.995,-0.75) rectangle (14.7,-2.0);
+    \node[font=\footnotesize\bfseries,inner sep=0pt] at (14.35,-1.375) {5\,\%};
+    \node[anchor=north east,inner sep=0pt,font=\small,text=cGray] at (14.7,-2.12) {\strut admin};
+    \foreach \a/\b/\c/\t in {0/8.82/cBlue/a good start for AI,8.82/11.76/cGray/AI can help,11.76/13.965/cOrange/people}{
+      \draw[\c,line width=1.6pt] (\a+0.08,-0.42) -- ++(0,0.14) -| (\b-0.08,-0.42);
+      \node[fill=white,inner xsep=5pt,inner ysep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (\a/2+\b/2,-0.26) {\strut\t};}
+    \laststrip{-3.75}{\color{cBlue}\faChartLine\ \ \color{cInk}\textbf{Study, 5,172 support agents:} with AI they solved 15\,\% more cases an hour}
+  \end{canvas}
+  \punch{AI takes over \textbf{tasks}. What happens with the saved time is a \textbf{management decision}.}
+  \source{Notebook 52, Case 1 (the day), and Notebook 49, section 2 (study: Brynjolfsson, Li and Raymond, 2025)}
+  \note{\textbf{About 4 minutes. This is the central idea of the lecture.} The support lead wrote down what her agents do and found about 45 tasks. Here they are in five groups. The blue tasks repeat all day, and a mistake is easy to repair. The orange one needs judgement: calm an angry customer, agree an exception.\par
+  \textbf{Be careful with the numbers:} 60 per cent blue does not mean 60 per cent fewer people. The AI writes a draft, a person checks it. How much time is really saved can only be measured in a pilot. The study found 15 per cent more solved cases per hour on average. Beginners gained far more, the most experienced agents almost nothing.\par
+  \textbf{Question for the room:} ``What should Meridian do with the saved time?'' Shorter waiting times, better answers to difficult cases, or fewer people. The AI does not decide this. The managers do, and they should say it before the project starts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Start where work repeats and mistakes are cheap}
+  \slide{map}\details{score}
+  \begin{canvas}{4.8}
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (5.125,-0.3) {a mistake is cheap};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (11.575,-0.3) {a mistake is expensive};
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (0,-1.6) {the same\\ every time};
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (0,-3.75) {different\\ every time};
+    \foreach \x/\y/\c/\ic/\t/\s in {%
+      2.0/-0.6/cGreen/\faFlag/Start here/sort support tickets,
+      8.45/-0.6/cOrange/\faUserCheck/{AI helps, a person decides}/approve a loan,
+      2.0/-2.75/cBlue/\faPencil*/AI writes a first draft/prepare a one-off workshop,
+      8.45/-2.75/cRed/\faHandPaper/A person does it/calm an angry customer}{
+      \fill[\c!12,rounded corners=6pt] (\x,\y) rectangle ++(6.25,-2.0);
+      \node[inner sep=0pt,text=\c] at (\x+0.8,\y-1.0) {\fontsize{21}{21}\selectfont\ic};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (\x+1.55,\y-0.88) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (\x+1.55,\y-1.42) {\s};}
+  \end{canvas}
+  \punch{Meridian starts in the green field: AI \textbf{sorts the tickets} that come in.}
+  \source{Notebook 49, section 6. The workshop is an added example}
+  \note{\textbf{About 4 minutes.} Two questions are enough. Does the task look the same every time? And what does a mistake cost?\par
+  \textbf{Go through the four fields.} Green: a ticket in the wrong team costs five minutes. Orange: a loan is decided by fixed criteria again and again, but a wrong decision hurts. AI may prepare it, a person decides. In the EU the law also limits loan decisions that a machine makes alone. Blue: AI saves time with a first draft. Red: AI may collect facts, but it does not decide.\par
+  \textbf{Question for the room:} ``Meridian's finance team drowns in supplier invoices. Name one task for the green field and one for the red field.'' Green: read supplier, amount and date from an invoice. Red: refuse to pay a supplier.\par
+  \textbf{Good to know:} the notebook turns this map into a simple score, see appendix slide \aidaid{score}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Five stages, and the hardest step comes early}
+  \slide{stages}\details{maturity,strategies}
+  \begin{canvas}{4.85}
+    \foreach \i/\h/\c/\n/\s in {%
+      0/2.25/cBlue!14/Unaware/{staff use AI, but\\ nobody leads},
+      1/2.8/cBlue!24/Experimenting/{a few pilots,\\ no daily use},
+      2/3.35/cBlue!36/Operationalising/{one or two tools\\ in daily use},
+      3/3.9/cBlue!50/Industrialising/{a new tool\\ takes weeks},
+      4/4.45/cBlue!66/AI-native/{the process is\\ built around AI}}{
+      \fill[\c,rounded corners=4pt] (\i*2.96,-4.8) rectangle ++(2.86,\h);
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{20}{20}\selectfont\bfseries,text=cNavy] at (\i*2.96+0.16,-4.8+\h-0.7) {\i};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (\i*2.96+0.16,-3.72) {\n};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\small] at (\i*2.96+0.16,-3.8) {\strut\s};}
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cBlue] at (0,-0.6) {1 in 3};
+    \node[anchor=north west,align=left,inner sep=0pt,font=\small,text=cGray] at (0,-0.75) {\strut EU companies with\\ 10 or more staff\\ used AI in 2026};
+    \draw[cNavy,line width=1.3pt] (3.35,-2.0) -- (3.35,-0.75);
+    \fill[cNavy] (3.35,-0.75) -- (5.25,-0.75) -- (5.05,-1.03) -- (5.25,-1.31) -- (3.35,-1.31) -- cycle;
+    \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (3.5,-1.03) {\strut Meridian};
+    \draw[cRed,line width=2pt,-{Stealth[length=9pt,width=8pt]}] (5.05,-1.9) to[out=60,in=165] (6.9,-1.3);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (5.75,-0.6) {the hardest step};
+  \end{canvas}
+  \punch{From a \textbf{pilot} to \textbf{daily use}: most pilots do not survive this step.}
+  \source{Notebook 49, section 3. Eurostat, December 2026: 32.5\,\% in 2026, 20\,\% in 2025}
+  \note{\textbf{About 3 minutes.} The model tells you which step comes next. It does not say that every company must reach stage 4. In 2026 about a third of the companies in the EU used AI, after a fifth in 2025. Most of them are between stages 1 and 2. Many other companies are still at stage 0.\par
+  \textbf{Meridian} is at stage 1: a couple of teams have tried ChatGPT, but nothing is in daily use with an owner. So the next step is one tool, done properly. A platform for ten tools would be too much.\par
+  \textbf{Why the step from 1 to 2 is so hard:} it needs the boring work. Who watches the quality? Who is called when it fails? Is the data allowed to leave the company?\par
+  \textbf{Question for the room:} ``At which stage is your university or your employer? What is your evidence?'' Insist on the evidence. Most people are too optimistic.\par
+  \textbf{Good to know:} the signs of each stage are on appendix slide \aidaid{maturity}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Great in the demo, unused after eight weeks}{Another company: its chatbot answers questions about the sales figures.}
+  \slide{fail}\details{pitfalls,cases}
+  \begin{canvas}{4.7}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0,-0.35) {People who use the chatbot};
+    \foreach \y/\w/\n in {-1.35/1/6,-2.75/4/2,-4.15/8/0}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (0,\y) {week \w};
+      \foreach \k in {1,...,6}{
+        \ifnum\k>\n \node[inner sep=0pt,font=\fontsize{17}{17}\selectfont,text=cGray!22] at (1.35+\k*0.72,\y) {\faUser};
+        \else \node[inner sep=0pt,font=\fontsize{17}{17}\selectfont,text=cBlue] at (1.35+\k*0.72,\y) {\faUser};\fi}
+      \node[anchor=east,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cBlue] at (6.75,\y) {\n};}
+    \foreach \y/\ic/\t/\s in {%
+      0/\faQuestion/No clear task/{``AI to help with sales analytics''},
+      -1.6/\faNotEqual/Wrong figures/{the finance team had other numbers},
+      -3.2/\faChartPie/Nobody needed it/{the old dashboards did the job}}{
+      \crow[cRed]{7.4}{\y}{7.3}{1.42}{\ic}{\t}{\s}}
+  \end{canvas}
+  \punch{The project never had a \textbf{clear task}. A better AI would not have saved it.}
+  \source{Notebook 52, section 4, Case 3}
+  \note{\textbf{About 3 minutes.} The head of sales had seen a nice demo and wanted ``AI to help with sales analytics''. An engineer built a chatbot for questions about the sales figures. Six people tried it, after four weeks two were left, after eight weeks nobody. The project ended in week 18.\par
+  \textbf{The point:} the wrong figures were not a weakness of the model. The company had four customer tables that contradicted each other. No AI can repair that.\par
+  \textbf{Question for the room:} ``At which point should they have stopped?'' At the very beginning: in four weeks of interviews nobody could name one specific task.\par
+  \textbf{How to do it better:} ``Sales managers check five dashboards every Monday for 20 minutes. Can AI write a short summary before 9 o'clock?'' That is a user, a task and a problem.\par
+  \textbf{Good to know:} five typical mistakes with their early signs are on appendix slide \aidaid{pitfalls}.}
+\end{frame}
+
+% ==================================================================
+\section{Build it simply}
+\partnote{\textbf{This part: about 10 minutes.} It is short on purpose. Business students do not have to build the software, but they pay for it, order it and approve it. Two questions are enough: is it too big, and has somebody checked it?\par
+\textbf{Start with a question:} ``You want to sell lemonade in front of your house. Do you rent a warehouse?'' Everybody laughs. Slide \aidalecno{size} shows that companies do this all the time with software.\par
+\textbf{If time is short:} leave out slide \aidalecno{fourways} and only mention the four questions.}
+\partslide[cOrange]{\faTools}{The simplest software that works, and a person who checks.}{%
+  \goal{Choose the right size of software for a project}%
+  \goal{Say what too much technology costs}%
+  \goal{Check the work of an AI assistant in one minute}}
+
+% ------------------------------------------------------------------
+\begin{frame}{How big should the software be? Count users and teams}
+  \slide{size}\details{archtable,app}
+  \begin{canvas}{4.85}
+    \foreach \x/\c/\n/\s in {0/cGray/a script/{one person, one file},3.733/cOrange/three layers/{one app, one team},7.467/cGray/a few services/{few parts, one team},11.2/cGray/many services/{one team per part}}{
+      \fill[\c!11,rounded corners=6pt] (\x,0) rectangle ++(3.5,-3.35);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (\x+1.75,-2.6) {\n};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x+1.75,-3.06) {\s};}
+    % drawings
+    \fill[cGray!75,rounded corners=3pt] (1.2,-0.65) rectangle ++(1.1,-1.1);
+    \foreach \y/\t in {-0.3/screen,-0.93/logic,-1.56/data}{
+      \fill[cOrange,rounded corners=3pt] (4.283,\y) rectangle ++(2.4,-0.53);
+      \node[text=white,font=\small\bfseries,inner sep=0pt] at (5.483,\y-0.265) {\strut\t};}
+    \draw[cGray!75,line width=1pt] (9.217,-0.7) -- (9.217,-1.55) (8.217,-1.55) -- (8.217,-1.12) -- (10.217,-1.12) -- (10.217,-1.55);
+    \fill[cGray!75,rounded corners=3pt] (8.767,-0.32) rectangle ++(0.9,-0.6);
+    \foreach \x in {7.867,8.867,9.867}{\fill[cGray!75,rounded corners=3pt] (\x,-1.45) rectangle ++(0.7,-0.6);}
+    \foreach \i in {0,...,4}{\foreach \j in {0,1,2}{\fill[cGray!75,rounded corners=2pt] (11.6+\i*0.56,-0.35-\j*0.6) rectangle ++(0.44,-0.44);}}
+    % scale
+    \draw[cGray!70,line width=1.2pt,-{Stealth[length=7pt]}] (0.4,-3.8) -- (14.6,-3.8);
+    \foreach \x/\t in {1.75/1 user,5.483/10 users,9.217/100 users,12.95/{1{,}000 or more}}{
+      \draw[cGray!70,line width=1.2pt] (\x,-3.72) -- ++(0,-0.16);
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (\x,-4.28) {\t};}
+    \draw[cOrange,line width=1.2pt] (6.97,-3.8) -- (6.97,-4.42);
+    \fill[cOrange] (6.97,-3.8) circle (3.6pt);
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (6.97,-4.76) {Meridian: 25 agents, one developer};
+  \end{canvas}
+  \punch{Take the \textbf{smallest size} that works for the next 12 months. Every extra part costs work.}
+  \source{Notebook 50, sections 1, 3 and 7}
+  \note{\textbf{About 3 minutes.} Software can consist of one part or of many. More parts can serve more people and more teams, but every part must be built, connected and watched.\par
+  \textbf{Three layers} is the classic shape: a screen for the agents, a middle part with the logic, and a database that remembers everything. The AI model itself is rented from a provider and called over the internet.\par
+  \textbf{What too much costs:} Meridian gets 1,200 tickets a week, that is one every eight minutes. With six services, one developer would be on call for six programs. No customer would notice a difference.\par
+  \textbf{Question for the room:} ``One analyst needs a report once a month. What does she need?'' A script.\par
+  \textbf{Good to know:} the numbers of users are a rough guide. The opposite mistake exists too: a tool for 200 people that lives in one file on one laptop.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Fast, confident, and sometimes wrong}{Meridian's developer works with an AI assistant. Here is a small example.}
+  \slide{junior}\details{prompts,review}
+  \begin{canvas}{4.7}
+    \face{0.5}{-0.8}{cGray}{\faUser}
+    \fill[cGrayL,rounded corners=7pt] (1.3,0) rectangle (9.1,-1.65);
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (1.65,-0.825) {Calculate the average price: one piece\\[2pt] for 10 euros, three pieces for 20 euros each.};
+    \face{0.5}{-2.85}{cOrange}{\faRobot}
+    \fill[cOrange!12,rounded corners=7pt] (1.3,-2.0) rectangle (9.1,-3.65);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (1.65,-2.6) {Done. The program runs and says:};
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cOrange] at (1.65,-3.35) {7.50 euros};
+    \stamp{7.35}{-3.45}{6}{wrong}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (1.3,-4.4) {\textbf{By hand:} (10 + 20 + 20 + 20) / 4 = \textbf{\color{cGreen}17.50 euros}};
+    \fill[cNavy!7,rounded corners=7pt] (9.7,0) rectangle (14.7,-4.6);
+    \node[inner sep=0pt,text=cNavy] at (12.2,-0.7) {\tileicon[24]{\faUserGraduate}};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (12.2,-1.6) {Like a new colleague};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (12.2,-2.05) {fast, confident, inexperienced};
+    \foreach \y/\n/\a/\b in {-2.85/1/{Delegate only what}/{you could check.},-3.85/2/{Check everything}/{before you use it.}}{
+      \node[circle,fill=cNavy,text=white,inner sep=0pt,minimum size=0.5cm,font=\small\bfseries] at (10.35,\y) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (10.85,\y+0.03) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (10.85,\y-0.42) {\b};}
+  \end{canvas}
+  \punch{It runs \textbf{without an error message}. Only a person who \textbf{checks} sees the mistake.}
+  \source{Notebook 51, section 4, failure mode B, told as a price example}
+  \note{\textbf{About 3 minutes.} Ask the question before you open this slide, so that everybody calculates first. One piece for 10 euros and three for 20 euros cost 70 euros together. Divided by four pieces this is 17.50. The assistant's program adds the two prices and divides by four, which gives 7.50.\par
+  \textbf{The point:} an average can never be lower than the cheapest price. Everybody who knows the business sees this at once. The computer does not, and it shows no error message.\par
+  \textbf{The picture to remember:} the assistant is like a fast and confident new colleague who hardly ever says ``I don't know''. You are the experienced one who checks. This is why the two rules on the right are so important.\par
+  \textbf{Question for the room:} ``Which tasks would you not give to this colleague?'' Security, everything that you cannot check, and the things that you want to learn yourself.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four typical mistakes, and the question that finds each}
+  \slide{fourways}\details{review,app}
+  \begin{canvas}{4.75}
+    \foreach \y/\c/\k/\n/\s/\q in {%
+      0/cOrange!82/1/Invented/{it uses a function that does not exist}/{Does it run?},
+      -1.2/cOrange/2/{Plausible, but wrong}/{an average price of 7.50 euros}/{Is there a test with a known answer?},
+      -2.4/cOrange!80!black/3/Does not fit/{it works differently from the rest}/{Do we do it like this elsewhere?},
+      -3.6/cOrange!58!black/4/Hides its errors/{the AI fails, and all tickets are ``other''}/{What happens when something fails?}}{
+      \fill[cOrange!8,rounded corners=5pt] (0,\y) rectangle ++(14.7,-1.08);
+      \fill[\c,rounded corners=5pt] (0,\y) rectangle ++(1.08,-1.08);
+      \node[text=white,font=\Large\bfseries,inner sep=0pt] at (0.54,\y-0.54) {\strut\k};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.4,\y-0.44) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.4,\y-0.87) {\s};
+      \fill[white,rounded corners=4pt] (7.4,\y-0.17) rectangle (14.52,\y-0.91);
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (7.65,\y-0.54) {\makebox[1.7em][l]{\color{cOrange}\faSearch}\strut\q};}
+  \end{canvas}
+  \punch{The dangerous mistakes are \textbf{silent}. Take \textbf{one minute} for these questions, every time.}
+  \source{Notebook 51, section 4}
+  \note{\textbf{About 3 minutes.} From top to bottom the mistakes become quieter. Number 1 stops with an error message, so it is annoying but harmless. Number 4 looks perfect.\par
+  \textbf{Number 4 happened at Meridian.} The assistant had written: if the AI service does not answer, call the ticket ``other''. During a failure every ticket would have landed in the wrong place, and nobody would have noticed. The developer found it with the last question and changed it.\par
+  \textbf{Question for the room:} ``Is number 4 only a problem of AI?'' No. People do the same: ``I did not understand the form, so I ticked `other'.''\par
+  \textbf{Be honest:} one minute finds most of the obvious mistakes. The rest needs real tests and a second person.\par
+  \textbf{Good to know:} the notebook has a fifth question: does it do exactly what was asked, no more and no less?}
+\end{frame}
+
+% ==================================================================
+\section{Into daily work}
+\partnote{\textbf{This part: about 26 minutes. It is the heart of the lecture for business students.} Meridian now has a program that works on the developer's computer. Nobody uses it yet.\par
+\textbf{Start with a question:} ``The program is finished. What is still missing before 25 people work with it every day?'' Collect answers: training, a person who is responsible, a plan for failures, data protection, the works council. Almost nothing on this list is technical.\par
+\textbf{The slides that must stay} are \aidalecno{three} (three projects) and \aidalecno{raci} (responsibility).\par
+\textbf{If time is short:} leave out slide \aidalecno{weeks}.}
+\partslide[cTeal]{\faSitemap}{The program runs. Now the real work begins.}{%
+  \goal{Say who is responsible when the AI is wrong}%
+  \goal{Tell a demo from a tool that people can rely on}%
+  \goal{Find the risk class of a use in the EU AI Act}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three projects, three different questions}
+  \slide{three}\details{gates}
+  \begin{canvas}{4.8}
+    \foreach \x/\c/\n/\s/\q/\k/\l in {%
+      0/stepA/{Proof of concept}/{a demo}/{Can it work at all?}/{87\,\%}/{of 500 old tickets were\\ sorted correctly},
+      4.9/stepB/{MVP}/{a small, real version}/{Will people use it?}/{10 agents}/{work with it on real\\ tickets, every day},
+      9.8/stepC/{Production}/{the normal tool}/{Can we run it for years?}/{5 teams}/{day and night, with\\ an owner and a plan B}}{
+      \fill[\c] (\x,0) -- (\x+4.45,0) -- (\x+4.9,-0.62) -- (\x+4.45,-1.24) -- (\x,-1.24) -- (\x+0.45,-0.62) -- cycle;
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=white] at (\x+2.5,-0.54) {\n};
+      \node[anchor=base,inner sep=0pt,font=\small,text=white] at (\x+2.5,-0.98) {\s};
+      \fill[\c!12,rounded corners=6pt] (\x+0.1,-1.45) rectangle ++(4.6,-3.3);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x+2.4,-2.02) {\q};
+      \node[anchor=base,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=\c] at (\x+2.4,-3.12) {\k};
+      \node[anchor=north,align=center,inner sep=0pt,font=\normalsize,text=cGray] at (\x+2.4,-3.42) {\strut\l};}
+  \end{canvas}
+  \punch{A good test result answers \textbf{only the first question}.}
+  \source{Notebook 52, sections 3 and 4, Case 1}
+  \note{\textbf{About 3 minutes. This slide must stay.} A \emph{proof of concept} shows that the idea is possible. An \emph{MVP}, a minimum viable product, is a small but real version for a few real users. \emph{Production} means: this is now the normal tool, and it must work when the developer is asleep.\par
+  \textbf{The point:} these are three projects with three goals. After each one you decide again: stop or go on. A project that stops after the first question has not failed. It has saved money.\par
+  \textbf{Question for the room:} ``The manager says: 87 per cent, great, we start on Monday. What do you answer?'' We know that it can work. We do not know whether anybody uses it, and nobody is on call.\par
+  \textbf{Good to know:} as a rule for planning, the notebook assumes that half of all projects stop after the first question, and that this is right.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{First the AI suggests, then it handles the clear cases}{With every suggestion the AI gives a score from 0 to 1, its confidence. Meridian's limit is 0.8.}
+  \slide{gate}\details{bpm,strategies}
+  \begin{canvas}{4.75}
+    \fill[cTeal!8,rounded corners=7pt] (0,0) rectangle (14.7,-1.5);
+    \fill[cTeal!8,rounded corners=7pt] (0,-1.7) rectangle (14.7,-4.7);
+    \foreach \y/\t/\s in {-0.63/The first 4 weeks/every ticket,-3.0/After that/if the quality is good}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (0.35,\y) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,\y-0.47) {\s};}
+    % first lane
+    \face{4.7}{-0.75}{cNavy}{\faRobot}
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (5.35,-0.75) {the AI suggests\\ a team};
+    \draw[barr] (8.0,-0.75) -- (8.7,-0.75);
+    \face{9.3}{-0.75}{cOrange}{\faUser}
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (9.95,-0.75) {an agent confirms\\ with one click};
+    % second lane
+    \foreach \y/\q/\s/\c/\e in {-2.45/{``I was charged twice.''}/{\textbf{sure:} 0.94}/cTeal/{Billing},-3.95/{``It does not work.''}/{\textbf{not sure:} 0.41}/cOrange/{an agent}}{
+      \node[fill=white,rounded corners=4pt,minimum width=3.75cm,minimum height=0.85cm,font=\normalsize,inner sep=2pt] at (5.75,\y) {\strut\q};
+      \draw[barr] (7.72,\y) -- (8.35,\y);
+      \face{8.9}{\y}{cNavy}{\faRobot}
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (9.55,\y) {\strut\s};
+      \draw[barr] (11.95,\y) -- (12.6,\y);
+      \node[bigs=\c,minimum width=1.75cm,minimum height=0.85cm,inner sep=2pt] at (13.6,\y) {\strut\e};}
+  \end{canvas}
+  \punch{The AI is \textbf{one step} in the process. People keep the \textbf{unclear cases}.}
+  \source{Notebook 52, section 4, Case 1. The two tickets and their scores are examples}
+  \note{\textbf{About 3 minutes.} In the first four weeks the AI may only suggest a team. An agent confirms with one click. This costs a little time, but it produces two things: trust, and numbers about how often the AI is right.\par
+  \textbf{Then the rule changes.} Above the limit, the ticket goes directly to the team. All other tickets are sorted by a person, as before.\par
+  \textbf{Question for the room:} ``Who should decide whether the limit is 0.8 or 0.6?'' The support lead, because she knows what a mistake costs. A low limit saves more time and makes more mistakes.\par
+  \textbf{Misconception:} a confidence of 0.8 does not mean that 80 per cent are right. How good the score is, the company must measure in the first four weeks.\par
+  \textbf{Words:} the first way is called \emph{augmentation}, the second \emph{substitution} (\aidaid{strategies}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Did it work? 1.2 hours instead of 4.5}{Time until the first answer, in two of the five support teams (10 agents)}
+  \slide{result}\details{cases}
+  \begin{canvas}{4.7}
+    \begin{scope}[shift={(1.75,0)},x=1.42cm]
+      \foreach \v in {0,1,...,5}{\draw[cLine,line width=0.5pt] (\v,-0.65) -- (\v,-3.0);\node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\v,-3.35) {\v\ifnum\v=5\ h\fi};}
+      \fill[cGray!80,rounded corners=3pt] (0,-0.85) rectangle (4.5,-1.7);
+      \fill[cTeal,rounded corners=3pt] (0,-1.98) rectangle (1.2,-2.83);
+      \draw[cGreen,dashed,line width=1.5pt] (1,-0.45) -- (1,-3.0);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (1,-0.28) {goal: 1 hour};
+      \node[anchor=east,inner sep=0pt,font=\Large\bfseries,text=white] at (4.35,-1.275) {4.5 hours};
+      \node[anchor=west,inner sep=0pt,font=\Large\bfseries,text=cTeal,fill=white,inner ysep=1pt] at (1.3,-2.405) {1.2 hours};
+    \end{scope}
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (0,-1.275) {before};
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (0,-2.405) {pilot};
+    \fill[cOrange!10,rounded corners=7pt] (9.75,0) rectangle (14.7,-3.35);
+    \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (10.1,-0.25) {``I was scared this was\\[1pt] about replacing me;\\[1pt] instead, I have time to do\\[1pt] the harder cases properly.''};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cOrange] at (10.1,-3.0) {\faHeadset\ \ a support agent};
+    \laststrip{-3.72}{\color{cRed}\faExclamationTriangle\ \ \color{cInk}\textbf{Still:} 12 minutes above the goal, and 4 to 6 of 100 tickets in the wrong team}
+  \end{canvas}
+  \punch{The shorter waiting time won the \textbf{budget}. The easier work won the \textbf{agents}.}
+  \source{Notebook 52, section 4, Case 1. The case combines patterns from real projects}
+  \note{\textbf{About 2 minutes. This is the answer to the first slide.} The AI needs seconds to sort a ticket. Before, a ticket waited until a person had time to look at it. The goal of one hour is almost reached.\par
+  \textbf{The point:} two things were measured, the time and the mood. The time won the budget. The agents accepted the tool because the boring part of their work became smaller.\par
+  \textbf{Question for the room:} ``Is this a proof that the AI caused the improvement?'' Not completely. It compares before and after in the same teams. Perhaps there were fewer tickets in these weeks. The other three teams could serve as a comparison.\par
+  \textbf{If somebody asks:} in the demo 13 of 100 tickets were sorted wrongly, now it is 4 to 6. One likely reason is the limit of 0.8: people sort the tickets where the AI is not sure.\par
+  \textbf{Good to know:} Meridian is fictional. The case combines experience from several real projects, so read the numbers as an example.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Is it worth the money? Count everything}{Another example: in a finance department, AI reads 8,000 invoices a month.}
+  \slide{worth}\details{cases}
+  \begin{canvas}{4.75}
+    % own calculation from Notebook 52, Case 2: 3 clerks x 70 % x 5,000 euros / 8,000 invoices = 1.31, rounded to 1.30 as in the notebook;
+    % "throughput per clerk doubles" (pilot) = half the clerk time per invoice = 0.65; technology 0.18; 1.30 - 0.83 = 0.47; x 8,000 = 3,760
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-0.25) {euros per invoice};
+    \begin{scope}[shift={(0.95,-4.15)},x=1cm,y=2.3cm]
+      \foreach \v/\l in {0/0,0.5/0.50,1/1.00,1.5/1.50}{\draw[cLine,line width=0.6pt] (0,\v) -- (6.0,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.15,\v) {\l};}
+      \fill[cGray!85] (0.4,0) rectangle (2.7,1.30);
+      \fill[cTeal] (3.3,0) rectangle (5.6,0.18);
+      \fill[cGray!85] (3.3,0.18) rectangle (5.6,0.83);
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (1.55,0.65) {clerks 1.30};
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (4.45,0.505) {clerks 0.65};
+      \node[text=white,inner sep=0pt,font=\small\bfseries] at (4.45,0.09) {AI 0.18};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal,fill=white,inner xsep=2pt] at (4.45,0.9) {together 0.83};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (1.55,-0.23) {before};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (4.45,-0.23) {with AI};
+    \end{scope}
+    \fill[cTeal!8,rounded corners=7pt] (7.75,0) rectangle (14.7,-4.65);
+    \foreach \y/\a/\b/\c in {-0.65/{saved per invoice}/{0.47 euros}/cInk,-1.5/{in one month}/{about 3{,}800 euros}/cTeal}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (8.1,\y) {\a};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (14.35,\y) {\b};}
+    \draw[cLine,line width=0.8pt] (8.1,-1.9) -- (14.35,-1.9);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (8.1,-2.45) {\makebox[1.7em][l]{\faMinusCircle}not in the picture};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (8.75,-2.93) {36 weeks of project work};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (8.1,-3.68) {\makebox[1.7em][l]{\faPlusCircle}happier suppliers};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (8.75,-4.16) {paid after 5 days instead of 12};
+  \end{canvas}
+  \punch{The AI costs 18 cents. The \textbf{people who check} cost more than three times as much.}
+  \source{Notebook 52, section 4, Case 2. Own calculation, if the speed of the pilot holds for all suppliers}
+  \note{\textbf{About 3 minutes.} Before, three clerks spent 70 per cent of their time typing invoices. At 5,000 euros a month for each clerk this is about 1.30 euros per invoice. With AI every clerk handled twice as many invoices in the pilot, so half of the clerk's time is left: 65 cents. The AI, the text recognition and the storage cost 18 cents.\par
+  \textbf{The point:} many presentations compare 18 cents with 1.30 euros and forget the people who check.\par
+  \textbf{Question for the room:} ``Can the company put 3,800 euros into the bank every month?'' Only if it pays fewer hours. This company used the time for other work, the search for wrong payments.\par
+  \textbf{Paying after 5 days} has two sides: satisfied suppliers and discounts, but the money leaves the account a week earlier.\par
+  \textbf{Good to know:} the pilot had the five largest suppliers. With bad scans the checking takes longer.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What changes for the people?}{The job is still called ``support agent'', but it is a different job.}
+  \slide{people}\details{strategies,pitfalls}
+  \begin{canvas}{4.75}
+    \foreach \x/\t in {3.5/before,9.15/with AI,13.15/needed}{\node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (\x,-0.3) {\t};}
+    \foreach \y/\ic/\n/\a/\b/\j/\d in {%
+      -0.6/\faBriefcase/Work/{sort and forward tickets}/{solve the difficult cases}/\faFile*[regular]/{a new job\\ description},
+      -2.0/\faGraduationCap/Skills/{know the rules}/{see when the AI is wrong}/\faChalkboardTeacher/{training},
+      -3.4/\faHandshake/Trust/{ask a colleague}/{use the AI, but check it}/\faMousePointer/{one click\\ to correct}}{
+      \fill[cGray!11,rounded corners=6pt] (0,\y) rectangle (5.7,\y-1.25);
+      \node[inner sep=0pt,text=cGray,font=\fontsize{17}{17}\selectfont] at (0.75,\y-0.625) {\ic};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.5,\y-0.45) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (1.5,\y-0.93) {\a};
+      \draw[barr] (5.8,\y-0.625) -- (6.6,\y-0.625);
+      \fill[cTeal,rounded corners=6pt] (6.7,\y) rectangle (11.4,\y-1.25);
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (9.05,\y-0.625) {\strut\b};
+      \node[inner sep=0pt,text=cTeal,font=\fontsize{15}{15}\selectfont] at (12.1,\y-0.625) {\j};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (12.6,\y-0.625) {\d};}
+  \end{canvas}
+  \punch{Change the \textbf{job description} within six months, or you will hire the \textbf{wrong people}.}
+  \source{Notebook 49, section 7}
+  \note{\textbf{About 2 minutes.} The simple tickets disappear from the day of the agents. What is left is more interesting, and also more tiring: one difficult case after the other.\par
+  \textbf{Skills:} the agents must know how the AI makes mistakes. Otherwise they do not see them.\par
+  \textbf{Trust} goes wrong in two directions. Some people believe everything that the AI says. Others ignore it completely after one mistake. It helps to show how sure the AI is, and to make a correction easy.\par
+  \textbf{Question for the room:} ``How do you measure the work of an agent now?'' The number of tickets per hour is unfair, because only the difficult ones are left. Better: solved cases and satisfied customers.\par
+  \textbf{Good to know:} in Germany the works council has a say in such a change. Talk to it early.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A ticket goes wrong. Who answers for it?}{RACI: Responsible does it. Accountable answers for it. Consulted is asked. Informed is told.}
+  \slide{raci}\details{racifull}
+  \begin{canvas}{4.75}
+    \fill[cOrange!12,rounded corners=6pt] (12.72,0) rectangle (14.7,-4.7);
+    \foreach \x/\ic/\t in {5.2/\faHeadset/Support lead,7.2/\faUserCog/Engineer,9.25/\faServer/Platform team,11.55/\faBalanceScale/Compliance,13.71/\faRobot/The AI}{
+      \node[inner sep=0pt,text=cNavy,font=\fontsize{15}{15}\selectfont] at (\x,-0.4) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries] at (\x,-1.0) {\t};}
+    \foreach \y/\n/\a/\b/\c/\d/\e in {%
+      -1.3/{Sort one ticket}/A/I/I/I/R,
+      -2.45/{Choose the AI provider}/I/R/C/A/{},
+      -3.6/{Switch the AI off}/A/C/R/I/{}}{
+      \fill[cTeal!8,rounded corners=5pt] (0,\y) rectangle (12.55,\y-1.02);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.3,\y-0.51) {\strut\n};
+      \foreach \x/\l in {5.2/\a,7.2/\b,9.25/\c,11.55/\d,13.71/\e}{
+        \if A\l \node[bigs=cTeal,minimum width=1.15cm,minimum height=0.8cm,inner sep=0pt,font=\Large\bfseries] at (\x,\y-0.51) {A};
+        \else\if R\l \node[bigs=cBlue,minimum width=1.15cm,minimum height=0.8cm,inner sep=0pt,font=\Large\bfseries] at (\x,\y-0.51) {R};
+        \else \node[inner sep=0pt,font=\normalsize,text=cGray] at (\x,\y-0.51) {\strut\l};\fi\fi}}
+  \end{canvas}
+  \punch{Every row has exactly \textbf{one A}. It is always \textbf{a person}, never the AI.}
+  \source{Notebook 52, section 2: three of nine rows}
+  \note{\textbf{About 3 minutes.} Start with the first row only. The table is called RACI, after its four letters, and it is filled in before the start. Responsible means: I do the work. Accountable means: I must explain the result to the board.\par
+  \textbf{Row 1:} the AI does the work. The support lead answers for it. \textbf{Row 2:} compliance means the people who watch over laws and data protection. They have the last word, because customer data goes to the provider. \textbf{Row 3:} the support lead decides whether to stop. The platform team, which runs the computers, can do it within minutes.\par
+  \textbf{Question for the room:} ``A ticket lands in the wrong team, and the customer leaves. The board asks who is accountable. Your answer?'' The support lead. ``The AI did it'' is never an answer.\par
+  \textbf{Misconception:} accountable does not mean guilty. It means: this person must know, explain and repair.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The demo took 4 weeks, the whole project 40}
+  \slide{weeks}\details{gates,cases}
+  \begin{canvas}{4.75}
+    \fill[cOrange!12,rounded corners=6pt] (0.35,0) rectangle (4.9,-1.45);
+    \node[align=center,inner sep=0pt,font=\normalsize] at (2.625,-0.72) {``The demo works.\\ We are almost done.''};
+    \fill[cOrange!12] (2.2,-1.4) -- (2.8,-1.4) -- (2.45,-1.95) -- cycle;
+    \foreach \x/\xx/\w/\a/\b in {5.55/8.75/24/{new product, new words:}/{12\,\% go to the wrong team},10.3/11.2/31/{the AI gets expensive:}/{new model in four hours}}{
+      \fill[cRed!9,rounded corners=6pt] (\x,0) rectangle ++(4.4,-1.75);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (\x+0.3,-0.5) {Week \w};
+      \node[anchor=base west,inner sep=0pt,font=\small] at (\x+0.3,-1.0) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\small] at (\x+0.3,-1.43) {\b};
+      \draw[cRed,line width=1.4pt] (\xx,-1.75) -- (\xx,-2.35);
+      \fill[cRed] (\xx,-2.35) circle (3pt);}
+    \begin{scope}[shift={(0.35,0)},x=0.35cm]
+      \foreach \a/\b/\c/\t in {0/2/cGray/{},2/6/cOrange/demo,6/18/cBlue/{pilot with 10 agents},18/40/cTeal/{step by step to all five teams}}{
+        \fill[\c] (\a+0.08,-2.4) rectangle (\b-0.08,-3.45);
+        \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (\a/2+\b/2,-2.925) {\strut\t};}
+      \draw[cGray!70,line width=1pt] (0,-3.7) -- (40,-3.7);
+      \foreach \v in {0,10,20,30,40}{\draw[cGray!70,line width=1pt] (\v,-3.62) -- ++(0,-0.16);
+        \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (\v,-4.2) {\v};}
+      \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (20,-4.68) {weeks};
+    \end{scope}
+  \end{canvas}
+  \punch{Most of the work is \textbf{around the AI}: connecting systems, training people, watching results.}
+  \source{Notebook 52, section 4, Case 1. Grey, the first two weeks: the team lists the tasks}
+  \note{\textbf{About 2 minutes.} In the first two weeks (grey) the team listed the tasks. Then came the demo, the pilot, and the step into daily use, first in a few teams and finally in all five.\par
+  \textbf{What took so long?} Connecting the AI with the ticket system, building a button to correct it, training the agents, and writing down who does what in an emergency.\par
+  \textbf{Week 24:} a new product brought new words that the AI had never seen. Normally 4 to 6 per cent of the tickets go to the wrong team, now it was 12 per cent, for three days. \textbf{Week 31:} the provider raised its price. The team could change to a cheaper model within four hours, because it had prepared for this.\par
+  \textbf{Question for the room:} ``It took three days until somebody noticed week 24. What would have helped?'' An automatic alarm, for example when more than 8 per cent go to the wrong team.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The law looks at the use, not at the technology}{The EU AI Act has four risk classes (as of December 2026).}
+  \slide{aiact}\details{actduties,acttime}
+  \begin{canvas}{4.75}
+    \foreach \i/\c/\n/\e/\d/\s in {%
+      0/cRed/Prohibited/{read emotions at work}/{not allowed}/{since February 2025},
+      1/cOrange/High risk/{rank job applicants}/{strict duties}/{from 2 December 2027},
+      2/cBlue/Limited risk/{chatbot for customers}/{say that it is an AI}/{since August 2026},
+      3/cGreen/Minimal risk/{sort support tickets}/{no special duties}/{other laws still apply}}{
+      \fill[\c!10,rounded corners=5pt] (3.55,-\i*1.2) rectangle (14.7,-\i*1.2-1.1);
+      \fill[\c] ({1.6-0.4*\i-0.02},{-\i*1.2}) -- ({1.6+0.4*\i+0.02},{-\i*1.2}) -- ({1.6+0.4*(\i+0.917)},{-\i*1.2-1.1}) -- ({1.6-0.4*(\i+0.917)},{-\i*1.2-1.1}) -- cycle;
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (3.9,-\i*1.2-0.55) {\strut\n};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (6.6,-\i*1.2-0.55) {\strut\e};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.85,-\i*1.2-0.47) {\d};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.85,-\i*1.2-0.9) {\s};}
+  \end{canvas}
+  \punch{``Who will leave us?'' Asked about customers: \textbf{minimal risk}. About employees: \textbf{high risk}.}
+  \source{Notebook 52, section 5: Regulation (EU) 2024/1689, changed by 2026/1744. Simplified, no legal advice}
+  \note{\textbf{About 4 minutes.} The law asks what a system is used for. A model that predicts which customers leave is minimal risk. The same model, used to judge employees or applicants, is high risk. Not a single line of code has changed.\par
+  \textbf{Meridian:} the tool sorts tickets inside the company and talks to nobody. That is minimal risk. If Meridian adds a chatbot that answers customers, it must say that it is an AI.\par
+  \textbf{Good to know:} the date in the orange row is for uses such as hiring and credit scoring. For AI inside regulated products, for example medical devices, it is 2 August 2028. There are a few narrow exceptions in the red row. Since February 2025 companies must also support the AI knowledge of their staff.\par
+  \textbf{Question for the room:} ``Your company buys a tool that ranks applications. Is the law only a problem of the seller?'' No. The user has duties too, for example human supervision.\par
+  \textbf{This is no legal advice.} Dates can change, as they did in 2026.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Is the project ready? Ask before you spend money}{Four of the ten questions on the checklist, for two projects}
+  \slide{ready}\details{checklist}
+  \begin{canvas}{4.75}
+    \fill[cGreen!11,rounded corners=6pt] (4.95,0) rectangle (9.7,-4.7);
+    \fill[cRed!9,rounded corners=6pt] (9.95,0) rectangle (14.7,-4.7);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen!85!black] at (5.25,-0.5) {Sort support tickets};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (10.25,-0.5) {``AI for sales analytics''};
+    \foreach \i/\q/\a/\m/\b in {%
+      0/{Who uses it?}/{25 support agents}/\nomark/{``the head of sales''},
+      1/{Which task does it do?}/{sort every new ticket}/\nomark/{``sales analytics''},
+      2/{What is better in 8 weeks?}/{goal: 1 hour, not 4.5}/\nomark/{no number},
+      3/{Can we switch it off fast?}/{yes, within minutes}/\yesmark/{yes, dashboards stay}}{
+      \draw[cLine,line width=0.6pt] (0,-0.86-\i*0.96) -- (14.7,-0.86-\i*0.96);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0,-1.45-\i*0.96) {\q};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (5.25,-1.45-\i*0.96) {\makebox[1.7em][l]{\yesmark}\a};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (10.25,-1.45-\i*0.96) {\makebox[1.7em][l]{\m}\b};}
+  \end{canvas}
+  \punch{\textbf{Three or more} vague answers out of ten: the project is \textbf{not ready}.}
+  \source{Notebook 52, section 6 (questions and rule). Answers: our reading of Cases 1 and 3}
+  \note{\textbf{About 3 minutes.} The complete list has ten questions and takes 30 minutes. The slide shows four of them, on the left for Meridian, on the right for the chatbot from slide \aidalecno{fail}.\par
+  \textbf{The point:} the questions are simple, and none of them is about technology. Exactly for this reason they are often forgotten. With the list a manager can say no without being unfriendly: ``Good idea. Before we start, I need three answers.''\par
+  \textbf{Exercise, five minutes:} work in pairs. One person proposes ``AI for our university''. The other one asks the four questions. How many answers are vague?\par
+  \textbf{Good to know:} the last question looks harmless. If a process no longer works without the AI, nobody can switch it off. So keep the old way alive in the beginning.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Think in tasks}{Split the job first.\\ Then choose one task.}
+    \remembercard{1}{0}{2}{cBlue}{Begin safely}{Work that repeats,\\ mistakes that are cheap.}
+    \remembercard{2}{0}{3}{cOrange}{Keep it simple}{Count the users before\\ you choose technology.}
+    \remembercard{0}{1}{4}{cOrange}{Check the assistant}{``It runs'' is no proof.\\ Test a known answer.}
+    \remembercard{1}{1}{5}{cTeal}{A person answers}{The AI does the work,\\ a person is accountable.}
+    \remembercard{2}{1}{6}{cTeal}{Three projects}{Demo, pilot, daily use:\\ decide again each time.}
+  \end{canvas}
+  \punch{A good AI project starts with a \textbf{task} and ends with a \textbf{person in charge}.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} place a task on the map and give the reason. Name the stage of a company and the next step. Fill in one row of a RACI table. Explain the difference between a proof of concept, an MVP and production. Find the risk class of a use.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: four notebooks}{They open in the browser. Click a row to start the notebook in Google Colab.}
+  \slide{notebooks}\details{score,checklist}
+  \begin{canvas}{4.7}
+    \nbrowc[cBlue]{0}{NB 49}{\colab{16_business_ai/49_digital_transformation.ipynb}}{Digital transformation}{split a job into tasks, score them}{90 min}
+    \nbrowc[cOrange]{-0.71}{NB 50}{\colab{16_business_ai/50_architecture_patterns.ipynb}}{Architecture patterns}{the right size, and an outage}{90 min}
+    \nbrowc[cOrange]{-1.42}{NB 51}{\colab{16_business_ai/51_ai_assisted_software_development.ipynb}}{AI-assisted development}{brief the AI, review its code}{2 h}
+    \nbrowc[cTeal]{-2.13}{NB 52}{\colab{16_business_ai/52_bpm_governance_poc_mvp.ipynb}}{Governance and law}{RACI, three cases, AI Act, checklist}{2.5 h}
+    \nbrowc[cGray]{-2.84}{Quiz}{\colab{quizzes/quiz_16_business_ai.ipynb}}{Check yourself}{five questions on all four notebooks}{10 min}
+    \laststrip{-3.72}{\color{cNavy}\faClipboardList\ \ \color{cInk}\textbf{Homework:} list 12 tasks of a job, score them, choose three for AI}
+  \end{canvas}
+  \punch{\textbf{Start with Notebook 49.} It has no code at all.}
+  \note{\textbf{About 1 minute.} This module is mostly reading, thinking and writing. Only Notebooks 50 and 51 contain a little code. For some exercises in Notebook 51 you need an AI assistant of your choice.\par
+  \textbf{The homework} is stretch exercise B of Notebook 49. Take your own job, a student job or the job of a parent. Give every task two numbers from 1 to 5: how similar it is every time, and how much damage a mistake does. The rule for the score is on appendix slide \aidaid{score}.\par
+  \textbf{For a seminar:} Notebook 52, section 7, has a plan for teams of four students and four weeks, with roles and a grading scheme. The ten questions on appendix slide \aidaid{checklist} are the red thread.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 49 and split a job that you know into tasks.}{16_business_ai}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Which task in this university should AI take over first? Who would be accountable for it?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faUsers}{What changes?}{scores, stages, three strategies, typical failures}
+  \appcard{cOrange}{7.5}{0}{B}{\faTools}{Build it simply}{architectures, Meridian's app, prompts, review}
+  \appcard{cTeal}{0}{-2.6}{C}{\faSitemap}{Into daily work}{projects, process, RACI, AI Act, checklist}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{the words of this lecture, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions, for a seminar and for self-study.\par
+  \textbf{Where the numbers come from:} Notebooks 49 to 52. Meridian and the invoice department are teaching cases that combine experience from several projects. The dates of the EU AI Act are as of December 2026. The slides are no legal advice.}
+
+% ==================================================================
+\appsection[cBlue]{\faUsers}{What changes?}{scores, stages, three strategies, typical failures}
+
+% ------------------------------------------------------------------
+\begin{frame}{Two numbers are enough to rank the tasks}{Example of Notebook 49: the week of a marketing analyst}
+  \app{score}{map}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.585\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.42}
+      \begin{tabularx}{\textwidth}{@{}Yc@{\hspace{9pt}}c@{\hspace{9pt}}c@{}}
+        \toprule
+        \textbf{Task} & \textbf{Similar} & \textbf{Damage} & \textbf{Score} \\
+         & 1 to 5 & 1 to 5 & \\
+        \midrule
+        Copy the weekly figures to a slide & 5 & 1 & \textbf{\color{cGreen}25} \\
+        Label campaigns in the database & 5 & 1 & \textbf{\color{cGreen}25} \\
+        Draft the weekly newsletter & 4 & 2 & \textbf{\color{cGreen}16} \\
+        Look into a sudden question & 1 & 3 & \textbf{\color{cRed}3} \\
+        Prepare the slides for the board & 2 & 5 & \textbf{\color{cRed}2} \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.375\textwidth}
+      \begin{keybox}[\strut The formula]
+        \small similar $\times$ (6 $-$ damage) = score
+      \end{keybox}
+      \vspace{4pt}
+      \begin{card}[cGreen]{\faCheck\ \ 16 or more}
+        \footnotesize Good candidates for a first pilot.
+      \end{card}
+      \vspace{4pt}
+      \begin{card}[cRed]{\faHandPaper\ \ 4 or less}
+        \footnotesize Leave it to people. The rest comes later.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{The list is worth more than the score. Hardly anybody has ever written it down.}
+  \source{Notebook 49, stretch exercise B}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Similar: 5 means that the task looks the same every time, 1 means that it is always different. Damage: 5 means that a mistake does serious harm to customers or to the company. The ``6 minus'' turns the second number round, so that cheap mistakes give many points.\par
+  \textbf{The one point:} the score sorts a list, no more. Two people often give different numbers for the same task. This discussion is the useful part.\par
+  \textbf{For the homework:} use at least 12 tasks. With five tasks everybody only finds the obvious ones.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The five stages: how to recognise them, and what comes next}
+  \app{maturity}{stages}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{2.3cm}YL{4.15cm}L{2.75cm}@{}}
+    \toprule
+     & \textbf{Stage} & \textbf{What you see} & \textbf{A sign that you can check} & \textbf{The next step needs} \\
+    \midrule
+    \numdot[cBlue]{0} & Unaware & no plan, no owner & ChatGPT on private phones & permission \\
+    \numdot[cBlue]{1} & Experimenting & a few pilots, results in slides & three pilots, no real users & \textbf{\color{cRed}see below} \\
+    \numdot[cBlue]{2} & Operationalising & one or two tools in daily use & a team counts daily users & shared technology \\
+    \numdot[cBlue]{3} & Industrialising & a central AI team, many tools & a new tool takes weeks & new processes \\
+    \numdot[cBlue]{4} & AI-native & processes built around AI & job adverts ask for ``AI fluency'' & \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{From 1 to 2 it takes the boring work: measuring, security, somebody on call.}
+  \source{Notebook 49, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Use the third column. ``We are very advanced in AI'' is an opinion. ``We count 140 daily users'' is a sign.\par
+  \textbf{The one point:} do not skip a stage. A company at stage 1 that buys a big AI platform fails because nobody can operate it.\par
+  \textbf{Question for the room:} ``A company with 200 people has two AI tools in daily use and a team that tests three more. Which stage?'' Stage 2, with one foot in stage 3. This is exercise 2 of Notebook 49.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three strategies: how strongly does AI change the process?}{The same example three times: tickets at Meridian}
+  \app{strategies}{gate}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{2.3cm}YYY@{}}
+    \toprule
+     & \textbf{\color{cBlue}Augmentation} & \textbf{\color{cOrange}Substitution} & \textbf{\color{cPurple}Reinvention} \\
+    \midrule
+    The idea & AI helps with one step & AI takes over one step & the process is built anew \\
+    Tickets & AI suggests the team, an agent confirms & AI sorts if its confidence is high, an agent sorts the rest & a chatbot answers, people see only what it cannot solve \\
+    Benefit & modest, low risk & easy to measure & high if it works, hard to measure \\
+    The staff & mostly accept it & often resist, their work changes visibly & need new roles and new goals \\
+    Typical case & most projects in the first year & well-known tasks, often in the second year & only one or two central processes \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Meridian is faster than usual: after four weeks, AI sorts the clear cases alone.}
+  \source{Notebook 49, section 4, and Notebook 52, Case 1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Say at the beginning which of the three you have in mind. Many conflicts arise because the board means substitution and the project team has promised augmentation.\par
+  \textbf{The one point:} augmentation is the best way to learn. A person sees every result, so the company collects numbers about the quality before it trusts the AI.\par
+  \textbf{Question for the room:} ``AI approves invoices below 500 euros alone and sends the others to a person. Which strategy?'' Substitution for the small ones, with a person for the rest.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Why projects fail, and how you notice it early}
+  \app{pitfalls}{fail}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.55}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{3.75cm}YL{4.85cm}@{}}
+    \toprule
+     & \textbf{Mistake} & \textbf{Early sign} & \textbf{Better} \\
+    \midrule
+    \numdot[cRed]{1} & AI for its own sake & the pitch begins with ``AI'' instead of a problem & start with a problem that you have measured \\
+    \numdot[cRed]{2} & Pilot without an end & success is measured only in the demo & name an owner for daily use on day one \\
+    \numdot[cRed]{3} & Nobody measures & nobody is named who checks the quality after the launch & deliver the dashboard together with the tool \\
+    \numdot[cRed]{4} & The staff are forgotten & no survey of the users is planned & plan time and money for training and feedback \\
+    \numdot[cRed]{5} & Rules come last & data protection is asked after the launch & invite compliance to the first meeting \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{None of the five is a weakness of the AI model. All five can be seen before the launch.}
+  \source{Notebook 49, section 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The second mistake has a name: \emph{pilot purgatory}. The pilot is not dead and not alive. Everybody likes it, and nobody uses it.\par
+  \textbf{Number 3 is the quiet one.} The pilot was right in 92 per cent of the cases. Six months later nobody knows the number, because nobody measures it.\par
+  \textbf{The one point:} go through the middle column in every project meeting.\par
+  \textbf{Question for the room:} ``Which of the five did the sales chatbot on slide \aidalecno{fail} make?'' Certainly number 1 and number 2.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faTools}{Build it simply}{architectures, Meridian's app, prompts, review}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which architecture for which project?}{Architecture means: into which parts is the software divided, and who runs them?}
+  \app{archtable}{size}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}YL{4.2cm}L{4.4cm}@{}}
+    \toprule
+    \textbf{Your project} & \textbf{The simplest solution} & \textbf{You have outgrown it when} \\
+    \midrule
+    One analyst looks at a table & a notebook (single-tier) & a second person needs it \\
+    One daily report, fewer than 100 users & a script that starts at a fixed time & somebody wants to change things \\
+    \textbf{One tool for staff who do not write code} & \textbf{three layers (3-tier)} & its middle part does too many jobs \\
+    Two or three AI functions, one team & a few services (service-oriented) & services depend on each other \\
+    Four or more teams with their own schedules & many services (microservices) & (last step) \\
+    \midrule
+    Any of these, with your own model & add a pipeline for its training & \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Too big is expensive. For a team of 12, ten services cost 300 to 400 extra days of work.}
+  \source{Notebook 50, sections 2 to 7, estimate: stretch exercise B. The bold row is Meridian}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the table from top to bottom and stop at the first row that fits. Do not begin at the bottom.\par
+  \textbf{The one point:} moving to the next row later costs money, but it is usually cheaper than years with too many parts.\par
+  \textbf{The estimate} at the bottom is for the first year of a team that splits its app into ten services, before a customer sees anything new.\par
+  \textbf{Question for the room:} ``Six people, 80 users, 12 microservices. What do you say?'' Far too much. One program with clearly separated parts is enough. This is exercise 4 of Notebook 50.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Meridian's app, and what happens when the AI is down}{Shortened from Notebook 50. The failure is simulated.}
+  \app{app}{size}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.35\textwidth}
+      \begin{card}[cOrange]{\faDesktop\ \ Screen}
+        \footnotesize a page for the 25 agents (Streamlit)
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faCogs\ \ Logic}
+        \footnotesize sorts the ticket and calls the AI model of a provider (FastAPI)
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faDatabase\ \ Data}
+        \footnotesize tickets, all decisions (PostgreSQL)
+      \end{card}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+\begin{lstlisting}[language=Python]
+def classify(ticket):           # the AI does not answer
+    raise RuntimeError("AI not available")
+
+def call_service(name, fn, req, fallback):
+    try:
+        return fn(req), "ok"
+    except Exception as e:
+        return fallback, f"DEGRADED ({e})"
+
+answer, status = call_service(
+    "classify", classify, {"text": "My invoice is wrong"},
+    fallback={"topic": "uncategorised"})
+
+print(answer)    # {'topic': 'uncategorised'}
+print(status)    # DEGRADED (AI not available)
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \takeaway{A plan B is good if everybody can see it. A hidden plan B is mistake 4 of slide \aidalecno{fourways}.}
+  \source{Notebook 50, sections 3 and 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} On the left are the three layers. On the right the AI fails, and the program goes on. The agent still sees the ticket, marked as ``uncategorised'', and sorts it by hand.\par
+  \textbf{The one point:} the second value, the status, makes the difference. Without it nobody would know that the AI is down.\par
+  \textbf{Question for the room:} ``For which step must there be no plan B?'' For the login. If the login check fails, the program must stop.\par
+  \textbf{Good to know:} this works inside one app. You do not need microservices for it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Five habits for a good request to the AI assistant}{They work for code, and equally well for texts and tables.}
+  \app{prompts}{junior}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{3.95cm}YL{4.0cm}@{}}
+    \toprule
+     & \textbf{Habit} & \textbf{Example} & \textbf{What it prevents} \\
+    \midrule
+    \numdot[cOrange]{1} & Show what it cannot see & ``Here is our current table: [paste]'' & invented names \\
+    \numdot[cOrange]{2} & Ask for one thing at a time & first load the data, then check it & three half-finished answers \\
+    \numdot[cOrange]{3} & Name your conditions & ``Use our table names. Stop on errors.'' & a solution that you cannot use \\
+    \numdot[cOrange]{4} & Ask for tests & ``Also test empty input and one error'' & mistakes that nobody sees \\
+    \numdot[cOrange]{5} & Ask for alternatives & ``Give me three options to compare'' & taking the first idea \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{prm}%
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut Too vague]
+        \footnotesize ``Make the user-fetch function faster.''
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Better]
+        \footnotesize ``Here is \cmd{fetch\_user}: [paste]. It is slow in a loop. Add caching with \cmd{lru\_cache}.''
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 51, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Imagine the junior colleague on the first day. He is clever, but he does not know your files, your rules or your goal. All five habits follow from this.\par
+  \textbf{The one point:} the first habit is the most important one. If the assistant cannot see the real thing, it invents one.\par
+  \textbf{Question for the room:} ``Write a better version of: Make me a nice presentation about our sales.'' Needed: the figures, the audience, the length, the message.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The one-minute review, with the average price}
+  \app{review}{fourways}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.37\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.5}
+      \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}Y@{}}
+        \toprule
+         & \textbf{Ask this every time} \\
+        \midrule
+        \numdot[cOrange]{1} & Does it run? \\
+        \numdot[cOrange]{2} & Are there tests with a known answer? \\
+        \numdot[cOrange]{3} & Does it use the same tools as our other programs? \\
+        \numdot[cOrange]{4} & Does it hide errors? Look for \cmd{except} \\
+        \numdot[cOrange]{5} & Does it do what I asked, no more and no less? \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+# cell 1, from the assistant: "weighted average"
+def weighted_average(values, weights):
+    return sum(values) / sum(weights)
+
+weighted_average([10, 20], [1, 3])       # 7.5
+assert weighted_average([10, 20], [1, 3]) == 17.5
+# AssertionError: the test has found the mistake
+
+# cell 2, corrected: every price times its number
+def weighted_average(values, weights):
+    total = sum(v * w for v, w in zip(values, weights))
+    return total / sum(weights)
+
+assert weighted_average([10, 20], [1, 3]) == 17.5   # ok
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \takeaway{Calculate one small case by hand before you ask. Then you have a test that costs ten seconds.}
+  \source{Notebook 51, section 4. The corrected version was added for these slides}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The upper function runs and looks tidy. The line with \texttt{assert} compares it with a result calculated by hand and stops the program.\par
+  \textbf{The one point:} questions 1 and 2 are different questions. ``It runs'' says nothing about the result.\par
+  \textbf{Question for the room:} ``Which simple check shows without any calculation that 7.50 is wrong?'' An average cannot be lower than the lowest price.\par
+  \textbf{Good to know:} small steps make the review possible. A change of 30 lines is checked in five minutes. A change of 3,000 lines waits for a week.}
+\end{frame}
+
+
+% ==================================================================
+\appsection[cTeal]{\faSitemap}{Into daily work}{three projects, process, case studies, RACI, AI Act, checklist}
+
+% ------------------------------------------------------------------
+\begin{frame}{Proof of concept, MVP, production}{The typical plan of Notebook 52. The numbers are assumptions for planning.}
+  \app{gates}{three}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\textwidth}{@{}L{2.15cm}YYY@{}}
+    \toprule
+     & \textbf{\color{stepA}Proof of concept} & \textbf{\color{stepB}MVP} & \textbf{\color{stepC}Production} \\
+    \midrule
+    The question & Can AI do the task at all? & Do real people use it for real work? & Can we run it day and night for three years? \\
+    For whom & the decision-makers & 5 to 50 real users & all users \\
+    Finished when & a demo of five minutes and an honest quality number & real figures from 4 to 8 weeks of daily work & service goals, dashboards, somebody on call, a plan for failures \\
+    Weeks & 0 to 4 & 4 to 20 & 20 to 40 \\
+    Stop here & half of all projects or more & another 30\,\% & \\
+    Typical mistake & to expect the same quality in daily use & to skip it because the demo was good & to call the MVP ``production'' \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Plan about nine months. The usual guess of three months covers only the technical part.}
+  \source{Notebook 52, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Service goals are promises such as ``95 per cent of the tickets are sorted within one minute''. On call means that somebody can be reached at night.\par
+  \textbf{The one point:} stopping is a normal result. Stopping after four weeks is cheap, stopping after a year is expensive.\par
+  \textbf{Compare with Meridian:} its demo was ready in week 6, because the first two weeks were used to list the tasks. The end is the same: week 40.\par
+  \textbf{Question for the room:} ``Who should decide about stopping?'' Not the team that has built it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where in the process does the AI work?}{Business process management sees every process as a loop with four phases.}
+  \app{bpm}{gate}
+  \begin{canvas}{4.95}
+    \foreach \x/\y/\c/\ic/\t/\s in {0/-0.1/cGray/\faSearch/Analyse/{how is it today?},3.55/-0.1/cBlue/\faPencilRuler/Design/{how should it be?},3.55/-3.0/cTeal/\faCogs/Execute/{the daily work},0/-3.0/cOrange/\faChartLine/Monitor/{is it going well?}}{
+      \fill[\c!11,rounded corners=6pt] (\x,\y) rectangle ++(2.75,-1.75);
+      \node[inner sep=0pt,text=\c,font=\fontsize{15}{15}\selectfont] at (\x+1.375,\y-0.45) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries] at (\x+1.375,\y-1.05) {\t};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+1.375,\y-1.45) {\s};}
+    \draw[barr] (2.8,-0.97) -- (3.5,-0.97); \draw[barr] (4.92,-1.9) -- (4.92,-2.95);
+    \draw[barr] (3.5,-3.87) -- (2.8,-3.87); \draw[barr] (1.37,-2.95) -- (1.37,-1.9);
+    \foreach \y/\c/\t/\a/\b in {%
+      -0.1/cBlue/{AI in the design}/{AI drafts a new procedure from old tickets.}/{A person approves it. Customers see nothing.},
+      -1.72/cTeal/{AI in the daily work: Meridian}/{AI sorts every ticket when it comes in.}/{The highest benefit, and the highest risk.},
+      -3.34/cOrange/{AI watches the process}/{AI reports unusual numbers every morning.}/{Low risk, often the easiest start.}}{
+      \fill[\c!8,rounded corners=5pt] (6.95,\y) rectangle (14.7,\y-1.42);
+      \fill[\c,rounded corners=1pt] (6.95,\y) rectangle ++(0.09,-1.42);
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=\c!90!black] at (7.3,\y-0.4) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (7.3,\y-0.8) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (7.3,\y-1.18) {\b};}
+  \end{canvas}
+  \takeaway{Ask everybody who proposes an AI project: ``In which phase?'' No answer means: too early.}
+  \source{Notebook 52, section 1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} An AI tool is almost never the whole process. It is one step in one phase. If you can name the step, you also know who uses it, what you can measure, and how to go back.\par
+  \textbf{Analyse} has no box on the right. AI can help there too, for example by summarising a year of tickets. But you do such a study only once.\par
+  \textbf{Question for the room:} ``AI drafts an answer, and an agent sends it. Which phase?'' Execute, because it happens with every ticket.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three case studies side by side}
+  \app{cases}{result}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{1.75cm}YYY@{}}
+    \toprule
+     & \textbf{\color{cTeal}Tickets at Meridian} & \textbf{\color{cBlue}Invoices, 60 people in finance} & \textbf{\color{cRed}Chatbot for sales figures} \\
+    \midrule
+    The problem & 4.5 hours until the first answer & 8,000 invoices a month, 18 fields typed by hand & ``AI to help with sales analytics'' \\
+    First test & 87\,\% of 500 old tickets in the right category & 94\,\% of the fields right, but only 88\,\% of the invoices & looks great in the demo \\
+    Pilot & 10 agents, 1.2 hours & five suppliers, twice as many invoices per clerk & 6 users, then 2, then 0 \\
+    Surprise & new product, new words: 12\,\% in the wrong team & one invented invoice number, so a fixed rule was added & four customer tables that contradict each other \\
+    Result & week 40: all five teams & week 36: paid after 5 days instead of 12 & stopped in week 18 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{In the invoice project, the AI was about 30\,\% of the work. The rest was everything around it.}
+  \source{Notebook 52, section 4}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the first row. Two projects begin with a number, the third one with a wish. Everything else follows from this.\par
+  \textbf{Why 94 and 88 per cent?} An invoice has 18 fields. One wrong field spoils the invoice. If the mistakes were spread evenly, only about a third of the invoices would be perfect. They are concentrated in bad scans.\par
+  \textbf{Good to know:} the clerks themselves asked for less checking after two weeks of watching. Trust came from observation.\par
+  \textbf{Question for the room:} ``Why is a fixed rule better than AI for invoice numbers?'' The number has a known pattern that a rule can check exactly.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The complete RACI table for Meridian}{R does the work, A answers for the result, C is asked before, I is told afterwards.}
+  \app{racifull}{raci}
+  \footnotesize
+  \newcommand{\cA}{\textbf{\color{cTeal}A}}\newcommand{\cR}{\textbf{\color{cBlue}R}}\newcommand{\cRA}{\textbf{\color{cBlue}R}\,/\,\textbf{\color{cTeal}A}}%
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}YM{1.85cm}M{1.75cm}M{2.05cm}M{1.85cm}M{1.1cm}@{}}
+    \toprule
+    \textbf{Decision or work} & \textbf{Support lead} & \textbf{AI engineer} & \textbf{Platform team} & \textbf{Compliance} & \textbf{The AI} \\
+    \midrule
+    Choose the step for AI & \cRA & C & I & C & \\
+    Define success & \cA & \cR & I & C & \\
+    Choose the AI provider & I & \cR & C & \cA & \\
+    Build the tool & I & \cRA & C & I & \\
+    Run it every day & I & C & \cRA & I & \\
+    \textbf{Sort one ticket} & \cA & I & I & I & \cR \\
+    Decide about unclear tickets & \cRA & I & I & I & \\
+    Monthly check: quality, cost & \cA & \cR & C & I & \\
+    Switch the AI off in a crisis & \cA & C & \cR & I & \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Two rules: exactly one A in every row, and at least one R. The AI can be R, never A.}
+  \source{Notebook 52, section 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Look at the last column. The AI appears only once, as R. It does the work, but it cannot answer questions, pay for damage or change the process.\par
+  \textbf{The one point:} compliance decides about the provider, because customer data leaves the company.\par
+  \textbf{Question for the room:} ``Why does the AI engineer not switch the AI off alone?'' Because the support lead must organise the work without AI in the same minute.\par
+  \textbf{Good to know:} without this table every meeting discusses the same question again.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The EU AI Act: four risk classes and their duties}{Simplified, as of December 2026. This is no legal advice.}
+  \app{actduties}{aiact}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\textwidth}{@{}L{2.0cm}YL{6.0cm}@{}}
+    \toprule
+    \textbf{Class} & \textbf{Examples} & \textbf{What you must do} \\
+    \midrule
+    \textbf{\color{cRed}Prohibited} & social scoring, manipulating vulnerable people, reading emotions at work or school (few exceptions) & do not build it. Fines go up to 35 million euros or 7\,\% of the worldwide turnover \\
+    \textbf{\color{cOrange}High risk} & hiring, managing staff, credit scoring of persons, education & manage risks, document, log, human oversight, test, have it assessed, register it \\
+    \textbf{\color{cBlue}Limited risk} & chatbots, texts and pictures made by AI & tell people that it is an AI, label the content \\
+    \textbf{\color{cGreen}Minimal risk} & churn models, forecasts, reading invoices & no special duties, but GDPR and other laws \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{act}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Provider: you develop the system]
+        \footnotesize You carry the full list. You also become a provider if you change a high-risk system substantially.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Deployer: you use the system]
+        \footnotesize Follow the instructions, supervise, monitor, keep the logs, and inform the workers concerned.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 52, section 5}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The class belongs to the use. A churn model for customers is minimal risk. The same model for employees is high risk, because it is about managing staff.\par
+  \textbf{Credit scoring:} the high-risk class is about persons. A score for companies is outside, until the first freelancer is in the data.\par
+  \textbf{The language models themselves} have their own rules. The duties are mostly with the provider of the model.\par
+  \textbf{For deployers:} for credit scoring and a few other uses, an assessment of the effects on fundamental rights comes on top.\par
+  \textbf{This is no legal advice.} For a high-risk system, ask a lawyer early.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The EU AI Act: what applies since when}{As of December 2026. Regulation (EU) 2024/1689, high-risk dates changed by Regulation (EU) 2026/1744}
+  \app{acttime}{aiact}
+  \begin{canvas}{5.0}
+    \begin{scope}
+      % x = (year - 2024.45) * 3.45; the teal line ends on 29 December 2026
+      \draw[cGray!70,line width=1.6pt,-{Stealth[length=8pt]}] (0,-2.5) -- (14.7,-2.5);
+      \draw[cTeal,line width=3pt] (0.45,-2.5) -- (8.77,-2.5);
+      \foreach \x/\y in {1.89/2025,5.35/2026,8.8/2027,12.25/2028}{\draw[cGray!70,line width=1pt] (\x,-2.4) -- ++(0,-0.2);
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+0.55,-2.85) {\y};}
+      \foreach \x/\l/\w/\c/\t/\a/\b in {%
+        2.21/1.0/4.1/cRed/{February 2025}/{the prohibitions apply;}/{duty: AI literacy of staff},
+        7.39/5.5/4.1/cBlue/{August 2026}/{tell people: this is an AI;}/{AI content is labelled},
+        12.0/10.0/4.7/cOrange/{2 December 2027}/{high risk: hiring, credit scoring,}/{education and others}}{
+        \fill[\c!10,rounded corners=5pt] (\l,-0.05) rectangle ++(\w,-1.55);
+        \draw[\c,line width=1.2pt] (\x,-1.6) -- (\x,-2.5); \fill[\c] (\x,-2.5) circle (3.2pt);
+        \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=\c!90!black] at (\l+0.22,-0.5) {\t};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (\l+0.22,-0.95) {\a};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (\l+0.22,-1.33) {\b};}
+      \foreach \x/\l/\w/\c/\t/\a/\b in {%
+        0.45/0/2.75/cGray/{August 2024}/{the law is}/{in force},
+        3.95/3.0/3.6/cPurple/{August 2025}/{rules for the providers}/{of large AI models},
+        8.52/6.85/4.05/cRed/{2 December 2026}/{new ban: AI for intimate}/{images without consent},
+        14.29/11.15/3.55/cOrange/{2 August 2028}/{high risk in products,}/{e.g. medical devices}}{
+        \fill[\c!10,rounded corners=5pt] (\l,-3.4) rectangle ++(\w,-1.55);
+        \draw[\c,line width=1.2pt] (\x,-2.5) -- (\x,-3.4); \fill[\c] (\x,-2.5) circle (3.2pt);
+        \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=\c!90!black] at (\l+0.22,-3.85) {\t};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (\l+0.22,-4.3) {\a};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (\l+0.22,-4.68) {\b};}
+    \end{scope}
+  \end{canvas}
+  \takeaway{The green line shows what applies today. Check the dates again before you use them.}
+  \source{Notebook 52, section 5. Simplified, no legal advice}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The law came into force in August 2024, but its parts apply step by step.\par
+  \textbf{The one point:} do not say ``this is still far away''. The bans, the duty to support AI knowledge, the rules for model providers and the transparency duties already apply. Only the high-risk duties come later.\par
+  \textbf{Why the dates changed:} the high-risk duties were planned earlier. A new regulation of 2026, called the Digital Omnibus, moved them.\par
+  \textbf{Good to know:} the law also applies to companies outside the EU if the result is used in the EU. The Commission has a website with the current timetable.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The ten questions, with Meridian's answers}{Ask them before the first euro is spent. It takes about 30 minutes.}
+  \app{checklist}{ready}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.19}
+  \begin{tabularx}{\textwidth}{@{}r@{\hspace{8pt}}L{6.0cm}Y@{}}
+    \toprule
+     & \textbf{Question} & \textbf{A clear answer} \\
+    \midrule
+    \textbf{\color{cTeal}1} & Who exactly uses it? & 25 support agents, when a ticket comes in \\
+    \textbf{\color{cTeal}2} & Which task? Use a verb & sort every new ticket into the right team \\
+    \textbf{\color{cTeal}3} & Which phase of the process? & execute: the daily work \\
+    \textbf{\color{cTeal}4} & Always similar? What does a mistake cost? & yes, and a mistake costs about five minutes \\
+    \textbf{\color{cTeal}5} & How is it done today? & by hand, first answer after 4.5 hours \\
+    \textbf{\color{cTeal}6} & Which number is different in 8 weeks? & first answer after about one hour \\
+    \textbf{\color{cTeal}7} & What does a mistake look like, who sees it? & a ticket in the wrong team, which sends it on \\
+    \textbf{\color{cTeal}8} & Can you switch it off in five minutes? & yes, then people sort all tickets as before \\
+    \textbf{\color{cTeal}9} & What does it cost per call and per month? & the AI: below 1 cent, below 60 euros. Plus the staff \\
+    \textbf{\color{cTeal}10} & Who is accountable, and for what? & platform: operation, compliance: law, support lead: stop \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Three or more vague answers: go back and talk to the users. Do not start with a demo.}
+  \source{Notebook 52, section 6. The answers are put together from Notebooks 49 and 52}
+  % row 9, own calculation: 1,200 tickets x 52 weeks / 12 = 5,200 a month; below 1 cent each (Notebook 49, section 1) = below 52
+  \note{\textbf{About 3 minutes, only if somebody asks.} Use the list as a friendly way to say no. ``Good idea. Before we start, I need answers to these ten questions.''\par
+  \textbf{Question 9} is an estimate: 1,200 tickets a week are about 5,200 a month, with one request per ticket. A request often costs less than a cent. The salaries are much higher than this.\par
+  \textbf{Exercise in groups of three:} one person proposes ``AI for better internal documents'', one person asks the ten questions, one person counts the vague answers. In Notebook 52, exercise 4, about eight of ten answers are vague.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{the words of this lecture, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Augmentation}{AI helps with a step, a person decides.}{\applink{strategies}}}
+          {\term{Microservices}{Software made of many small, separate programs.}{\applink{archtable}}}
+  \vfill
+  \pairrow{\term{Compliance}{The people who watch over laws and rules.}{\applink{racifull}}}
+          {\term{MVP}{A small but real version for a few real users.}{\applink{gates}}}
+  \vfill
+  \pairrow{\term{Confidence}{How sure the AI is, a number from 0 to 1.}{\applink{strategies}}}
+          {\term{Pilot purgatory}{A pilot that never ends and never gets users.}{\applink{pitfalls}}}
+  \vfill
+  \pairrow{\term{Deployer}{A company that uses an AI system in its work.}{\applink{actduties}}}
+          {\term{Proof of concept}{A quick test: can it work at all?}{\applink{gates}}}
+  \vfill
+  \pairrow{\term{High risk}{A use with strict duties in the EU AI Act.}{\applink{actduties}}}
+          {\term{RACI}{A table: who does it, who answers for it.}{\applink{racifull}}}
+  \vfill
+  \pairrow{\term{Maturity model}{Five stages: how far a company is with AI.}{\applink{maturity}}}
+          {\term{Substitution}{AI takes over a step, people see the exceptions.}{\applink{strategies}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} proof of concept and MVP. The first one is a test with old data. The second one is used by real people for real work.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{A manager asks: ``Will AI replace these 12 people?'' What is a good answer?}}
+          {\question{5}{The code says: if anything fails, return ``other''. Why is this dangerous?}}
+  \pairline
+  \pairrow{\question{2}{AI shall decide who gets a loan. Which field of the map is this, and what follows?}}
+          {\question{6}{The AI sorts a ticket into the wrong team. Who is accountable, and why not the AI?}}
+  \pairline
+  \pairrow{\question{3}{A company has three pilots, and nobody uses them. Which stage is it at? What is the next step?}}
+          {\question{7}{The demo was right in 92 per cent of the cases. Which two questions are still open?}}
+  \pairline
+  \pairrow{\question{4}{30 users, one developer, and a proposal with eight services. What do you say?}}
+          {\question{8}{Which risk class: (a) a tool that ranks applicants, (b) a chatbot for customers, (c) a sales forecast?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a decision and a reason. ``Limited risk, because it talks to customers directly'' is better than ``limited risk''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{AI can take over some of their tasks. A pilot shows how much time this saves. What we do with it is our decision.}{\applink{score}}}
+          {\answer{5}{Nobody notices the failure. It looks like a real answer. Mark it, or stop with an error.}{\applink{app}}}
+  \pairline
+  \pairrow{\answer{2}{It repeats, but mistakes are expensive: AI prepares, a person decides. In the EU it is high risk.}{\applink{actduties}}}
+          {\answer{6}{The support lead. The AI does the work, but it cannot explain, repair or pay.}{\applink{racifull}}}
+  \pairline
+  \pairrow{\answer{3}{Stage 1, experimenting. Bring one of them into daily use, with an owner.}{\applink{maturity}}}
+          {\answer{7}{Do real people use it? And can we run it every day, for years?}{\applink{gates}}}
+  \pairline
+  \pairrow{\answer{4}{Too much. One app with three layers is enough for the next 12 months.}{\applink{archtable}}}
+          {\answer{8}{(a) high risk, (b) limited risk, (c) minimal risk. The use decides.}{\applink{actduties}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 1 is the best one for a discussion.} Many students want to give a percentage. Without a measurement in this company, no percentage is honest.\par
+  \textbf{A follow-up to question 8:} ``The chatbot now also decides who gets a refund. Does anything change?'' It should be checked again, because the use has changed.}
+\end{frame}
+
+\end{document}

@@ -5,7 +5,7 @@ Catches drift between documentation and the actual repository layout. Three chec
 
 1. NB-number references — "NB 7" / "NB7" / "NB 24–28" / "NB 29-31", "Notebook 7" /
    "Notebooks 24–28", LaTeX forms like "NB~43", "NB 17--19" — must name a notebook
-   number that exists (*.md, notebook markdown cells, slides/*.tex).
+   number that exists (*.md, notebook markdown cells, slides/*.tex, course_slides/*.tex).
 2. Literal notebook filenames — "01_python_basics.ipynb" — must exist somewhere in
    the live tree (*.md, notebook markdown cells).
 3. Relative links and images — "[text](../data/README.md)", "![fig](images/x.png)",
@@ -21,6 +21,10 @@ Catches drift between documentation and the actual repository layout. Three chec
 
 Historical / archival content (previous_versions/, docs/, COURSE_REVIEW_REPORT.md)
 intentionally describes old states and is skipped.
+
+The lecture decks are checked, too: every address in course_slides/*.tex that is given to
+the commands colab, repofile, repofolder or moduleclosing must name an existing file or
+folder, and every module folder needs a deck (module_NN_*.tex and .pdf).
 
 Run from the repo root:
     python scripts/check_nb_references.py
@@ -40,7 +44,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Where to look for cross-references (LaTeX is limited to the lecture decks;
 # other .tex under course_intro_presentation/ & local_presentations/ is legacy)
-TEXT_GLOBS = ["**/*.md", "**/*.ipynb", "slides/*.tex"]
+TEXT_GLOBS = ["**/*.md", "**/*.ipynb", "slides/*.tex", "course_slides/*.tex"]
 # Where to find notebook files (skip the legacy archive)
 NB_GLOBS = ["**/*.ipynb"]
 # Folders ignored entirely (both for text scanning and notebook discovery):
@@ -226,6 +230,33 @@ def link_target_exists(source: Path, target: str) -> bool:
     return resolved.exists()
 
 
+DECK_DIR = ROOT / "course_slides"
+DECK_LINK_RE = re.compile(r"\\(?:colab|repofile|repofolder)\{([^{}#]+)\}|\\moduleclosing\{[^{}]*\}\{([^{}#]+)\}")
+
+
+def find_deck_problems() -> list[str]:
+    """Check the addresses in the lecture decks, and that every module folder has a deck.
+
+    Returns
+    -------
+    list of str
+        One line per problem, empty if everything resolves.
+    """
+    problems = []
+    for tex in sorted(DECK_DIR.glob("*.tex")):
+        text = re.sub(r"(?<!\\)%.*", "", tex.read_text(encoding="utf-8"))
+        for m in DECK_LINK_RE.finditer(text):
+            target = (m.group(1) or m.group(2)).replace("\\_", "_")
+            if not (ROOT / target).exists():
+                problems.append(f"{tex.relative_to(ROOT)}: ({target})")
+    for folder in sorted(ROOT.glob("[0-2][0-9]_*")):
+        if folder.is_dir() and folder.name != "00_onboarding":
+            for suffix in (".tex", ".pdf"):
+                if not (DECK_DIR / f"module_{folder.name}{suffix}").exists():
+                    problems.append(f"{folder.name}: course_slides/module_{folder.name}{suffix} is missing")
+    return problems
+
+
 def find_broken_links() -> tuple[list[tuple[Path, str]], list[tuple[Path, str]]]:
     """Run checks 2 and 3 over the live tree.
 
@@ -283,6 +314,15 @@ def main() -> int:
         status = 1
     else:
         print(f"✅ All NB-number references resolve. Discovered notebooks: {sorted(existing)}")
+
+    deck_problems = find_deck_problems()
+    if deck_problems:
+        print(f"❌ {len(deck_problems)} problem(s) in the lecture decks:")
+        for line in deck_problems:
+            print(f"  {line}")
+        status = 1
+    else:
+        print("✅ Every module has a lecture deck, and all addresses in the decks resolve.")
 
     if missing_files:
         print(f"❌ {len(missing_files)} notebook filename(s) match no notebook in the tree:")

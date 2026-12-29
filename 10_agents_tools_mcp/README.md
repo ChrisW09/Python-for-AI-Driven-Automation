@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Building AI POCs](../09_building_ai_pocs/)  ·  [🏠 Course home](../README.md)  ·  [NLP ▶](../11_nlp/)
 
+> 🎓  **Lecture slides:** [Agents, Tools and MCP](../course_slides/module_10_agents_tools_mcp.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Go from "an LLM that calls a tool" (Module 8, NB 30) to production-grade **agentic systems** — reliable agent loops, hardened tools, the **Model Context Protocol (MCP)**, and multi-agent orchestration. By the end you can design, build, and evaluate an agent that discovers its tools over a standard protocol and works in Claude Desktop, Claude Code, or your own app. Two optional appendices then turn to the **agent harness**, the program that products such as Claude Code, Codex and Antigravity build around the loop: A1 builds one in plain Python, and A2 is a guide to the harnesses of Anthropic, OpenAI, Google and others.
 
 **Estimated time:** 6–8 hours for the four lessons, plus about 4 hours for the two optional appendices.

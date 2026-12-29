@@ -2,6 +2,8 @@
 
 > 🧭  [◀ NLP](../11_nlp/)  ·  [🏠 Course home](../README.md)  ·  [Production ▶](../13_production/)
 
+> 🎓  **Lecture slides:** [Deep Learning for Tables](../course_slides/module_12_deeptab.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Meet the modern deep-learning toolkit for *structured* data. Gradient-boosted trees (XGBoost/LightGBM) still win most tabular problems — but **DeepTab** ([OpenTabular/DeepTab](https://github.com/OpenTabular/DeepTab)) wraps 15 deep architectures (Mamba, FT-Transformer, SAINT, NODE, TabM, ResNet…) behind a clean scikit-learn API, and unlocks things trees can't: **distributional regression**, **learned embeddings**, and end-to-end multimodal models.
 
 **Estimated time:** 1–2 hours.

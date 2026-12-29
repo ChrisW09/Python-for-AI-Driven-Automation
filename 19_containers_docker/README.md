@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Compound AI Evaluation](../18_compound_ai_evaluation/)  ·  [🏠 Course home](../README.md)  ·  [Typed Decision Models ▶](../20_typed_decision_models/)
 
+> 🎓  **Lecture slides:** [Containers and Docker](../course_slides/module_19_containers_docker.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 Welcome. This module answers a question that [Module 14 (CI/CD, Docker & Deployment)](../14_cicd/) deliberately postpones: **what *is* a container, actually?**
 
 Module 14 treats Docker as a tool in a pipeline — you write a `Dockerfile`, CI builds it, a server runs it, users are happy. That is the right altitude for shipping software. But the moment something goes wrong — an image is mysteriously 8 GB, a rebuild takes ten minutes, a GPU isn't visible inside the container, a "deleted" file is still bloating your image, your notebook's data vanishes on restart — you need the level *below* the tool. You need to know what an image really is on disk, what the kernel actually does when a container starts, and why the whole thing works at all.

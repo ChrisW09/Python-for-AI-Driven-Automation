@@ -1,0 +1,1346 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Python Foundations -- lecture deck for Module 1 (folder 01_foundations)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-E): the details, same order.
+% All numbers come from Notebooks 1 to 6 and the review notebook A1 (small examples made for the course).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\newcommand{\sq}{\textquotesingle}                 % straight single quotation mark in code
+\newcommand{\bigdot}[2][cTeal!85!black]{\tikz[baseline=(n.base)]\node[circle,fill=#1,text=white,font=\footnotesize\bfseries,inner sep=0pt,minimum size=14.5pt](n){\strut#2};}  % number of a step
+\tikzset{
+  code/.style={anchor=base west,inner sep=0pt,font=\ttfamily\small},
+  codeb/.style={anchor=base west,inner sep=0pt,font=\ttfamily\normalsize},
+  txt/.style={anchor=base west,inner sep=0pt,font=\normalsize},
+  txtb/.style={anchor=base west,inner sep=0pt,font=\normalsize\bfseries},
+  sub/.style={anchor=base west,inner sep=0pt,font=\small,text=cGray},
+  tag/.style={signal,signal to=east,signal pointer angle=110,fill=#1,text=white,font=\ttfamily\normalsize\bfseries,
+    minimum width=2.1cm,minimum height=0.8cm,inner sep=2pt,anchor=west,one},
+}
+
+\title[Python Foundations]{Python\\ Foundations}
+\subtitle{Small programs that calculate, decide, repeat and keep data in order}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{1}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Python Foundations (Module 1)},pdfsubject={Lecture slides for Module 1 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={Python, notebooks, variables, loops, lists, dictionaries, functions, classes},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 1 in Colab in a second window and run it once, so that you can show the report of section~8 live.\par
+\textbf{Time:} about 56 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} nothing. This is the first module, and most of them have never programmed.\par
+\textbf{What this lecture does:} it takes away the fear and explains the ideas. It is no tour through the syntax. The code comes in Notebooks 1 to 6, and the appendix has tables for looking things up.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{After one notebook, you understand every line of this report}{A support bot answers customers. Every morning the team asks: was it worth it?}
+  \slide{report}\details{reportcode}
+  \begin{canvas}{4.7}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (7.6,-4.66);
+      \fill[cNavy] (0,0) rectangle (7.6,-0.85);
+      \fill[cBlue!11] (0,-0.85) rectangle (7.6,-2.12);
+      \fill[cOrange!11] (0,-2.12) rectangle (7.6,-3.39);
+      \fill[cGreen!11] (0,-3.39) rectangle (7.6,-4.66);\end{scope}
+    \node[txtb,text=white] at (0.35,-0.54) {Daily AI Support Bot};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=white] at (7.3,-0.54) {KPI snapshot};
+    \foreach \y/\t/\v/\p in {-1.37/Tickets total/{1,284}/,-1.87/Auto-resolved/943/{(73.4\%)},%
+      -2.64/Tokens used/{1,320,500}/,-3.14/LLM cost/\$ 0.79/,-3.91/Cost avoided/\$ 312.40/,-4.41/ROI/393.3x/}{
+      \node[codeb] at (0.35,\y) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\ttfamily\normalsize\bfseries] at (5.65,\y) {\v};
+      \node[codeb] at (5.8,\y) {\p};}
+    \foreach \y/\c/\ic/\t/\u in {-0.9/cBlue/\faRobot/What did the bot do?/answered most tickets alone,-2.17/cOrange/\faCoins/What did it cost?/{only the AI model, no staff},-3.44/cGreen/\faHandHoldingUsd/What did it bring?/{an estimate, and so is ROI}}{
+      \draw[barr,color=\c!70] (7.75,\y-0.585) -- ++(0.75,0);
+      \crow[\c]{8.65}{\y}{6.05}{1.17}{\ic}{\t}{\u}}
+  \end{canvas}
+  \punch{\textbf{16 lines of Python.} Tomorrow you change the numbers and run it again.}
+  \source{Notebook 1, section 8. Ticket: one customer request. Token: a small piece of text. ROI: return on investment}
+  \note{\textbf{About 3 minutes.} This is the output of a real little program. The bot got 1,284 tickets and answered 943 of them without a person. The AI model cost 79 cents. The team estimates that this saved work worth 312 dollars.\par
+  \textbf{The point:} you do not have to be a programmer for this. The 16 lines are in section~8 of Notebook~1, and by then you understand all of them.\par
+  \textbf{Question for the room:} ``Which of the six numbers do you trust least?'' The cost avoided, because it is an estimate. So the ROI is an estimate too.\par
+  \textbf{Good to know:} LLM means large language model, the AI behind the bot. The 393 looks fantastic because only the 79 cents count. Building and supervising the bot is not included.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from a few numbers to your own tools}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{3.5}{1}{\faTag}{Values and names}{calculate and\\ print a report}
+    \partcard[cOrange]{3.733}{3.5}{2}{\faCodeBranch}{Decide, repeat}{apply a rule\\ to every ticket}
+    \partcard[cTeal]{7.467}{3.5}{3}{\faLayerGroup}{Organise data}{lists, records,\\ AI answers}
+    \partcard[cPurple]{11.2}{3.5}{4}{\faTools}{Your own tools}{build it once,\\ use it often}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} six notebooks in the browser, nothing to install}
+  \end{canvas}
+  \punch{The lecture explains the \textbf{ideas}. In the notebooks you \textbf{type and try}.}
+  \note{\textbf{About 1 minute.} The support bot stays with us through all four parts. Part~1 calculates its report. Part~2 decides what happens to a ticket and repeats this for all tickets. Part~3 stores customers, tickets and the answers of the AI. Part~4 turns the steps into tools that you can use again.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. The four parts belong to appendix A, B, C and D. A study plan, a glossary and a self-test are in E.\par
+  \textbf{Say it clearly:} nobody has to memorise commands today. Everybody looks them up, even after ten years.}
+\end{frame}
+
+% ==================================================================
+\section{Values and names}
+\partnote{\textbf{This part: about 10 minutes.} It starts from zero. If somebody has programmed before, ask this person to help a neighbour in the notebook later.\par
+\textbf{Start with a question:} ``Who has written a formula in Excel?'' Almost everybody. ``Then you have already programmed.'' A formula takes values, calculates, and shows a result. Python does the same, only the formulas have names and stand below each other.\par
+\textbf{The slide that must stay} is slide \aidalecno{notebook}. Everybody who knows how a cell works can start at home.}
+\partslide[cBlue]{\faTag}{A program is a list of small steps. Nothing more.}{%
+  \goal{Run a notebook, one cell after the other}%
+  \goal{Give values a name and calculate with them}%
+  \goal{Tell a number from text}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A notebook is a page that can calculate}
+  \slide{notebook}\details{study}
+  \begin{canvas}{4.75}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (9.3,-4.7);
+      \fill[cGrayL] (0,0) rectangle (9.3,-4.7);
+      \fill[cNavy] (0,0) rectangle (9.3,-0.6);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at (0.3,-0.3) {\strut\faBook\ \ 01\_python\_basics.ipynb};
+    \node[txtb] at (0.35,-1.12) {How many tickets are left for the team?};
+    \foreach \i/\co in {1/{tickets\_total = 1\_284},2/{tickets\_auto = 943},3/{tickets\_total - tickets\_auto}}{
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries,text=cBlue] at (0.35,-1.06-\i*0.78) {[\i]};
+      \fill[white,rounded corners=3pt] (1.05,-0.63-\i*0.78) rectangle ++(7.95,-0.64);
+      \node[codeb] at (1.3,-1.06-\i*0.78) {\co};}
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\large\bfseries,text=cBlue] at (1.3,-4.28) {341};
+    \draw[cGray!60,line width=0.9pt] (9.45,-1.02) -- ++(0.5,0) (9.45,-4.18) -- ++(0.5,0);
+    \draw[cGray!60,line width=0.9pt,rounded corners=3pt] (9.45,-1.41) -- ++(0.22,0) -- (9.67,-3.61) -- ++(-0.22,0) (9.67,-2.51) -- ++(0.28,0);
+    \node[txtb] at (10.15,-0.95) {Text cell};
+    \node[sub] at (10.15,-1.4) {for people};
+    \node[txtb] at (10.15,-2.2) {Code cells};
+    \node[sub] at (10.15,-2.65) {Shift + Enter runs one.};
+    \node[sub] at (10.15,-3.05) {[2] means: it ran second.};
+    \node[txtb] at (10.15,-4.0) {Output};
+    \node[sub] at (10.15,-4.45) {below the cell};
+  \end{canvas}
+  \punch{The computer knows only what you have \textbf{run}, not what you have \textbf{written}.}
+  \source{Notebook 1, sections 1 and 8}
+  \note{\textbf{About 3 minutes. If you can, show it live.} You click into a code cell and press Shift and Enter, and the result appears below it. Here three small steps answer one question: 341 tickets are left for people.\par
+  \textbf{The point:} somebody changes the 943 in cell 2, does not run the cell again, and wonders why the result stays the same. The numbers in the brackets show what ran, and in which order.\par
+  \textbf{Question for the room:} ``What happens if I run cell 3 first, in a fresh notebook?'' An error: Python does not know the names yet.\par
+  \textbf{Good to know:} ``Runtime, Restart session and run all'' in Colab runs everything once from top to bottom. It is the way out of every confusion.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Most programs have the same three steps}{One line of the report: what did the AI model cost today?}
+  \slide{program}\details{reportcode,numbers}
+  \begin{canvas}{4.65}
+    \foreach \y/\c/\ic/\t in {0/cBlue/\faKeyboard/Inputs,-1.6/cNavy/\faCalculator/Calculation,-3.2/cGreen/\faDesktop/Output}{
+      \fill[\c!9,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.4);
+      \fill[\c,rounded corners=6pt] (0,\y) rectangle ++(2.7,-1.4);
+      \node[text=white,inner sep=0pt,anchor=base] at (1.35,\y-0.68) {\tileicon[16]{\ic}};
+      \node[text=white,inner sep=0pt,anchor=base,font=\normalsize\bfseries] at (1.35,\y-1.15) {\t};}
+    \node[codeb] at (3.1,-0.56) {tokens\_used\ \ \ \ \ \ = 1\_320\_500};
+    \node[codeb] at (3.1,-1.08) {price\_per\_1k\_tok = 0.0006};
+    \node[codeb] at (3.1,-2.16) {llm\_cost = tokens\_used / 1000 * price\_per\_1k\_tok};
+    \node[codeb,text=cGray] at (3.1,-2.68) {\normalfont\small\faArrowRight\ \ \normalsize about \ttfamily 0.7923};
+    \node[codeb] at (3.1,-3.76) {\pykw{print}(f\pystr{"LLM cost: \$}\textbf{\color{cOrange}\{llm\_cost:.2f\}}\pystr{"})};
+    \node[codeb,text=cGreen!85!black] at (3.1,-4.28) {\normalfont\small\faArrowRight\ \ \ttfamily\normalsize\bfseries LLM cost: \$0.79};
+  \end{canvas}
+  \punch{Inputs at the top: if the price changes, you edit \textbf{one number} and run it again.}
+  \source{Notebook 1, section 8. The price is an example}
+  \note{\textbf{About 3 minutes.} Read the three bands from top to bottom. First the inputs: two values get a name. The name is like an arrow that points at the value. Then the calculation: tokens divided by 1,000, times the price for 1,000 tokens. Then the output: a sentence for people.\par
+  \textbf{The orange part} is a gap in the sentence, like in a form letter. Python fills in the value and rounds it to two decimals. This is called an \emph{f-string}. The f stands for ``format''.\par
+  \textbf{Question for the room:} ``The provider doubles the price. What do you do?'' Change one number in the second line, and run the cells again.\par
+  \textbf{Good to know:} the underscore in \texttt{1\_320\_500} only helps the eye. The complete report is on appendix slide \aidaid{reportcode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{``25'' is text, 25 is a number}
+  \slide{types}\details{typestable,textmethods}
+  \begin{canvas}{4.75}
+    \fill[cRed!8,rounded corners=7pt] (0,0) rectangle (7.2,-2.15);
+    \fill[cGreen!10,rounded corners=7pt] (7.5,0) rectangle (14.7,-2.15);
+    \node[anchor=west,inner sep=0pt,font=\ttfamily\Large\bfseries] at (0.45,-1.07) {\pystr{"25"} + 5};
+    \node[anchor=west,inner sep=0pt,font=\ttfamily\Large\bfseries] at (7.95,-1.07) {\pykw{int}(\pystr{"25"}) + 5};
+    \node[rotate=-7,draw=cRed,line width=1.6pt,rounded corners=4pt,text=cRed,font=\Large\bfseries,inner xsep=8pt,inner ysep=6pt] at (5.2,-1.07) {\strut TypeError};
+    \node[anchor=east,inner sep=0pt,font=\fontsize{27}{27}\selectfont\bfseries,text=cGreen] at (14.2,-1.07) {30};
+    \node[txtb] at (0,-2.82) {Five kinds of values};
+    \foreach \i/\v/\n/\p in {0/943/whole number/int,1/0.79/decimal/float,2/\pystr{"Premium"}/text/str,3/True/yes or no/bool,4/None/no value yet/None}{
+      \fill[cBlue!9,rounded corners=6pt] (\i*2.98,-3.1) rectangle ++(2.78,-1.6);
+      \node[anchor=base,inner sep=0pt,font=\ttfamily\large\bfseries] at (\i*2.98+1.39,-3.75) {\v};
+      \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (\i*2.98+1.39,-4.35) {\n};}
+  \end{canvas}
+  \punch{Numbers from forms and files often arrive as \textbf{text}. \textbf{Convert} them first.}
+  \source{Notebook 1, sections 4 and 9. In Python the five kinds are called {\upshape\texttt{int}, \texttt{float}, \texttt{str}, \texttt{bool}} and {\upshape\texttt{NoneType}}}
+  \note{\textbf{About 3 minutes.} On the left, Python refuses to work: it cannot add a number to text. The quotation marks make the difference. On the right we convert the text first, and the result is 30.\par
+  \textbf{The point:} an export from another system or a web form often delivers ``1200'' as text. It looks like a number, but you cannot calculate with it.\par
+  \textbf{Question for the room:} ``Is a postcode a number or text?'' Text. Nobody adds postcodes, and 01067 would lose its zero.\par
+  \textbf{Good to know:} the kind of a value is called its \emph{type}. \texttt{None} means that there is no value, for example no error message. The Python names and all conversions are on appendix slide \aidaid{typestable}.}
+\end{frame}
+
+% ==================================================================
+\section{Decide and repeat}
+\partnote{\textbf{This part: about 14 minutes.} Two ideas carry it: a rule for one ticket, and a loop that applies the rule to all of them. Then we look at what happens when something goes wrong.\par
+\textbf{Start with a question:} ``You have 1,284 tickets on your desk. What do you do first?'' You sort them: this one is easy, this one needs a colleague. That is a rule. And then you do the same thing 1,284 times. That is a loop.\par
+\textbf{The slide that must stay} is slide \aidalecno{errors} (error messages). It takes away more fear than any other slide.}
+\partslide[cOrange]{\faCodeBranch}{One rule, any number of tickets.}{%
+  \goal{Read a rule in Python like a sentence}%
+  \goal{Repeat a step for every ticket}%
+  \goal{Stay calm when an error message appears}}
+
+% ------------------------------------------------------------------
+\begin{frame}{The first rule that fits decides}{How sure is the bot about its answer? For this ticket it says 0.78, on a scale from 0 to 1.}
+  \slide{ifelse}\details{conditions}
+  \begin{canvas}{4.65}
+    \node[bigs=cOrange,font=\large\bfseries,minimum width=1.35cm,minimum height=0.85cm,inner sep=1pt,one] (t) at (0.675,-0.425) {0.78};
+    \foreach \i/\co/\ic/\r/\f/\g/\h in {%
+      0/{if confidence >= 0.90:}/\faRobot/auto-respond/cOrange!13/cInk/cGrayL,
+      1/{elif confidence >= 0.70:}/\faPen/draft-for-agent/cOrange/white/cOrange,
+      2/{elif confidence >= 0.40:}/\faUser/human-only/cGrayL/cGray/cGrayL,
+      3/{else:}/\faQuestion/needs-clarification/cGrayL/cGray/cGrayL}{
+      \fill[\f,rounded corners=5pt] (1.95+\i*0.55,-\i*1.25) rectangle ++(4.8,-0.85);
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\small,text=\g] (s\i) at (2.25+\i*0.55,-\i*1.25-0.425) {\strut\co};
+      \fill[\h,rounded corners=5pt] (9.9,-\i*1.25) rectangle ++(4.8,-0.85);}
+    \foreach \i/\ic/\r/\g in {0/\faRobot/auto-respond/cGray,1/\faPen/draft-for-agent/white,2/\faUser/human-only/cGray,3/\faQuestion/needs-clarification/cGray}{
+      \node[inner sep=0pt,font=\large,text=\g] at (10.45,-\i*1.25-0.425) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=\g] at (10.95,-\i*1.25-0.425) {\strut\r};}
+    \draw[barr] (t.east) -- (1.9,-0.425);
+    \draw[barr,color=cOrange!80] (2.95,-0.87) -- (2.95,-1.23);
+    \node[anchor=west,inner sep=0pt,font=\small\bfseries,text=cOrange] at (3.2,-1.05) {\strut no};
+    \draw[barr,color=cOrange!80] (7.38,-1.675) -- node[above,inner sep=2.5pt,font=\small\bfseries,text=cOrange] {\strut yes} (9.8,-1.675);
+    \draw[decorate,decoration={brace,amplitude=4pt},cGray!60,line width=0.9pt] (8.5,-2.5) -- (8.5,-4.6);
+    \node[anchor=west,inner sep=0pt,font=\small,text=cGray,align=left] at (8.74,-3.55) {not\\ asked};
+  \end{canvas}
+  \punch{Python stops at the \textbf{first} rule that fits. So start with the \textbf{highest limit}.}
+  \source{Notebook 2, section 2}
+  \note{\textbf{About 3 minutes.} The bot gives every answer a number that says how sure it is. Walk down the stairs with 0.78. ``At least 0.90?'' No, so go one step down. ``At least 0.70?'' Yes, so the bot writes a draft, and a person checks and sends it. The lower steps are never asked. \texttt{elif} is short for ``else if'', and \texttt{else} catches the rest.\par
+  \textbf{Question for the room:} ``What happens if the 0.40 rule stands at the top?'' Then every ticket from 0.40 upwards goes to a person, even the very sure ones. There is no error message, but the program is wrong.\par
+  \textbf{Good to know:} the limits are a business decision. And a bot that feels sure is not always right. Module~5 shows how to check that.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A loop applies the rule to every ticket}
+  \slide{forloop}\details{looppatterns}
+  \begin{canvas}{4.7}
+    \codecard[cNavy]{0}{0}{7.5}{2.63}{Python}{scores = [0.95, 0.78, 0.55, 0.30]\\[4pt] \pykw{for} score \pykw{in} scores:\\[4pt] \ind\pykw{print}(score, route\_ticket(score))}
+    \draw[cOrange,line width=1.6pt] (0.3,-2.39) -- ++(0,0.42) (0.3,-2.18) -- ++(0.45,0);
+    \node[anchor=base,inner sep=0pt,text=cOrange,font=\large] at (0.45,-3.3) {\faIndent};
+    \node[txt] at (1.05,-3.3) {\textbf{Indented:} this part is repeated.};
+    \node[anchor=base,inner sep=0pt,text=cOrange,font=\large] at (0.45,-4.03) {\faCodeBranch};
+    \node[txt] at (1.05,-4.03) {\cmd{route\_ticket} is the rule from};
+    \node[txt] at (1.05,-4.5) {the last slide, stored under a name.};
+    \foreach \i/\v/\r in {0/0.95/auto-respond,1/0.78/draft-for-agent,2/0.55/human-only,3/0.30/needs-clarification}{
+      \node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (7.95,-\i*1.2-0.5) {\strut round \the\numexpr\i+1\relax};
+      \fill[white,draw=cOrange!70,line width=1pt,rounded corners=5pt] (9.3,-\i*1.2-0.02) rectangle ++(1.35,-0.95);
+      \node[inner sep=0pt,font=\large\bfseries,text=cOrange] at (9.975,-\i*1.2-0.5) {\strut\v};
+      \draw[barr] (10.75,-\i*1.2-0.5) -- ++(0.5,0);
+      \fill[cOrange!12,rounded corners=5pt] (11.35,-\i*1.2-0.02) rectangle ++(3.35,-0.95);
+      \node[inner sep=0pt,font=\small\bfseries] at (13.025,-\i*1.2-0.5) {\strut\r};}
+  \end{canvas}
+  \punch{4 tickets or 4,000: the code stays \textbf{the same}.}
+  \source{Notebook 2, sections 2 and 3}
+  \note{\textbf{About 3 minutes.} The first line is a list: four scores in square brackets. Read the second line aloud: ``for score in scores''. In round 1 the score is 0.95. Python runs the indented line and comes back. In round 2 it is 0.78, and so on.\par
+  \textbf{The point:} people get tired at ticket 200. The loop does not.\par
+  \textbf{Question for the room:} ``What changes in the code if 1,000 tickets arrive tomorrow?'' Only the list.\par
+  \textbf{Good to know:} the rule must have run before, otherwise there is a \texttt{NameError}. There is a second loop, \texttt{while}. It repeats a step until something changes: ``ask the server again until it answers, but at most five times''. All loop patterns are on appendix slide \aidaid{looppatterns}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{An error message helps you. Read the last line first.}
+  \slide{errors}\details{errortable}
+  \begin{canvas}{4.7}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (9.0,-4.65);
+      \fill[cGrayL] (0,0) rectangle (9.0,-4.65);
+      \fill[cRed] (0,0) rectangle (9.0,-0.62);
+      \fill[cBlue!14] (0,-0.78) rectangle (9.0,-1.35);
+      \fill[cOrange!18] (0,-1.9) rectangle (9.0,-2.47);
+      \fill[cRed!13] (0,-2.95) rectangle (9.0,-4.3);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at (0.3,-0.31) {\strut\faExclamationTriangle\ \ The cell stopped here};
+    \node[code] at (0.3,-1.15) {\ \ \ \ \ \ 1 revenue = \pystr{"1200"}};
+    \node[code] at (0.3,-1.71) {\ \ \ \ \ \ 2 costs = 800};
+    \node[code] at (0.3,-2.27) {-{}-{}-{}-> 3 profit = revenue - costs};
+    \node[code,font=\ttfamily\small\bfseries] at (0.3,-3.45) {TypeError: unsupported operand type(s)};
+    \node[code,font=\ttfamily\small\bfseries] at (0.3,-3.98) {for -: \textquotesingle str\textquotesingle\ and \textquotesingle int\textquotesingle};
+    \foreach \y/\n/\c/\t/\s in {-3.62/1/cRed/What?/text minus number,-2.18/2/cOrange/Where?/{the arrow: line 3},-1.06/3/cBlue/Why?/{1200 is in quotes}}{
+      \draw[\c!60,line width=1pt] (9.05,\y) -- (9.55,\y);
+      \node[circle,fill=\c,text=white,font=\normalsize\bfseries,minimum size=0.72cm,inner sep=0pt] at (9.95,\y) {\n};}
+    \foreach \y/\t/\s in {-3.62/What?/text minus number,-2.18/Where?/{the arrow: line 3},-1.06/Why?/{1200 is in quotes}}{
+      \node[anchor=west,align=left,inner sep=0pt] at (10.6,\y) {{\normalsize\bfseries\strut\t}\\[-1pt]{\normalsize\color{cGray}\strut\s}};}
+  \end{canvas}
+  \punch{Everybody gets errors, \textbf{every day}. The message tells you \textbf{what} and \textbf{where}.}
+  \source{Notebook 1, exercise 4}
+  \note{\textbf{About 4 minutes. This slide must stay.} Beginners see red text and stop reading. The last line says what went wrong: minus does not work between ``str'' and ``int'', text and a whole number. The arrow shows the line. Then look for the cause. Here it is two lines further up: 1200 is in quotation marks.\par
+  \textbf{The point:} an error only stops the cell. You repair it and run it again. Later, with cells that send emails or cost money, first check what has already happened.\par
+  \textbf{Question for the room:} ``How do you repair it?'' Remove the quotation marks, or write \texttt{int(revenue)}.\par
+  \textbf{Good to know:} mistakes \emph{without} a message are more dangerous, like the wrong order of rules on slide \aidalecno{ifelse}. Frequent messages are on appendix slide \aidaid{errortable}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One bad value must not stop the night run}{Nine response times in seconds, from a log file. Four of them are not numbers.}
+  \slide{tryexcept}\details{triage}
+  \begin{canvas}{4.65}
+    \fill[cRed!6,rounded corners=6pt] (0,0) rectangle ++(14.7,-2.2);
+    \fill[cGreen!8,rounded corners=6pt] (0,-2.4) rectangle ++(14.7,-2.2);
+    \node[txtb] at (0.3,-0.52) {Without a safety net};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (14.4,-0.52) {stops at the second value};
+    \node[txtb] at (0.3,-2.92) {With \cmd{try} and \cmd{except}};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (14.4,-2.92) {5 values kept, 4 skipped};
+    \foreach \i/\v/\a/\b in {0/1.84/g/g,1/missing/r/s,2/n{/}a/x/s,3/2.10/x/g,4/{(empty)}/x/s,5/1.78/x/g,6/2.32/x/g,7/abc/x/s,8/1.69/x/g}{
+      \foreach \y/\k in {-0.8/\a,-3.2/\b}{
+        \if\k g \fill[cGreen!80!black,rounded corners=4pt] (0.3+\i*1.581,\y) rectangle ++(1.451,-1.15);
+          \node[anchor=base,inner sep=0pt,font=\ttfamily\small\bfseries,text=white] at (1.0255+\i*1.581,\y-0.48) {\v};
+          \node[anchor=base,inner sep=0pt,font=\small,text=white] at (1.0255+\i*1.581,\y-0.94) {\faCheck};\fi
+        \if\k r \fill[cRed,rounded corners=4pt] (0.3+\i*1.581,\y) rectangle ++(1.451,-1.15);
+          \node[anchor=base,inner sep=0pt,font=\ttfamily\small\bfseries,text=white] at (1.0255+\i*1.581,\y-0.48) {\v};
+          \node[anchor=base,inner sep=0pt,font=\small,text=white] at (1.0255+\i*1.581,\y-0.94) {\faTimes};\fi
+        \if\k s \fill[white,draw=cGray!45,line width=0.8pt,rounded corners=4pt] (0.3+\i*1.581,\y) rectangle ++(1.451,-1.15);
+          \node[anchor=base,inner sep=0pt,font=\ttfamily\small,text=cGray] at (1.0255+\i*1.581,\y-0.48) {\v};
+          \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (1.0255+\i*1.581,\y-0.94) {\faForward};\fi
+        \if\k x \fill[cGray!13,rounded corners=4pt] (0.3+\i*1.581,\y) rectangle ++(1.451,-1.15);
+          \node[anchor=base,inner sep=0pt,font=\ttfamily\small,text=cGray!70] at (1.0255+\i*1.581,\y-0.48) {\v};\fi}}
+  \end{canvas}
+  \punch{Skip the bad value and \textbf{count it}. Too many skipped? Then \textbf{do not trust the result}.}
+  \source{Notebook 2, section 7}
+  \note{\textbf{About 3 minutes.} A program reads response times from a log file at night. The second entry is the word ``missing''. In the upper row the program stops there, and nobody notices until the morning.\par
+  \textbf{In the lower row} we tell Python: \emph{try} to turn the entry into a number. If this fails (\emph{except}), skip it and take the next one. At the end it reports: 5 kept, 4 skipped.\par
+  \textbf{Question for the room:} ``Would you trust the average of these five values?'' Be careful: almost half are missing. And a missing payment must never disappear silently.\par
+  \textbf{Misconception:} ``Then I put try around everything.'' Catch only the one error that you expect. The same safety net in a longer program is on appendix slide \aidaid{triage}.}
+\end{frame}
+
+% ==================================================================
+\section{Organise data}
+\partnote{\textbf{This part: about 13 minutes.} So far every name pointed at one value. A company has thousands of them. This part shows the two containers that carry almost all data in Python.\par
+\textbf{Start with a question:} ``Where do you look up a phone number, and where do you wait for your turn?'' In the contacts you search by name. In a queue only the position counts. These are the dictionary and the list.\par
+\textbf{The slide that must stay} is slide \aidalecno{nested}. Everybody who works with an AI interface later meets this structure on the first day.}
+\partslide[cTeal]{\faLayerGroup}{Two containers carry almost everything.}{%
+  \goal{Choose between a list and a dictionary}%
+  \goal{Find a value deep inside an AI answer}%
+  \goal{Turn ten messages into three numbers}}
+
+% ------------------------------------------------------------------
+\begin{frame}{By position or by name?}
+  \slide{listdict}\details{listtable,dicttable}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\t/\s in {0/cTeal/List/a queue,7.5/cNavy/Dictionary/an index card}{
+      \fill[\c!8,rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.65);
+      \begin{scope}\clip[rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.65);\fill[\c] (\x,0) rectangle ++(7.2,-0.85);\end{scope}
+      \node[anchor=base west,inner sep=0pt,text=white,font=\large\bfseries] at (\x+0.35,-0.55) {\t};
+      \node[anchor=base east,inner sep=0pt,text=white,font=\normalsize] at (\x+6.85,-0.55) {\s};
+      \fill[white,rounded corners=4pt] (\x+0.3,-3.45) rectangle ++(6.6,-0.9);}
+    \foreach \i/\t/\f/\g in {0/T-100/cTeal/white,1/T-101/white/cInk,2/T-102/white/cInk,3/T-103/white/cInk}{
+      \fill[\f,rounded corners=4pt] (0.3+\i*1.7,-1.25) rectangle ++(1.5,-0.95);
+      \node[inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=\g] at (1.05+\i*1.7,-1.725) {\strut\t};
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=cTeal] at (1.05+\i*1.7,-2.72) {\i};}
+    \foreach \i/\k/\v/\f/\g in {0/customer\_id/C-00482/white/cInk,1/plan/Premium/cNavy/white,2/months\_active/18/white/cInk}{
+      \fill[\f,rounded corners=4pt] (7.8,-1.1-\i*0.73) rectangle ++(6.6,-0.63);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=\g] at (8.05,-1.52-\i*0.73) {\k};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize,text=\g] at (14.15,-1.52-\i*0.73) {\v};}
+    \node[codeb] at (0.6,-4.0) {tickets[0]};
+    \draw[barr] (4.35,-3.9) -- ++(0.75,0);
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (6.6,-4.0) {T-100};
+    \node[codeb] at (8.1,-4.0) {customer[\pystr{"plan"}]};
+    \draw[barr] (11.55,-3.9) -- ++(0.75,0);
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cNavy] at (14.1,-4.0) {Premium};
+  \end{canvas}
+  \punch{Many things in a row: a \textbf{list}. One thing with named details: a \textbf{dictionary}.}
+  \source{Notebook 3, section 2, and Notebook 4, section 1}
+  \note{\textbf{About 3 minutes.} On the left, four tickets wait in a queue. You ask for a position and get a ticket. On the right is one customer. You ask for the name of a detail and get its value.\par
+  \textbf{The surprise:} Python counts from 0, like the floors of a house in Germany, where the ground floor comes before the first floor.\par
+  \textbf{Question for the room:} ``List or dictionary: the opening hours of a shop? The visitors of a website in the order of arrival? The prices of all products?'' Dictionary, list, dictionary.\par
+  \textbf{Good to know:} the name in a dictionary is called the \emph{key}. If a key does not exist, the program stops with a \texttt{KeyError}. The way around this is on appendix slide \aidaid{dicttable}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The equals sign does not make a copy}{Somebody wants to keep the list of tickets safe before the work begins.}
+  \slide{arrow}\details{listtable}
+  \begin{canvas}{4.65}
+    \codecard[cNavy]{0}{0}{6.4}{3.19}{Python}{queue = [\pystr{"T-1"}, \pystr{"T-2"}]\\[4pt] backup = queue\\[4pt] queue.append(\pystr{"T-3"})\\[4pt] \pykw{print}(backup)}
+    \fill[cOrange!12,rounded corners=6pt] (0,-3.4) rectangle ++(6.4,-1.2);
+    \node[sub] at (0.3,-3.83) {The backup now contains:};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries] at (0.3,-4.33) {[\textquotesingle T-1\textquotesingle, \textquotesingle T-2\textquotesingle, \color{cOrange}\textquotesingle T-3\textquotesingle\color{cInk}]};
+    \fill[cTeal!10,rounded corners=6pt] (11.3,0) rectangle (14.7,-4.6);
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (13.0,-0.6) {one list};
+    \foreach \y/\t/\c in {-0.95/T-1/cTeal,-2.1/T-2/cTeal,-3.25/T-3/cOrange}{
+      \fill[white,draw=\c!60,line width=0.9pt,rounded corners=4pt] (11.75,\y) rectangle ++(2.5,-0.95);
+      \node[inner sep=0pt,font=\ttfamily\large\bfseries,text=\c!90!black] at (13.0,\y-0.475) {\strut\t};}
+    \node[tag=cNavy] (q) at (7.2,-1.45) {queue};
+    \node[tag=cNavy] (b) at (7.2,-3.25) {backup};
+    \draw[barr] (q.east) -- (11.2,-2.3);
+    \draw[barr] (b.east) -- (11.2,-2.4);
+  \end{canvas}
+  \punch{A second name is not a second list. \cmd{backup = queue.copy()} makes a \textbf{real copy}.}
+  \source{Notebook A1, task 2. The idea is explained in Notebook 1, section 2, and Notebook 3, section 11}
+  \note{\textbf{About 3 minutes.} Two tickets wait in a list. Somebody writes \texttt{backup = queue} and feels safe. Then a third ticket arrives. The surprise: it is in the backup too. A name is an arrow that points at a value, and here two arrows point at the same list.\par
+  \textbf{A picture that helps:} ``Ms Meyer'' and ``our boss'' are two names for the same person. If the boss gets a new haircut, Ms Meyer has one too.\par
+  \textbf{Question for the room:} ``How many lists does Python have here?'' One. With \texttt{queue.copy()} there are two, and the backup keeps T-1 and T-2.\par
+  \textbf{Good to know:} numbers and text cannot be changed in place, so with them this surprise does not happen. More about lists is on appendix slide \aidaid{listtable}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{An AI answer: boxes in boxes}{It arrives as text in a form called JSON. Python turns this text into dictionaries and lists.}
+  \slide{nested}\details{dicttable}
+  \begin{canvas}{4.7}
+    \fill[cNavy!9,rounded corners=7pt] (0,0) rectangle (14.7,-3.35);
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=cNavy] at (0.35,-0.42) {api\_response};
+    \foreach \y/\k/\v in {-0.7/request\_id/req\_9472193,-1.98/usage/603 tokens}{
+      \fill[white,rounded corners=4pt] (0.3,\y) rectangle ++(3.6,-1.14);
+      \node[code,text=cGray] at (0.55,\y-0.44) {\k};
+      \node[code,text=cGray] at (0.55,\y-0.9) {\v};}
+    \fill[cTeal!20,rounded corners=6pt] (4.25,-0.18) rectangle (14.45,-3.2);
+    \fill[cNavy!16,rounded corners=6pt] (4.5,-0.82) rectangle (14.2,-3.06);
+    \fill[cNavy!30,rounded corners=6pt] (4.75,-1.46) rectangle (13.95,-2.92);
+    \fill[white,rounded corners=5pt] (7.55,-2.03) rectangle (13.7,-2.79);
+    \foreach \x/\y/\n/\t in {4.7/-0.6/1/choices,4.95/-1.24/2/0,5.2/-1.88/3/message,5.2/-2.52/4/content}{
+      \node[anchor=base west,inner sep=0pt] at (\x,\y) {\bigdot{\n}\ \ {\ttfamily\normalsize\bfseries\t}};}
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal!85!black] at (10.625,-2.51) {Refunds take 5 business days.};
+    \fill[cGrayL,rounded corners=5pt] (0,-3.52) rectangle ++(14.7,-1.18);
+    \node[codeb] (p0) at (2.75,-4.45) {api\_response};
+    \foreach \k/\j/\t in {1/0/{[\pystr{"choices"}]},2/1/{[0]},3/2/{[\pystr{"message"}]},4/3/{[\pystr{"content"}]}}{
+      \node[codeb] (p\k) at (p\j.base east) {\t};
+      \node[inner sep=0pt] at ($(p\k.base)+(0,0.58)$) {\bigdot{\k}};}
+  \end{canvas}
+  \punch{Open one box after the other, \textbf{from the outside in}.}
+  \source{Notebook 4, section 6: a typical answer of a chat service, shortened}
+  \note{\textbf{About 3 minutes.} The bot asks a language model over the internet, and this comes back. It is only the two containers of the last slides, put into each other. Under the name ``choices'' lies a list. Its first entry is a dictionary, and so on.\par
+  \textbf{Walk the path with a finger:} 1 choices, 2 the first entry, 3 message, 4 content. Every pair of square brackets opens one box.\par
+  \textbf{Question for the room:} ``Why is there a list with only one entry?'' Because you can ask the model for several suggestions.\par
+  \textbf{Good to know:} because JSON is text, programs in different languages can read it. Other providers name the boxes differently, but the idea is the same. In Module~3 you get such answers from real services.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Count first: how many messages are positive?}{Ten messages from yesterday. Somebody has marked each one as positive, negative or neutral.}
+  \slide{counting}\details{countcode}
+  \begin{canvas}{4.65}
+    \foreach \i/\j/\t/\ic/\c in {0/0/Email/\faFrown/cRed,0/1/Chat/\faSmile/cGreen,0/2/Email/\faSmile/cGreen,0/3/Phone/\faFrown/cRed,0/4/Chat/\faSmile/cGreen,%
+      1/0/Email/\faMeh/cGray,1/1/Chat/\faFrown/cRed,1/2/Web/\faSmile/cGreen,1/3/Phone/\faFrown/cRed,1/4/Chat/\faSmile/cGreen}{
+      \fill[\c!10,rounded corners=4pt] (\i*2.55,-\j*0.94) rectangle ++(2.4,-0.8);
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (\i*2.55+0.25,-\j*0.94-0.4) {\strut\t};
+      \node[inner sep=0pt,font=\Large,text=\c] at (\i*2.55+1.98,-\j*0.94-0.4) {\ic};}
+    \draw[barr] (5.25,-2.28) -- node[above,inner sep=4pt,font=\normalsize,text=cInk] {one by one} (7.15,-2.28);
+    \foreach \y/\t/\ic/\c/\n in {0/positive/\faSmile/cGreen/5,-1.1/negative/\faFrown/cRed/4,-2.2/neutral/\faMeh/cGray/1}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (7.45,\y-0.45) {\strut\t};
+      \foreach \k in {1,...,\n}{
+        \fill[\c,rounded corners=4pt] (8.45+\k*0.95,\y) rectangle ++(0.85,-0.9);
+        \node[inner sep=0pt,font=\Large,text=white] at (8.875+\k*0.95,\y-0.45) {\ic};}
+      \node[anchor=east,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=\c] at (14.7,\y-0.45) {\n};}
+    \fill[cGrayL,rounded corners=5pt] (7.45,-3.62) rectangle (14.7,-4.56);
+    \node[codeb] at (7.75,-4.2) {sentiment\_counts[\pystr{"positive"}]};
+    \draw[barr] (13.35,-4.1) -- ++(0.55,0);
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (14.42,-4.2) {5};
+  \end{canvas}
+  \punch{\textbf{Loop} plus \textbf{dictionary}: for every message, add one under the right name.}
+  \source{Notebook 4, section 7}
+  \note{\textbf{About 3 minutes.} On the left are ten messages in the order in which they arrived. The loop takes one after the other. If a message is positive, the program adds one under the name ``positive''. At the end the dictionary has three names and three numbers.\par
+  \textbf{The point:} counting and grouping is the first step of almost every analysis: tickets per team, revenue per region, complaints per week.\par
+  \textbf{Question for the room:} ``Both messages by phone are negative. Is the telephone our problem?'' With two messages nobody can know. Always say how many cases a number is based on.\par
+  \textbf{Good to know:} in Module~2 one line of pandas does the counting. The code of this loop is on appendix slide \aidaid{countcode}.}
+\end{frame}
+
+% ==================================================================
+\section{Your own tools}
+\partnote{\textbf{This part: about 11 minutes.} The students can now calculate, decide, repeat and store. This part shows how to put such steps into a box with a name, so that they can be used again.\par
+\textbf{Start with a question:} ``Who has a kitchen machine and knows how the motor works?'' Nobody needs to. You know what to put in and what comes out. Functions work in the same way.\par
+\textbf{If time is short:} keep slide \aidalecno{function} and tell slides \aidalecno{classes} and \aidalecno{importing} in one minute each. Slide \aidalecno{together} shows how everything works together.}
+\partslide[cPurple]{\faTools}{Write it once. Use it as often as you like.}{%
+  \goal{Say what goes into a function and what comes out}%
+  \goal{Explain a class with a blueprint}%
+  \goal{Use tools that other people have built}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A function is a machine: values in, result out}
+  \slide{function}\details{args}
+  \begin{canvas}{4.9}
+    \codecard[cNavy]{0}{0}{8.2}{4.87}{What does an AI answer cost?}{\pykw{def} call\_cost(tokens\_in, tokens\_out):\\[4pt] \ind cost\_in = tokens\_in / 1000 * 0.0006\\[4pt] \ind cost\_out = tokens\_out / 1000 * 0.0024\\[4pt] \ind\pykw{return} cost\_in + cost\_out\\[4pt] ~\\[4pt] cost = call\_cost(800, 200)\\[4pt] \pykw{print}(1000 * cost)}
+    \foreach \x/\a/\b in {8.8/question/800 tokens,11.85/answer/200 tokens}{
+      \fill[cPurple!11,rounded corners=5pt] (\x,0) rectangle ++(2.85,-1.05);
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x+1.425,-0.4) {\a};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x+1.425,-0.85) {\b};
+      \draw[barr] (\x+1.425,-1.12) -- ++(0,-0.5);}
+    \fill[cPurple,rounded corners=7pt] (8.8,-1.7) rectangle (14.7,-3.0);
+    \node[text=white,inner sep=0pt,font=\fontsize{23}{23}\selectfont] at (10.1,-2.35) {\faCogs};
+    \node[anchor=west,inner sep=0pt,text=white,font=\ttfamily\large\bfseries] at (10.95,-2.35) {\strut call\_cost};
+    \draw[barr] (10.1,-3.07) -- node[right,inner sep=5pt,font=\small\bfseries,text=cPurple] {return} ++(0,-0.55);
+    \fill[cGreen!13,rounded corners=5pt] (8.8,-3.7) rectangle ++(2.6,-1.17);
+    \fill[cGreen!13,rounded corners=5pt] (12.1,-3.7) rectangle ++(2.6,-1.17);
+    \draw[barr] (11.47,-4.285) -- ++(0.56,0);
+    \foreach \x/\a/\b in {10.1/one answer/{\$0.00096},13.4/{1,000 answers}/{\$0.96}}{
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x,-4.13) {\a};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGreen!85!black] at (\x,-4.61) {\b};}
+  \end{canvas}
+  \punch{\textbf{return} hands the result to the next line. \textbf{print} only shows it on the screen.}
+  \source{Notebook 5, sections 1 and 2. Example prices in dollars for 1{,}000 tokens}
+  \note{\textbf{About 3 minutes.} \texttt{def} builds the machine and gives it a name. The names in brackets say what must go in. \texttt{return} is the exit. The next line catches the result and calls it \texttt{cost}. The last line calculates with it: 1,000 answers cost 96 cents.\par
+  \textbf{The point:} \texttt{print} shows you a number behind glass. With \texttt{return} the number lies in your hand.\par
+  \textbf{Question for the room:} ``A question of 120 tokens with an answer of 1,800 tokens: is it cheaper?'' No, 0.00439 dollars, more than four times as much.\par
+  \textbf{Good to know:} slide \aidalecno{program} had one price for all tokens. Here there are two, and a token of the answer costs four times as much. How to change the prices from outside is on appendix slide \aidaid{args}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One blueprint, as many customers as you like}
+  \slide{classes}\details{classcode,whichtool}
+  \begin{canvas}{4.7}
+    \begin{scope}\clip[rounded corners=7pt] (0,0) rectangle (5.6,-4.65);
+      \fill[cBlue!75!black] (0,0) rectangle (5.6,-4.65);
+      \foreach \k in {1,...,13}{\draw[white,opacity=0.13,line width=0.5pt] (\k*0.4,0) -- ++(0,-4.65);}
+      \foreach \k in {1,...,11}{\draw[white,opacity=0.13,line width=0.5pt] (0,-\k*0.4) -- ++(5.6,0);}\end{scope}
+    \draw[white,line width=0.9pt,rounded corners=4pt] (0.25,-0.25) rectangle (5.35,-4.4);
+    \node[anchor=base west,inner sep=0pt,text=white,font=\ttfamily\large\bfseries] at (0.6,-0.87) {class Customer};
+    \draw[white,line width=0.7pt] (0.6,-1.1) -- (5.0,-1.1);
+    \node[anchor=base west,inner sep=0pt,text=white!75!cBlue,font=\small] at (0.6,-1.57) {What every customer knows};
+    \node[anchor=base west,inner sep=0pt,text=white,font=\ttfamily\normalsize] at (0.6,-2.03) {name};
+    \node[anchor=base west,inner sep=0pt,text=white,font=\ttfamily\normalsize] at (0.6,-2.48) {monthly\_revenue};
+    \node[anchor=base west,inner sep=0pt,text=white!75!cBlue,font=\small] at (0.6,-3.1) {What every customer can do};
+    \node[anchor=base west,inner sep=0pt,text=white,font=\ttfamily\normalsize] at (0.6,-3.56) {annual\_revenue()};
+    \node[anchor=base west,inner sep=0pt,text=white,font=\small] at (0.6,-4.03) {monthly revenue times 12};
+    \foreach \y/\co/\n/\a in {0/{acme = Customer(\pystr{"ACME Corp"}, 10\_000)}/acme/{120,000},-2.45/{globex = Customer(\pystr{"Globex Inc"}, 5\_000)}/globex/{60,000}}{
+      \draw[barr,color=cPurple!70] (5.75,\y-1.1) -- ++(0.95,0);
+      \fill[cPurple!9,rounded corners=6pt] (6.9,\y) rectangle ++(7.8,-2.2);
+      \fill[white,rounded corners=4pt] (7.1,\y-0.2) rectangle ++(7.4,-0.72);
+      \node[code] at (7.3,\y-0.65) {\co};
+      \node[code] at (7.3,\y-1.63) {\n.annual\_revenue()};
+      \draw[barr] (11.65,\y-1.54) -- ++(0.85,0);
+      \node[anchor=base east,inner sep=0pt,font=\Large\bfseries,text=cPurple] at (14.4,\y-1.68) {\a};}
+  \end{canvas}
+  \punch{A \textbf{class} keeps data and abilities together. You build \textbf{objects} from it.}
+  \source{Notebook 6, sections 2 and 3}
+  \note{\textbf{About 3 minutes.} You cannot live in the blueprint of a house, but you can build many houses from it. The class is the blueprint, and every customer built from it is an \emph{object}. Each object has its own name and its own revenue. All of them can calculate the annual revenue.\par
+  \textbf{The point for beginners:} you will use classes long before you write one. A table in Module~2 and a model in Module~5 are objects. The dot means: ask this object to do something.\par
+  \textbf{Question for the room:} ``What would the blueprint of a parcel contain?'' Address, weight and status as data. Calculate the postage as an ability.\par
+  \textbf{Good to know:} start with a function. Which tool fits when is on appendix slide \aidaid{whichtool}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Before you build a tool, look on the shelf}
+  \slide{importing}\details{whichtool}
+  \begin{canvas}{4.75}
+    \foreach \y/\t/\s/\co in {0/Part of Python/nothing to install/{\pykw{import} math},-1.63/From others/install if missing/{\pykw{import} pandas \pykw{as} pd},-3.26/From you/{your own file}/{\pykw{from} toolkit \pykw{import} call\_cost}}{
+      \node[txtb] at (0,\y-0.6) {\t};
+      \node[sub] at (0,\y-1.05) {\s};
+      \fill[cPurple!45,rounded corners=1.5pt] (3.35,\y-1.22) rectangle ++(5.4,-0.14);
+      \fill[cGrayL,rounded corners=5pt] (9.1,\y-0.32) rectangle ++(5.6,-0.9);
+      \node[code] at (9.3,\y-0.86) {\co};}
+    \foreach \y/\x/\w/\t/\c in {0/3.45/1.5/math/cPurple,0/5.05/1.5/json/cPurple!75,0/6.65/2.0/random/cPurple!75,-1.63/3.45/1.5/pandas/cPurple,-1.63/5.05/1.5/numpy/cPurple!75,-1.63/6.65/2.0/matplotlib/cPurple!75,-3.26/3.45/1.5/toolkit/cPurple}{
+      \fill[\c,rounded corners=3pt] (\x,\y-0.27) rectangle ++(\w,-0.95);
+      \fill[white,rounded corners=1.5pt] (\x+0.07,\y-0.5) rectangle ++(\w-0.14,-0.49);
+      \node[inner sep=0pt,font=\small] at (\x+\w/2,\y-0.745) {\strut\t};}
+  \end{canvas}
+  \punch{With \textbf{import}, you use a tool that \textbf{already exists}.}
+  \source{Notebook 5, section 10}
+  \note{\textbf{About 2 minutes.} Three shelves, one word. On the first shelf are tools that come with Python: \texttt{math}, \texttt{json} for the boxes in boxes, \texttt{random} for chance. The second shelf is filled by people all over the world, and most of it is free. In Colab the famous ones are installed already.\par
+  \textbf{The third shelf is yours:} save the function \texttt{call\_cost} in a file \texttt{toolkit.py} next to your notebook, and you can import it.\par
+  \textbf{Question for the room:} ``Is a tool from the internet always safe?'' No. Take well-known packages and check the spelling of the name. In a company, ask the IT department first.\par
+  \textbf{Good to know:} \texttt{pd} is only a short name that everybody uses. The forms of \texttt{import} are on appendix slide \aidaid{whichtool}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{All together: six messages, one night run}{The pieces of this lecture in one program. It decides who answers each message.}
+  \slide{together}\details{triage}
+  \begin{canvas}{4.65}
+    \foreach \x/\w/\c/\t/\s in {0/5.3/cTeal/Messages/how sure?,6.0/3.8/cPurple/Program/,10.5/4.2/cBlue/Report/}{
+      \fill[\c!9,rounded corners=6pt] (\x,0) rectangle ++(\w,-4.62);
+      \begin{scope}\clip[rounded corners=6pt] (\x,0) rectangle ++(\w,-4.62);\fill[\c] (\x,0) rectangle ++(\w,-0.68);\end{scope}
+      \node[txtb,text=white] at (\x+0.25,-0.46) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=white] at (\x+\w-0.25,-0.46) {\s};}
+    \foreach \i/\t/\v in {0/How do I export my data?/0.94,1/{ESCALATE: my account ...}/0.31,2/{Can I get a refund?}/0.68,3/{URGENT! billing wrong}/0.55,4/Hello/0.99,5/{\itshape (nothing in it)}/0.40}{
+      \node[anchor=base west,inner sep=0pt,font=\small] at (0.25,-1.15-\i*0.64) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\small\bfseries] at (5.05,-1.15-\i*0.64) {\v};
+      \ifnum\i<5 \draw[cTeal!35,line width=0.6pt] (0.25,-1.36-\i*0.64) -- (5.05,-1.36-\i*0.64);\fi}
+    \foreach \i/\k/\t/\c in {0/for/one by one/cOrange,1/try/skip errors/cOrange,2/if/who answers?/cOrange,3/{+= 1}/count/cTeal,4/print/the report/cBlue}{
+      \fill[white,rounded corners=4pt] (6.15,-0.85-\i*0.74) rectangle ++(3.5,-0.62);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries,text=\c] at (6.3,-1.24-\i*0.74) {\k};
+      \node[anchor=base west,inner sep=0pt,font=\small] at (7.4,-1.24-\i*0.74) {\t};}
+    \draw[barr] (5.37,-2.65) -- ++(0.56,0);
+    \draw[barr] (9.87,-2.65) -- ++(0.56,0);
+    \foreach \i/\t/\ic/\c/\n in {0/auto-respond/\faRobot/cGreen/2,1/draft-for-agent/\faPen/cNavy/0,2/human-only/\faUser/cOrange/3,3/errors/\faForward/cGray/1}{
+      \node[inner sep=0pt,font=\normalsize,text=\c] at (11.0,-1.17-\i*0.985) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\small] at (11.45,-1.17-\i*0.985) {\strut\t};
+      \node[anchor=east,inner sep=0pt,font=\fontsize{20}{20}\selectfont\bfseries,text=\c] at (14.45,-1.17-\i*0.985) {\strut\n};
+      \ifnum\i<3 \draw[cBlue!30,line width=0.6pt] (10.75,-1.665-\i*0.985) -- (14.45,-1.665-\i*0.985);\fi}
+  \end{canvas}
+  \punch{Every piece is small. \textbf{Together} they sort the messages, every night.}
+  \source{Notebook 2, section 8. A stricter rule than on slide~\aidalecno{ifelse}: words such as ``refund'' always go to a person}
+  \note{\textbf{About 2 minutes.} Go through the program with the colours. \texttt{for}, \texttt{try} and \texttt{if} are from Part~2, the counting is from Part~3, the report from Part~1. As one function with a name, it becomes a tool of Part~4.\par
+  \textbf{The rule is a little stricter here:} words like ``refund'' or ``urgent'' always go to a person. So three messages go to people, two to the bot. The empty one is counted as an error, and the run goes on.\par
+  \textbf{Question for the room:} ``Which piece would you change if the bot answers too much?'' Only the rule behind \texttt{if}.\par
+  \textbf{Good to know:} a real system also fetches the messages and saves the result. The pieces stay the same. The code is on appendix slide \aidaid{triage}.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Run every cell}{Python knows only\\ the cells that ran.}
+    \remembercard{1}{0}{2}{cBlue}{Check the type}{``25'' is text.\\ Convert it first.}
+    \remembercard{2}{0}{3}{cOrange}{First rule wins}{The order matters:\\ strictest rule first.}
+    \remembercard{0}{1}{4}{cOrange}{Errors help you}{Read the last line first,\\ then find the arrow.}
+    \remembercard{1}{1}{5}{cTeal}{List or dictionary?}{By position,\\ or by name.}
+    \remembercard{2}{1}{6}{cPurple}{Build small tools}{Values in, result out.\\ Hand it back with return.}
+  \end{canvas}
+  \punch{Nobody memorises Python. You learn it by \textbf{changing something and running it}.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose one card and to explain it to the person next to them, with an example of their own.\par
+  \textbf{For the exam:} say what a short program prints. Find the mistake with the help of an error message. Decide between a list and a dictionary. Explain the difference between \texttt{print} and \texttt{return}.\par
+  \textbf{For those who are still worried:} the first two notebooks are the steepest part. It gets easier when the same patterns come back.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: six notebooks}{Click a row to open it in Google Colab. With all exercises, the module takes 9 to 12 hours.}
+  \slide{notebooks}\details{study}
+  \begin{canvas}{4.9}
+    \nbrowc[cBlue]{0}{NB 1}{\colab{01_foundations/01_python_basics.ipynb}}{Python basics}{the daily report}{30 to 40 min}
+    \nbrowc[cOrange]{-0.71}{NB 2}{\colab{01_foundations/02_control_structures.ipynb}}{Control structures}{rules for tickets}{35 to 45 min}
+    \nbrowc[cTeal]{-1.42}{NB 3}{\colab{01_foundations/03_lists_data_structures.ipynb}}{Lists}{a queue and response times}{35 to 45 min}
+    \nbrowc[cTeal]{-2.13}{NB 4}{\colab{01_foundations/04_dictionaries_advanced.ipynb}}{Dictionaries}{AI answers, counting}{35 to 45 min}
+    \nbrowc[cPurple]{-2.84}{NB 5}{\colab{01_foundations/05_functions_modules.ipynb}}{Functions and modules}{a toolkit for AI costs}{35 to 45 min}
+    \nbrowc[cPurple]{-3.55}{NB 6}{\colab{01_foundations/06_classes_and_oop.ipynb}}{Classes}{customers as objects}{45 to 60 min}
+    \nbrowc[cGray]{-4.26}{Quiz}{\colab{quizzes/quiz_01_foundations.ipynb}}{Check yourself}{five questions}{10 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 1. Change one number and guess the result before you run it.}
+  \note{\textbf{About 2 minutes.} Open Notebook~1 and run the first cell together. Everybody who has seen one cell work will continue at home.\par
+  \textbf{How long it takes:} the times on the slide are for reading and running. With all exercises the module needs 9 to 12 hours. Two notebooks a week is a good pace.\par
+  \textbf{How to work:} read the text, run the cell, change something. At every ``Quick exercise'' stop and try it for a few minutes before you open the solution.\par
+  \textbf{Homework until next time:} Notebooks 1 and 2 with their quick exercises.\par
+  \textbf{For later:} the review notebook A1 mixes 22 tasks from all six notebooks. It takes about two hours and shows which sections to repeat. The study plan is on appendix slide \aidaid{study}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 1 and run your first report.}{01_foundations}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: sections A to D belong to Parts 1 to 4, and section E has the study plan and the self-test.\par
+  \textbf{If nobody asks anything:} ``Which small task do you repeat every week on your computer? Which values go in, what is the rule, and what comes out?'' This is already the plan of a program.}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{\renewcommand{\aidacardh}{1.5}%
+  \appcard{cBlue}{0}{0}{A}{\faTag}{Values and names}{the report in code, types, numbers, text}
+  \appcard{cOrange}{7.5}{0}{B}{\faCodeBranch}{Decide and repeat}{conditions, loops, the night run, errors}
+  \appcard{cTeal}{0}{-1.75}{C}{\faLayerGroup}{Organise data}{lists, dictionaries, counting and grouping}
+  \appcard{cPurple}{7.5}{-1.75}{D}{\faTools}{Your own tools}{functions, classes, which tool when}
+  \appcard{cNavy}{0}{-3.5}{E}{\faFlag}{Look up and test yourself}{study plan, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions, and tell the students to keep it open while they work on the notebooks.\par
+  \textbf{Where the code comes from:} all programs are taken from Notebooks 1 to 6, some of them shortened. They were run again in the shortened form, and the results in the comments are the printed ones.}
+
+% ==================================================================
+\appsection[cBlue]{\faTag}{Values and names}{the report in code, types, numbers, text}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The whole report in 16 lines}{From Notebook 1. Copy it into a cell, change the numbers and run it.}
+  \app{reportcode}{report}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.64\textwidth}
+\begin{lstlisting}[language=Python]
+tickets_total      = 1_284      # all tickets of today
+tickets_auto       = 943        # answered by the bot alone
+tokens_used        = 1_320_500  # questions and answers
+price_per_1k_tok   = 0.0006     # dollars, an example
+human_cost_avoided = 312.40     # dollars, an estimate
+
+auto_rate = tickets_auto / tickets_total
+llm_cost  = tokens_used / 1000 * price_per_1k_tok
+roi       = (human_cost_avoided - llm_cost) / llm_cost
+print("Daily AI Support Bot: KPI snapshot")
+print("-" * 34)
+print(f"Tickets total: {tickets_total:>10,}")
+print(f"Auto-resolved: {tickets_auto:>10,}  ({auto_rate:.1%})")
+print(f"Tokens used  : {tokens_used:>10,}")
+print(f"LLM cost     : ${llm_cost:>9.2f}")
+print(f"Cost avoided : ${human_cost_avoided:>9.2f}")
+print(f"ROI          : {roi:>10.1f}x")
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.335\textwidth}
+      \begin{card}[cBlue]{\faKeyboard\ \ Five inputs}
+        \footnotesize Only these lines change tomorrow. Every name says what the value means.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cNavy]{\faCalculator\ \ Three calculations}
+        \footnotesize ROI is the return on investment: gain minus cost, divided by the cost.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cGreen]{\faDesktop\ \ Eight lines of output}
+        \footnotesize The part after the colon in \cmd{\{...\}} says how a number looks: \applink{numbers}.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 1, section 8}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the program from top to bottom. Everything after a \texttt{\#} is a comment for people. Python ignores it.\par
+  \textbf{The one point:} inputs, calculation and output stand in three separate blocks. If the price changes, one line changes.\par
+  \textbf{Question for the room:} ``How would you add the cost per ticket?'' One more line in the middle, \texttt{llm\_cost / tickets\_total}, and one more line of output.\par
+  \textbf{Be careful with the ROI:} the cost covers only the tokens, not the people behind the bot.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Five types, and how to convert them}{A type says what kind of value you have and what you can do with it.}
+  \app{typestable}{types}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{1.3cm}L{1.5cm}L{2.75cm}L{3.55cm}Y@{}}
+    \toprule
+    \textbf{Type} & \textbf{Example} & \textbf{Used for} & \textbf{Convert} & \textbf{Surprise} \\
+    \midrule
+    \cmd{int} & \cmd{943} & counts & \cmd{int("1024")} gives 1024 & \cmd{int(3.9)} gives 3 \\
+    \cmd{float} & \cmd{0.0006} & prices, probabilities & \cmd{float("1.84")} gives 1.84 & \cmd{0.1 + 0.2 == 0.3} is false \\
+    \cmd{str} & \cmd{"Premium"} & names, messages & \cmd{str(943)} gives \cmd{"943"} & \cmd{"1200" * 2} is \cmd{"12001200"} \\
+    \cmd{bool} & \cmd{True} & yes or no & compare: \cmd{text == "True"} & \cmd{bool("False")} is true \\
+    \cmd{NoneType} & \cmd{None} & no value & ask: \cmd{x is None} & \cmd{None + 1} is an error \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{typ}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Which type do I have?]
+        \footnotesize \cmd{type(x)} tells you. \cmd{print(repr(x))} shows a text with its quotation marks, so that you see the difference.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Cut off or rounded?]
+        \footnotesize \cmd{int(3.9)} cuts off the decimals and gives 3. \cmd{round(3.9)} rounds and gives 4.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 1, sections 4 and 9, and Notebook A1, task 1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{int} is short for integer, a whole number. \texttt{str} is short for string, a chain of characters.\par
+  \textbf{Why is 0.1 plus 0.2 not exactly 0.3?} Computers store decimal numbers in the binary system, and 0.1 has no exact form there. The error is tiny. Round the output, and do not compare such numbers with two equals signs.\par
+  \textbf{Question for the room:} ``Why is \texttt{bool("False")} true?'' Because Python does not read the word. Text that is not empty always counts as true.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Calculate and format numbers}{Left: the operators. Right: how an f-string shows a number}
+  \app{numbers}{program}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.455\textwidth}
+      \begin{tabularx}{\textwidth}{@{}L{1.6cm}L{1.0cm}Y@{}}
+        \toprule
+        \textbf{Code} & \textbf{Result} & \textbf{In words} \\
+        \midrule
+        \cmd{7 / 2} & 3.5 & divide \\
+        \cmd{7 // 2} & 3 & how often it fits \\
+        \cmd{7 \% 2} & 1 & what is left \\
+        \cmd{2 ** 10} & 1024 & 2 to the power of 10 \\
+        \cmd{2 + 3 * 4} & 14 & multiplication first \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.505\textwidth}
+      \begin{tabularx}{\textwidth}{@{}L{2.8cm}L{1.3cm}Y@{}}
+        \toprule
+        \textbf{In the f-string} & \textbf{Shows} & \textbf{In words} \\
+        \midrule
+        \cmd{\{0.7923:.2f\}} & 0.79 & two decimals \\
+        \cmd{\{1320500:,\}} & 1,320,500 & with commas \\
+        \cmd{\{14823.4567:,.2f\}} & 14,823.46 & both together \\
+        \cmd{\{0.04287:.1\%\}} & 4.3\,\% & as per cent \\
+        \cmd{\{943:>10\}} & \hspace*{0.75cm}943 & ten places, right \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \vspace{15pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{num}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut What \texttt{//} and \texttt{\%} are good for]
+        \footnotesize 350 tickets in batches of 100: \cmd{350 // 100} gives 3 full batches, and \cmd{350 \% 100} leaves 50 tickets.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Brackets save money]
+        \footnotesize 1,190 euros include 19\,\% VAT. The net price is \cmd{1190 / (1 + 0.19)}, that is 1,000.00. Without brackets you get 1,190.19.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 1, sections 3 and 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The left table is the pocket calculator. Only two lines are new: \texttt{//} and \texttt{\%}. They are the division with a remainder from primary school.\par
+  \textbf{The right table} belongs to the orange gap on lecture slide \aidalecno{program}. The value itself does not change, only its look.\par
+  \textbf{Question for the room:} ``You see 73.4 per cent in the report. Which number does Python store?'' About 0.734. The format code multiplies by 100 and adds the sign.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Cleaning text}{Names, addresses and codes often arrive with extra spaces and random capital letters.}
+  \app{textmethods}{types}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}L{2.3cm}L{3.15cm}L{4.5cm}Y@{}}
+    \toprule
+    \textbf{Code} & \textbf{What it does} & \textbf{Example} & \textbf{Result} \\
+    \midrule
+    \cmd{.strip()} & cuts spaces at the ends & \cmd{"\ \ refund ".strip()} & \cmd{"refund"} \\
+    \cmd{.lower()} & writes small letters & \cmd{"Help@Example.COM".lower()} & \cmd{"help@example.com"} \\
+    \cmd{.replace(a, b)} & puts \cmd{b} in place of \cmd{a} & \cmd{"v1.0".replace(".", "-")} & \cmd{"v1-0"} \\
+    \cmd{.split(sep)} & cuts text into a list & \cmd{"SKU-3491-RED".split("-")} & \cmd{["SKU", "3491", "RED"]} \\
+    \cmd{sep.join(list)} & glues a list together & \cmd{",".join(["a", "b", "c"])} & \cmd{"a,b,c"} \\
+    \cmd{.startswith(a)} & begins with \cmd{a}? & \cmd{"SKU-3491".startswith("SKU")} & \cmd{True} \\
+    \cmd{a in text} & contains \cmd{a}? & \cmd{"@" in "x@y"} & \cmd{True} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{txt}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The original does not change]
+        \footnotesize \cmd{email.lower()} gives new text, and \cmd{email} stays as it is. To keep the result, store it: \mbox{\cmd{email = email.lower()}}
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut One after the other]
+        \footnotesize You can write several steps in a row, from left to right: \cmd{email.strip().lower()}.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 1, section 6}
+  \note{\textbf{About 2 minutes, only if somebody asks.} These are everyday tools for names and product numbers. Nobody needs the table by heart.\par
+  \textbf{An example:} ``Mueller'', ``MUELLER'' and ``mueller '' with a space at the end are three different texts for a computer. After \texttt{strip} and \texttt{lower} they are the same. But is it the same customer? Only the customer number can tell.\par
+  \textbf{Question for the room:} ``How do you get the colour out of \texttt{sku = "SKU-3491-RED"}?'' Cut it at the hyphen and take the last part: \texttt{sku.split("-")[-1]}.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faCodeBranch}{Decide and repeat}{conditions, loops, the night run, errors}
+
+% ------------------------------------------------------------------
+\begin{frame}{What can follow \texttt{if}?}{Every condition ends up as true or false.}
+  \app{conditions}{ifelse}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.585\textwidth}
+      \renewcommand{\arraystretch}{1.5}
+      \begin{tabularx}{\textwidth}{@{}L{2.15cm}L{2.55cm}Y@{}}
+        \toprule
+        \textbf{Code} & \textbf{True if ...} & \textbf{Example} \\
+        \midrule
+        \cmd{a == b} & both are equal & \cmd{5 == 5} \\
+        \cmd{a != b} & they are different & \cmd{5 != 3} \\
+        \cmd{a < b}, \cmd{a <= b} & smaller, at most & \cmd{5 <= 5} \\
+        \cmd{a > b}, \cmd{a >= b} & larger, at least & \cmd{0.94 >= 0.9} \\
+        \cmd{a in b} & \cmd{b} contains \cmd{a} & \cmd{"a" in "cat"} \\
+        \cmd{x and y} & both are true & \cmd{vip and conf < 0.8} \\
+        \cmd{x or y} & at least one is true & \cmd{refund or vip} \\
+        \cmd{not x} & \cmd{x} is false & \cmd{not done} \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.385\textwidth}
+      \begin{badbox}[\strut One equals sign or two?]
+        \footnotesize \cmd{=} gives a value a name. \cmd{==} asks whether two values are equal.
+      \end{badbox}
+      \vspace{3pt}
+      \begin{infobox}[\strut What counts as false]
+        \footnotesize \cmd{0}, \cmd{0.0}, \cmd{None} and everything empty: \cmd{""}, \cmd{[]}, \cmd{\{\}}. All other values count as true, also \cmd{"0"} and \cmd{[0]}.
+      \end{infobox}
+      \vspace{3pt}
+      \begin{warnbox}[\strut Zero is a value]
+        \footnotesize \cmd{if count:} skips a count of 0. To ask ``is there a value?'', write \mbox{\cmd{if count is not None:}}
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 2, section 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The boxes on the right show common mistakes.\par
+  \textbf{An example for the last box:} a function returns the number of open tickets. Today it is 0, good news. The line \texttt{if count:} treats this like ``no answer'', and the report says ``no data''.\par
+  \textbf{Question for the room:} ``A discount for more than ten orders \emph{or} for a VIP, but never with open invoices. How do you write this?'' \texttt{if (orders > 10 or vip) and not open\_invoices:}. The brackets are necessary.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Loop patterns that you will meet again}{All patterns are from Notebooks 2 and 3.}
+  \app{looppatterns}{forloop}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}L{5.6cm}L{3.85cm}Y@{}}
+    \toprule
+    \textbf{Code} & \textbf{In words} & \textbf{Example} \\
+    \midrule
+    \cmd{for t in tickets:} & one element after the other & T-100, T-101, T-102, T-103 \\
+    \cmd{for i in range(5):} & count & 0, 1, 2, 3, 4 \\
+    \cmd{for i, t in enumerate(tickets, 1):} & with a running number & 1 T-100, 2 T-101, ... \\
+    \cmd{for a, b in zip(names, prices):} & two lists side by side & pairs: a name and its price \\
+    \cmd{while tries < 5 and not ok:} & as long as this is true & at most five attempts \\
+    \cmd{break} & leave the loop at once & at the first low score \\
+    \cmd{continue} & skip the rest of this round & for a value of 0 or less \\
+    \cmd{[x for x in values if x > 0]} & a new list in one line & [12, 8, 15, 22, 18] \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{\cmd{while} means ``again, until it works''. Count the attempts yourself: \cmd{tries += 1}.}
+  \source{Notebook 2, sections 3 to 5, and Notebook 3, sections 6 and 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first line is enough for most programs.\par
+  \textbf{The last line} is called a \emph{list comprehension}. Read it from the middle: for every x in the values, if x is larger than 0, put x into a new list. The values in the notebook are 12, \minus3, 8, \minus1, 15, 0, 22, \minus7 and 18.\par
+  \textbf{Question for the room:} ``What if nobody counts the tries in the while loop?'' Then it may never end. In Colab you press the stop button.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The night run in code}{The rules differ from those on slide \aidalecno{ifelse}: here certain words and VIP customers count too.}
+  \app{triage}{together}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.545\textwidth}
+\begin{lstlisting}[language=Python]
+WORDS = ("urgent", "escalate", "lawyer", "refund")
+counts = {"auto-respond": 0, "draft-for-agent": 0,
+          "human-only": 0, "errors": 0}
+for msg, conf, is_vip in batch:  # batch: the table
+    try:
+        text = msg.lower()       # fails for None
+        alarm = any(w in text for w in WORDS)
+        if alarm or (is_vip and conf < 0.8):
+            decision = "human-only"
+        elif conf >= 0.9:
+            decision = "auto-respond"
+        else:
+            decision = "draft-for-agent"
+        counts[decision] += 1
+    except AttributeError:
+        counts["errors"] += 1
+print(counts)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.425\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.3}
+      \begin{tabularx}{\textwidth}{@{}Ycl@{}}
+        \toprule
+        \textbf{Message} \ ({\color{cOrange}\faCrown} VIP) & \textbf{conf} & \textbf{Answer} \\
+        \midrule
+        How do I export my data? & 0.94 & the bot \\
+        ESCALATE: my acc... \,{\color{cOrange}\faCrown} & 0.31 & a person \\
+        Can I get a refund? & 0.68 & a person \\
+        URGENT! billing... \,{\color{cOrange}\faCrown} & 0.55 & a person \\
+        Hello & 0.99 & the bot \\
+        \cmd{None} (nothing in it) & 0.40 & error \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{5pt}
+      \begin{keybox}[\strut The result]
+        \footnotesize 2 for the bot, 0 drafts, 3 for people, 1 error. The bad line did not stop the run.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 2, section 8}
+  \note{\textbf{About 3 minutes, only if somebody asks.} This is the program of slide \aidalecno{together}. In the notebook, \texttt{WORDS} is called \texttt{ESCALATION\_WORDS}, and the cell with the \texttt{batch} must run first.\par
+  \textbf{The strictest rule stands first:} if a word like ``refund'' appears, a person answers, however sure the bot is.\par
+  \textbf{Question for the room:} ``Why is the sixth message an error?'' It is \texttt{None}, and \texttt{None} has no \texttt{lower}.\par
+  \textbf{The limit:} ``I do \emph{not} want a refund'' also goes to a person. Single words are a rough rule.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Eight error messages and what they want to tell you}{The last line of the message. The wording is from Python 3.11, other versions differ a little.}
+  \app{errortable}{errors}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}L{7.35cm}L{3.35cm}Y@{}}
+    \toprule
+    \textbf{Message} & \textbf{Usual cause} & \textbf{What helps} \\
+    \midrule
+    \cmd{SyntaxError: expected \sq :\sq} & colon or bracket missing & look at the small arrow \\
+    \cmd{IndentationError: expected an indented block} & four spaces missing & indent with Tab \\
+    \cmd{NameError: name \sq tickets\_totl\sq\ is not defined} & typo, or cell not run yet & run all from the top \\
+    \cmd{TypeError: can only concatenate str ...} & text and number mixed & \cmd{int()} or an f-string \\
+    \cmd{ValueError: could not convert string to float} & the text is no number & \cmd{try} and \cmd{except} \\
+    \cmd{IndexError: list index out of range} & the list is shorter & check \cmd{len(tickets)} \\
+    \cmd{KeyError: \sq industry\sq} & no such name inside & \cmd{.get("industry")} \\
+    \cmd{AttributeError: \sq NoneType\sq\ object has no ...} & the value is \cmd{None} & look one step back \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{First the last line, then the arrow, then the line above. In most cases, that is enough.}
+  \source{Notebooks 1 to 4. The messages were produced with the same mistakes}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The word before the colon is the kind of error, the text after it is the detail. Search the internet with this line, but without your own names.\par
+  \textbf{The most frequent one in a notebook} is the \texttt{NameError}. Mostly the cell with the name has not run yet. ``Restart session and run all'' solves it.\par
+  \textbf{Question for the room:} ``Which of these errors appear before the program has started?'' The first two. Python reads the whole cell first and cannot understand it.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faLayerGroup}{Organise data}{lists, dictionaries, counting and grouping}
+
+% ------------------------------------------------------------------
+\begin{frame}{Lists: get, cut out, change}{\texttt{tickets = ["T-100", "T-101", "T-102", "T-103"]} and \texttt{latency\_ms} with ten response times}
+  \app{listtable}{listdict}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.475\textwidth}
+      \begin{tabularx}{\textwidth}{@{}L{3.0cm}Y@{}}
+        \toprule
+        \textbf{Get} & \textbf{Result} \\
+        \midrule
+        \cmd{tickets[0]} & \cmd{"T-100"}, the first \\
+        \cmd{tickets[-1]} & \cmd{"T-103"}, the last \\
+        \cmd{latency\_ms[0:3]} & \cmd{[180, 195, 210]} \\
+        \cmd{latency\_ms[-3:]} & \cmd{[199, 217, 188]} \\
+        \cmd{len(tickets)} & 4 \\
+        \cmd{"T-102" in tickets} & \cmd{True} \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \begin{tabularx}{\textwidth}{@{}L{3.3cm}Y@{}}
+        \toprule
+        \textbf{Change} & \textbf{What happens} \\
+        \midrule
+        \cmd{tickets.append(x)} & adds \cmd{x} at the end \\
+        \cmd{tickets.insert(0, x)} & puts \cmd{x} in front \\
+        \cmd{tickets.remove(x)} & removes the first \cmd{x} \\
+        \cmd{tickets.pop()} & takes out the last one \\
+        \cmd{tickets.sort()} & sorts this list itself \\
+        \cmd{sorted(tickets)} & gives a new, sorted list \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \vspace{14pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{lst}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The end does not count]
+        \footnotesize \cmd{[0:3]} takes the positions 0, 1 and 2. So you get exactly three values: 3 minus 0.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A second name is not a copy]
+        \footnotesize \cmd{b = a} gives one list two names (slide \aidalecno{arrow}). A real second list needs \mbox{\cmd{b = a.copy()}}.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 3, sections 2 to 5 and 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} On the left nothing changes, you only look. On the right the list itself changes, except in the last line.\par
+  \textbf{A trap:} \texttt{numbers = numbers.sort()}. It sorts the list but gives back \texttt{None}. Write \texttt{numbers.sort()} alone, or \texttt{numbers = sorted(numbers)}.\par
+  \textbf{Question for the room:} ``How do you get the last ten lines of a log?'' With \texttt{lines[-10:]}.\par
+  \textbf{Good to know:} \texttt{.copy()} copies only the outer list. For lists inside lists there is \texttt{deepcopy}, see Notebook~3, section~11.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Dictionaries: strict or forgiving}{Square brackets stop the program if a name is missing. \texttt{.get()} lets it go on.}
+  \app{dicttable}{nested}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+customer = {"customer_id": "C-00482", "plan": "Premium"}
+
+customer["plan"]                      # 'Premium'
+customer.get("industry")              # None
+customer.get("industry", "unknown")   # 'unknown'
+# customer["industry"] stops: KeyError: 'industry'
+
+customer["country"] = "DE"            # add or change
+
+def extract_reply(resp):              # may be incomplete
+    choices = resp.get("choices") or []
+    if not choices:
+        return None
+    message = choices[0].get("message") or {}
+    return message.get("content")
+
+extract_reply({"choices": []})        # None, no crash
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cNavy]{\faLock\ \ Square brackets: strict}
+        \footnotesize The program stops if the name is missing. Good when the value \emph{must} be there.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cTeal]{\faHandPaper\ \ \texttt{.get()}: forgiving}
+        \footnotesize You get \cmd{None} or your own default value, and the program goes on.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faExclamationTriangle\ \ There, but empty}
+        \footnotesize If the name exists with the value \cmd{None}, the default does not help. That is why the code says \cmd{or []}.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 4, sections 1, 2, 3 and 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The function walks the same path as lecture slide \aidalecno{nested}. If a part is missing, it gives back \texttt{None}.\par
+  \textbf{Its limit:} it still expects a dictionary. If the service sends an error page as plain text, the program stops.\par
+  \textbf{Question for the room:} ``When is a crash better than a default value?'' When the value decides about money. A missing price must not silently become 0.\par
+  \textbf{Good to know:} \texttt{for key, value in customer.items():} gives all names and values, pair by pair.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Counting and grouping in code}{The ten messages of slide \aidalecno{counting}}
+  \app{countcode}{counting}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.625\textwidth}
+\begin{lstlisting}[language=Python]
+events = [("Email", "negative"), ("Chat", "positive"),
+          ("Email", "positive"), ("Phone", "negative"),
+          ("Chat", "positive"), ("Email", "neutral"),
+          ("Chat", "negative"), ("Web", "positive"),
+          ("Phone", "negative"), ("Chat", "positive")]
+
+counts = {}
+for channel, sentiment in events:
+    counts[sentiment] = counts.get(sentiment, 0) + 1
+print(counts)  # {'negative': 4, 'positive': 5, 'neutral': 1}
+
+grouped = {}
+for channel, sentiment in events:
+    grouped.setdefault(channel, []).append(sentiment)
+print(grouped["Phone"])    # ['negative', 'negative']
+print(len(grouped["Chat"]))   # 4
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.345\textwidth}
+      \begin{card}[cTeal]{\faPlus\ \ Counting: one line}
+        \footnotesize Read it from right to left. Take the old number, or 0 if there is none. Add 1. Store it under the name.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cNavy]{\faObjectGroup\ \ Grouping: one line}
+        \footnotesize If the channel is new, start an empty list. Then add the message to it.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cGray]{\faForward\ \ The short way}
+        \footnotesize \cmd{Counter} counts by itself. In Module 2, pandas does both.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 4, section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Every event is a pair, and the loop gives both parts a name.\par
+  \textbf{Play the first rounds on the board.} The dictionary is empty. ``negative'' is new, so the old number is 0, and we store 1. ``positive'' is new too. At the third event ``positive'' is there already, and 1 becomes 2.\par
+  \textbf{Question for the room:} ``How do you count the channels?'' Write \texttt{channel} instead of \texttt{sentiment} in the counting line: Email 3, Chat 4, Phone 2, Web 1.}
+\end{frame}
+
+% ==================================================================
+\appsection[cPurple]{\faTools}{Your own tools}{functions, classes, which tool when}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Functions: default values and two traps}{The function of slide \aidalecno{function}, with prices that you may change}
+  \app{args}{function}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+def call_cost(tokens_in, tokens_out,
+              price_in_per_1k=0.0006,
+              price_out_per_1k=0.0024):
+    """Cost of one call in dollars."""
+    return (tokens_in / 1000 * price_in_per_1k
+            + tokens_out / 1000 * price_out_per_1k)
+
+print(f"{call_cost(800, 200):.5f}")    # 0.00096
+print(f"{call_cost(120, 1800):.5f}")   # 0.00439
+print(f"{call_cost(800, 200, price_out_per_1k=0.004):.5f}")
+                                       # 0.00128
+
+def add(item, bag=None):               # not bag=[]
+    if bag is None:
+        bag = []
+    bag.append(item)
+    return bag
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{keybox}[\strut Default values]
+        \footnotesize You may leave the prices out. If you want another price, use its name.
+      \end{keybox}
+      \vspace{3pt}
+      \begin{badbox}[\strut Trap 1: no \texttt{return}]
+        \footnotesize Then the function gives back \cmd{None}, even if it prints a number.
+      \end{badbox}
+      \vspace{3pt}
+      \begin{badbox}[\strut Trap 2: \texttt{bag=[]}]
+        \footnotesize Then all calls share one list: \cmd{add("a")}, then \cmd{add("b")} gives \cmd{["a", "b"]}. With \cmd{None}, as here, you get \cmd{["b"]}.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 5, sections 2 and 3}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The tokens are different every time. The prices are almost always the same, so they get a default value. The text in three quotation marks explains the function.\par
+  \textbf{Trap 1 in practice:} one function in the notebook prints the 4 words of a message, the other returns the 4. Only with the second one can you calculate 100 such messages.\par
+  \textbf{Trap 2:} Python creates the list when it reads the \texttt{def} line, and all calls share it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The same class twice}{Left: written by hand. Right: with \texttt{@dataclass}, Python writes the routine parts.}
+  \app{classcode}{classes}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.4755\textwidth}
+\begin{lstlisting}[language=Python]
+class Customer:
+    def __init__(self, name, monthly_revenue):
+        self.name = name
+        self.monthly_revenue = monthly_revenue
+
+    def annual_revenue(self):
+        return self.monthly_revenue * 12
+
+acme = Customer("ACME Corp", 10_000)
+print(acme.annual_revenue())    # 120000
+print(acme)
+# <__main__.Customer object at 0x...>
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+\begin{lstlisting}[language=Python]
+from dataclasses import dataclass
+@dataclass
+class Customer:
+    name: str
+    monthly_revenue: float
+
+    def annual_revenue(self):
+        return self.monthly_revenue * 12
+
+acme = Customer("ACME Corp", 10_000)
+print(acme)    # Customer(name='ACME Corp',
+               #   monthly_revenue=10000)
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \vspace{12pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{cls}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What does \texttt{self} mean?]
+        \footnotesize ``This one object.'' You write \cmd{self} in the class. When you call \cmd{acme.annual\_revenue()}, Python puts \cmd{acme} in its place.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut When to use \texttt{@dataclass}]
+        \footnotesize When the class is mostly data. Python then writes \cmd{\_\_init\_\_}, a readable printed form, and the comparison with \cmd{==}.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 6, sections 3, 5 and 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} \texttt{\_\_init\_\_} runs when a customer is created, and stores name and revenue in the new object. \texttt{annual\_revenue} is a function inside the class, a \emph{method}.\par
+  \textbf{A common mistake} is a forgotten \texttt{self}. Typical message: ``takes 1 positional argument but 2 were given''. The one too many is the object itself.\par
+  \textbf{Question for the room:} ``What do you gain on the right?'' Fewer lines and a readable print.\par
+  \textbf{Good to know:} \texttt{str} and \texttt{float} are only hints. Python does not check them.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which tool when?}{Start with the simplest one. Change only when it becomes too small.}
+  \app{whichtool}{importing}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\textwidth}{@{}L{5.0cm}L{3.6cm}Y@{}}
+    \toprule
+    \textbf{You have ...} & \textbf{Take ...} & \textbf{Example} \\
+    \midrule
+    one calculation & a function & \cmd{call\_cost(800, 200)} \\
+    a few details with names & a dictionary & \cmd{\{"plan": "Premium"\}} \\
+    details and a few abilities & a class with \cmd{@dataclass} & \cmd{Customer("ACME Corp", 10\_000)} \\
+    many abilities, strict rules & a class written by hand & the models in Module 5 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{10pt}
+
+  \begin{tabularx}{\textwidth}{@{}L{5.0cm}L{3.6cm}Y@{}}
+    \toprule
+    \textbf{Import} & \textbf{You write later} & \textbf{When} \\
+    \midrule
+    \cmd{import math} & \cmd{math.sqrt(2)} & you want to see where a tool comes from \\
+    \cmd{import pandas as pd} & \cmd{pd.DataFrame(...)} & the package has a common short name \\
+    \cmd{from collections import Counter} & \cmd{Counter(...)} & you need only one tool from the package \\
+    \cmd{from math import *} & \cmd{sqrt(2)} & almost never: names can collide \\
+    \bottomrule
+  \end{tabularx}
+  \source{Notebook 6, section 9, and Notebook 5, section 10}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The upper table goes from simple to complex. Beginners often want to write a class at once, because it looks professional. Mostly, a function is enough.\par
+  \textbf{The lower table:} the first three forms are all fine. The star form copies all names into your notebook, and two packages can overwrite each other.\par
+  \textbf{Question for the room:} ``Python says: No module named pandas. What does this mean?'' The package is not installed on this computer. Install it once with \texttt{pip install pandas}.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{study plan, glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{How to study, and where to go from here}{The five rules are from Notebook 1. They work for the whole course.}
+  \app{study}{notebooks}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.475\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.45}
+      \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}Y@{}}
+        \toprule
+        & \textbf{Five rules for every notebook} \\
+        \midrule
+        \numdot[cNavy]{1} & Read the text first. It says why. \\
+        \numdot[cNavy]{2} & Run every cell with Shift + Enter. \\
+        \numdot[cNavy]{3} & Try every exercise before you open the solution. \\
+        \numdot[cNavy]{4} & Change a number, guess the result, run it. \\
+        \numdot[cNavy]{5} & At the end, use the checklist. What is missing? Go back. \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.45}
+      \begin{tabularx}{\textwidth}{@{}L{2.0cm}Y@{}}
+        \toprule
+        \textbf{Next} & \textbf{What you get} \\
+        \midrule
+        Quiz & five questions, ten minutes \\
+        Notebook A1 & 22 mixed tasks, about two hours \\
+        Module 2 & tables with pandas \\
+        Notebook 51 & Git, GitHub and an AI assistant \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \vspace{9pt}
+  \begin{warnbox}[\strut Stuck?]
+    \footnotesize Read the last line of the message. Restart the session and run all cells from the top. Check the type of your value with \cmd{type(x)}. Still stuck? Show somebody the cell and the complete message.
+  \end{warnbox}
+  \source{Notebook 1, section ``How to study'', README of Module 1, and Notebook 00}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The most important rule is number four. Guess first, then run. If you were right, you have understood it. If not, you have found something to learn.\par
+  \textbf{About AI assistants:} they write such small programs quickly, but in this module that takes away the exercise. A good compromise: write it yourself first, then ask the assistant what could be better, and test its answer.\par
+  \textbf{Time:} 9 to 12 hours for the six notebooks with exercises, plus about two hours for the review notebook.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The label on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Cell}{A block in a notebook. You run it with Shift + Enter.}{\applink{study}}}
+          {\term{JSON}{A text format for data, like boxes in boxes.}{\applink{dicttable}}}
+  \vfill
+  \pairrow{\term{Class}{A blueprint for objects with data and abilities.}{\applink{classcode}}}
+          {\term{List}{Values in a row. You find them by their position.}{\applink{listtable}}}
+  \vfill
+  \pairrow{\term{Dictionary}{Values that you find by name. The name is the key.}{\applink{dicttable}}}
+          {\term{Loop}{Repeats a step for every element.}{\applink{looppatterns}}}
+  \vfill
+  \pairrow{\term{f-string}{A text with gaps. Python fills in the values.}{\applink{numbers}}}
+          {\term{Module}{A file with tools that you can import.}{\applink{whichtool}}}
+  \vfill
+  \pairrow{\term{Function}{Steps with a name. Values go in, a result comes out.}{\applink{args}}}
+          {\term{Type}{The kind of a value: number, text, yes or no.}{\applink{typestable}}}
+  \vfill
+  \pairrow{\term{Index}{The position in a list. It starts at 0.}{\applink{listtable}}}
+          {\term{Variable}{A name that points at a value.}{\applink{reportcode}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} \emph{module} has two meanings. In Python it is a file with tools. In this course it is also a chapter with several notebooks.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{You change a number in a cell, but the result further down stays the same. Why?}}
+          {\question{5}{List or dictionary: the stops of a bus line, and the phone numbers of a team?}}
+  \pairline
+  \pairrow{\question{2}{\cmd{"25" + 5} stops with an error. Repair it so that the result is 30.}}
+          {\question{6}{\cmd{b = a}, and then \cmd{b.append(5)}. Both names belong to a list. Has \cmd{a} changed?}}
+  \pairline
+  \pairrow{\question{3}{The \cmd{if} asks ``at least 0.40?'', the \cmd{elif} below it ``at least 0.90?''. What goes wrong?}}
+          {\question{7}{The function \cmd{f} prints its result but has no \cmd{return}. What does \cmd{x} contain after \cmd{x = f(3)}?}}
+  \pairline
+  \pairrow{\question{4}{One of 10,000 values is the word ``missing''. What should the night program do?}}
+          {\question{8}{What is the difference between a class and an object? Give an example.}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``Yes, because both names point at the same list'' is better than ``yes''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{You have changed the cell but not run it again. Then the cells below it must run again too.}{\applink{study}}}
+          {\answer{5}{The stops are a list, because the order counts. The phone numbers are a dictionary: you search by name.}{\applink{dicttable}}}
+  \pairline
+  \pairrow{\answer{2}{\cmd{int("25") + 5}. The text becomes a number first.}{\applink{typestable}}}
+          {\answer{6}{Yes. There is only one list, and it has two names. A copy needs \cmd{a.copy()}.}{\applink{listtable}}}
+  \pairline
+  \pairrow{\answer{3}{A value of 0.95 already fits the first rule. The second one is never reached.}{\applink{conditions}}}
+          {\answer{7}{\cmd{None}. The number was only shown on the screen, not handed back.}{\applink{args}}}
+  \pairline
+  \pairrow{\answer{4}{Skip it, count it and go on. If too many are missing, do not trust the result.}{\applink{triage}}}
+          {\answer{8}{The class is the blueprint, the object is one thing built from it: \cmd{Customer} and \cmd{acme}.}{\applink{classcode}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 3 is the best one for a discussion,} because Python does not complain. The program runs and gives wrong results. The only protection is a test with values whose result you know, for example 0.95.\par
+  \textbf{A follow-up to question 2:} ``What do you get from \texttt{"25" + "5"}?'' The text 255. Two texts are put together, and there is no error message at all.}
+\end{frame}
+
+\end{document}

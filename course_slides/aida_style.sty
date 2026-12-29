@@ -1,8 +1,9 @@
 % ============================================================
-% AI-Driven Automation -- shared look of the two lecture decks
+% AI-Driven Automation -- shared look of the lecture decks
 % Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
 % ------------------------------------------------------------
-% Used by 01_ai_assisted_coding.tex and 02_llms_rag_agentic_ai.tex.
+% Used by 01_ai_assisted_coding.tex, 02_llms_rag_agentic_ai.tex and the
+% module decks module_01_... to module_20_... (their extra commands: see the end).
 % Keep this file next to the .tex files (also on Overleaf).
 %
 % Two kinds of slides:
@@ -18,7 +19,7 @@
 % The IDs are assigned automatically; run pdflatex three times after changes.
 % ============================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{aida_style}[2026/12/24 AI-Driven Automation lecture look]
+\ProvidesPackage{aida_style}[2026/12/29 AI-Driven Automation lecture look]
 
 \RequirePackage[utf8]{inputenc}\RequirePackage[T1]{fontenc}\RequirePackage[english]{babel}
 \RequirePackage[default,semibold]{sourcesans}
@@ -199,12 +200,15 @@
     \end{tikzpicture}
     \note{#5}
   \end{frame}}
+\gdef\aidamodulelabel{}                    % set by \moduledeck
 \newcommand{\aidatitleslide}{%
   \begin{frame}[plain,noframenumbering]
     \begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)}]
       \fill[cDeep] (-0.1,-0.1) rectangle (\paperwidth+0.4pt,\paperheight+0.1cm);
       \aida@net
       \fill[cOrangeB] (1.1,7.05) rectangle ++(1.1,0.07);
+      \ifx\aidamodulelabel\@empty\else
+        \node[anchor=west,inner sep=0pt,text=cOrangeB,font=\small\bfseries] at (2.42,7.085) {\strut\aidamodulelabel};\fi
       \node[anchor=north west,inner sep=0pt,text=white,font=\fontsize{29}{33}\selectfont\bfseries,align=left] at (1.1,6.72) {\strut\inserttitle\strut};
       \node[anchor=north west,inner sep=0pt,text=white!82!cBlue,font=\large,align=left,text width=9.6cm] at (1.1,4.2) {\insertsubtitle};
       \node[anchor=south west,inner sep=0pt,text=white,font=\normalsize,align=left] at (1.1,1.5) {\textbf{\insertauthor}\\[1pt]\small\color{white!75!cBlue}\insertinstitute};
@@ -250,7 +254,9 @@
   \section*{Appendix \Alph{aidaappsec}: #3}%
   \begin{frame}[plain,noframenumbering]
     \hypertarget{appsec:\Alph{aidaappsec}}{}%
-    \aida@setidx{\footnotesize}{2.2pt}\ifdim\aida@idxht>5.6cm \aida@setidx{\fontsize{8.5}{10.3}\selectfont}{1.6pt}\fi
+    \ifx\aidamodulelabel\@empty\aida@setidx{\footnotesize}{2.2pt}\else\aida@setidx{\normalsize}{7pt}%
+      \ifdim\aida@idxht>5.6cm \aida@setidx{\small}{5pt}\fi\fi
+    \ifdim\aida@idxht>5.6cm \aida@setidx{\fontsize{8.5}{10.3}\selectfont}{1.6pt}\fi
     \ifdim\aida@idxht>5.6cm \aida@setidx{\scriptsize}{1pt}\fi
     \begin{tikzpicture}[remember picture,overlay,x=1cm,y=1cm,shift={(current page.south west)}]
       \fill[cGrayL] (-0.1,-0.1) rectangle (\paperwidth+0.4pt,\paperheight+0.1cm);
@@ -265,13 +271,15 @@
 \RequirePackage{multicol}
 % card on the overview page: \appcard{colour}{x}{y}{letter}{icon}{title}{one line}   (inside a canvas; size in cm: \aidacardw x \aidacardh)
 \newcommand{\aidacardw}{7.2}\newcommand{\aidacardh}{1.5}
+\newcommand{\aidalinkarea}[2]{\makebox[#1]{\rule{0pt}{#2}}}   % invisible box: makes a whole card or row a link
 \newcommand{\appcard}[7]{%
   \fill[#1!9,rounded corners=5pt] (#2,#3) rectangle ++(\aidacardw,-\aidacardh);
   \fill[#1,rounded corners=5pt] (#2,#3) rectangle ++(1.05,-\aidacardh);
-  \node[text=white,font=\Large\bfseries,inner sep=0pt] at ($(#2,#3)+(0.525,-\aidacardh/2+0.24)$) {\hyperlink{appsec:#4}{\color{white}\strut#4}};
+  \node[text=white,font=\Large\bfseries,inner sep=0pt] at ($(#2,#3)+(0.525,-\aidacardh/2+0.24)$) {\strut#4};
   \node[text=white!75!#1,font=\small,inner sep=0pt] at ($(#2,#3)+(0.525,-\aidacardh/2-0.36)$) {#5};
   \node[anchor=west,inner sep=0pt] at ($(#2,#3)+(1.28,-\aidacardh/2)$) {\begin{minipage}{\dimexpr\aidacardw cm-1.5cm\relax}\raggedright\hyphenpenalty=10000
-    {\normalsize\bfseries\hyperlink{appsec:#4}{\color{cInk}\strut#6}\par}\vspace{1pt}{\scriptsize\color{cGray}\strut#7\strut\par}\end{minipage}};}
+    {\normalsize\bfseries\color{cInk}\strut#6\par}\vspace{1pt}{\scriptsize\color{cGray}\strut#7\strut\par}\end{minipage}};
+  \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (#2,#3) {\hyperlink{appsec:#4}{\aidalinkarea{\aidacardw cm}{\aidacardh cm}}};}
 
 % ---------- Note pages (second screen) -----------------------
 \setbeamerfont{note page}{size=\footnotesize}
@@ -447,6 +455,91 @@
   \node[anchor=west,inner sep=0pt,text=#1,font=\fontsize{17}{17}\selectfont] at ($(#2,#3)+(0.28,-0.55)$) {\makebox[0.75cm][c]{#6}};
   \node[anchor=west,inner sep=0pt,font=\large\bfseries,text=cInk] at ($(#2,#3)+(1.2,-0.55)$) {\strut #7};
   \node[anchor=north west,inner sep=0pt,align=left,text width=#4cm-0.6cm,font=\normalsize,text=cGray] at ($(#2,#3)+(0.3,-1.02)$) {\strut#8};}
+
+% ---------- Module decks: module_01_... to module_20_... -----
+% One short deck per module folder. They use everything above, plus the pieces below.
+%   \moduledeck{5}                                 number of the module, shown on the title slide
+%   \partcard[colour]{x}{w}{number}{icon}{title}{text}         roadmap: card of a part (3.1 cm high)
+%   \laststrip{y}{text}                            roadmap: strip below the cards
+%   \wrapup                                        starts the wrap-up (no dark slide)
+%   \remembercard{column 0-2}{row 0-1}{number}{colour}{title}{text}     "Six things to remember"
+%   \nbrow[colour]{y}{label}{address}{title}{what you do there}{time}   row of the last slide, 1.1 cm high;
+%                                                  address: \colab{path.ipynb} or \repofile{path}
+%   \nbrowc[colour]{y}{label}{address}{title}{what you do there}{time}  the same in one line, 0.64 cm high,
+%                                                  for modules with more than four notebooks (step 0.71, at most 7 rows)
+%   \moduleclosing{one line}{folder}{speaker note} dark closing slide
+%   \appoverview{cards}{speaker note}              first page of the appendix, cards made with \appcard
+%                                                  (7.2 x 2.3 cm: x = 0 or 7.5, y = 0 or -2.6)
+%   \codecard[colour]{x}{y}{w}{h}{file name}{code} window with a few lines of code (inside a canvas): lines end with \\,
+%                                                  \ind = 4 spaces, colours: \pykw{for} \pystr{"text"} \pycom{\# note}
+%   \iconitem{icon}{text}                          text with a hanging indent
+%   \minus10                                       minus sign in the text font (\textminus is not in the font)
+%   \pairrow{left}{right}, \pairline               glossary and self-test: two entries side by side, thin line
+\newcommand{\moduledeck}[1]{\gdef\aidamodulelabel{MODULE #1}}
+\newcommand{\wrapup}{\section{Wrap-up}\colorlet{aidapartcolor}{accent}\gdef\aidapartname{WRAP-UP}}
+\newcommand{\repourl}{https://github.com/ChrisW09/Python-for-AI-Driven-Automation}
+\newcommand{\repofile}[1]{\repourl/blob/main/#1}
+\newcommand{\repofolder}[1]{\repourl/tree/main/#1}
+\newcommand{\colab}[1]{https://colab.research.google.com/github/ChrisW09/Python-for-AI-Driven-Automation/blob/main/#1}
+\newcommand{\partcard}[7][accent]{%
+  \fill[#1!10,rounded corners=6pt] (#2,0) rectangle ++(#3,-3.1);
+  \node[anchor=base west,inner sep=0pt,text=#1] at (#2+0.3,-0.82) {\tileicon[19]{#5}};
+  \node[anchor=base east,inner sep=0pt,text=#1,font=\LARGE\bfseries] at (#2+#3-0.3,-0.82) {#4};
+  \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (#2+0.3,-1.5) {\strut#6};
+  \node[anchor=north west,inner sep=0pt,align=left,text width=#3cm-0.6cm,font=\normalsize,text=cGray] at (#2+0.3,-1.72) {\strut#7\strut};}
+\newcommand{\laststrip}[2]{%
+  \fill[cGrayL,rounded corners=5pt] (0,#1) rectangle ++(14.7,-0.95);
+  \node[font=\normalsize,inner sep=0pt] at (7.35,#1-0.475) {\strut#2};}
+\newcommand{\remembercard}[6]{%
+  \begin{scope}[shift={(#1*5.0,-#2*2.6)}]
+    \fill[#4!10,rounded corners=6pt] (0,-0.05) rectangle (4.7,-2.4);
+    \node[circle,fill=#4,text=white,font=\normalsize\bfseries,minimum size=0.68cm,inner sep=0pt] at (0.6,-0.6) {#3};
+    \node[anchor=west,font=\normalsize\bfseries,inner sep=0pt] at (1.12,-0.6) {\strut#5};
+    \node[anchor=north west,align=left,text width=4.15cm,font=\normalsize,text=cGray,inner sep=0pt] at (0.3,-1.11) {\strut#6\strut};
+  \end{scope}}
+\newcommand{\nbrow}[7][accent]{%
+  \fill[#1!9,rounded corners=5pt] (0,#2) rectangle ++(14.7,-1.1);
+  \fill[#1,rounded corners=5pt] (0,#2) rectangle ++(1.75,-1.1);
+  \node[text=white,font=\normalsize\bfseries,inner sep=0pt] at (0.875,#2-0.55) {\strut#3};
+  \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (2.05,#2-0.45) {\color{cInk}#5};
+  \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (2.05,#2-0.89) {#6};
+  \node[anchor=east,inner sep=0pt,font=\small,text=cGray] at (14.4,#2-0.55) {\strut#7};
+  \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (0,#2) {\href{#4}{\aidalinkarea{14.7cm}{1.1cm}}};}
+\newcommand{\nbrowc}[7][accent]{%
+  \fill[#1!9,rounded corners=4pt] (0,#2) rectangle ++(14.7,-0.64);
+  \fill[#1,rounded corners=4pt] (0,#2) rectangle ++(1.75,-0.64);
+  \node[text=white,font=\small\bfseries,inner sep=0pt] at (0.875,#2-0.32) {\strut#3};
+  \node[anchor=west,inner sep=0pt] at (2.0,#2-0.32) {\strut{\small\bfseries\color{cInk}#5}\hspace{0.8em}{\footnotesize\color{cGray}#6}};
+  \node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (14.45,#2-0.32) {\strut#7};
+  \node[anchor=north west,inner sep=0pt,outer sep=0pt] at (0,#2) {\href{#4}{\aidalinkarea{14.7cm}{0.64cm}}};}
+\newcommand{\moduleclosing}[3]{%
+  \aidaclosing{Questions?}{#1}{%
+    \textbf{Prof.\ Dr.\ Christoph Weisser}\\[3pt]
+    \faEnvelope[regular]\ \ \href{mailto:christoph.weisser@hsbi.de}{\color{white!85!cBlue}christoph.weisser@hsbi.de}\\[3pt]
+    Bielefeld School of Business, HSBI}{%
+    \textbf{Notebooks and slides of this module}\\[3pt]
+    \makebox[1.5em][l]{\faGithub}\href{\repofolder{#2}}{\color{white!85!cBlue}github.com/ChrisW09/}\\
+    \hspace*{1.5em}\href{\repofolder{#2}}{\color{white!85!cBlue}Python-for-AI-Driven-Automation}\\[3pt]
+    \makebox[1.5em][l]{\faFolderOpen}\href{\repofolder{#2}}{\color{white!85!cBlue}\texttt{\detokenize{#2}/}}}{#3}}
+\newcommand{\appoverview}[2]{%
+  \begin{frame}{Appendix: the details}{Same order as the lecture. Click a card to jump to its slides.}
+    \hypertarget{app:overview}{}\bookmark[level=2,dest={app:overview}]{Appendix: overview}\appnoid
+    \renewcommand{\aidacardh}{2.3}\begin{canvas}{5.0}#1\end{canvas}
+    \note{#2}
+  \end{frame}}
+\newcommand{\pykw}[1]{{\color{pyKw}\bfseries#1}}
+\newcommand{\pystr}[1]{{\color{pyStr}#1}}
+\newcommand{\pycom}[1]{{\color{cGray}#1}}
+\newcommand{\ind}{\phantom{xxxx}}
+\newcommand{\codecard}[7][cNavy]{%
+  \fill[cGrayL,rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);
+  \begin{scope}\clip[rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);\fill[#1] (#2,#3) rectangle ++(#4,-0.62);\end{scope}
+  \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at ($(#2,#3)+(0.3,-0.31)$) {\strut #6};
+  \node[anchor=north west,inner sep=0pt,align=left,font=\ttfamily\small] at ($(#2,#3)+(0.3,-0.86)$) {\strut #7\strut};}
+\newcommand{\minus}{\textendash}
+\newcommand{\iconitem}[2]{{\hangindent=1.6em\hangafter=1\noindent\makebox[1.6em][l]{#1}#2\par}}
+\newcommand{\pairrow}[2]{\begin{columns}[T,onlytextwidth]\begin{column}{0.475\textwidth}#1\end{column}\begin{column}{0.475\textwidth}#2\end{column}\end{columns}}
+\newcommand{\pairline}{\vspace{1pt}\vfill{\color{cGray!30}\hrule height 0.5pt}\vfill\vspace{4pt}}
 
 \graphicspath{{images/}}
 \endinput

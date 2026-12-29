@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Real-world I/O](../03_real_world_io/)  ·  [🏠 Course home](../README.md)  ·  [Machine Learning ▶](../05_machine_learning/)
 
+> 🎓  **Lecture slides:** [Web Scraping](../course_slides/module_04_webscraping.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Get data *off the web* responsibly — parse HTML yourself when the page is simple, reach for a managed API when pages fight back, and always prefer a clean open API when one exists. By the end you can pick the right tool for any "I need data from that website" problem and use it politely.
 
 **Estimated time:** ~4 hours (three lessons of ~60–70 min each, plus exercises).

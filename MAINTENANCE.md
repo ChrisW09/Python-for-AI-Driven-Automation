@@ -17,6 +17,7 @@ Work through the table; most quarters most rows need nothing.
 | **Decision-model guide** | The facts carry the date in the note at the top of the guide. Check addresses, models, prices, limits and aliases (§1, §2, `SERVICES` in §4, prices in §8), the request formats (§3), the formulas for `confidence` (§6), the warnings of the providers (§9) and new studies (§10); §11 has a command that lists all decision models on OpenRouter. The introductions of NB 54 and of the module README repeat a few facts (first model, number of models), and NB 54 §10 names the Ollama model and commands. With Ollama installed, run §7 with `TDM_SERVICE=ollama` and compare it with the recorded output. The paths to the four paid services have never been tested with a real key | [`20_typed_decision_models/A1_tdm_guide.ipynb`](./20_typed_decision_models/A1_tdm_guide.ipynb) |
 | **DeepTab** | Version claim (v2 split-config API) matches the released package | [`12_deeptab/`](./12_deeptab/) |
 | **CAFE** | Package API + [cafe-ai.de](https://cafe-ai.de) links | [`18_compound_ai_evaluation/`](./18_compound_ai_evaluation/) |
+| **Lecture decks of the modules** | The decks repeat facts of the notebooks (prices, limits, product names, dates of the EU AI Act), so change both together. `grep -nE "as of\|(January\|February\|March\|April\|May\|June\|July\|August\|September\|October\|November\|December) 20[0-9]{2}" course_slides/module_*.tex` lists the dated lines. Most of them are in Modules 4, 8, 10, 12, 16, 19 and 20. Build the PDFs again afterwards | [`course_slides/`](./course_slides/) |
 | **EU AI Act section** | Obligation dates phrased as future become past as they arrive (next milestones: Annex III high-risk, 2 Dec 2027; Annex I embedded, 2 Aug 2028) | [`16_business_ai/52_bpm_governance_poc_mvp.ipynb`](./16_business_ai/52_bpm_governance_poc_mvp.ipynb) §5 |
 | **Colab claims** | "Colab ships PyTorch preinstalled" and friends still true | root `README.md`, Module 6 |
 | **Optional requirements** | Commented pins in `requirements.txt` still install cleanly on a fresh venv (spot-check the ones you touch) | [`requirements.txt`](./requirements.txt) |
@@ -94,6 +95,11 @@ changes, also rerun `scripts/generate_course_images.py` for its infographics.
 
 - **Prose numbers must match printed output.** If a cell prints `+1.8 pp`, the paragraph below it says +1.8, not +1.9. After re-execution, re-read the surrounding prose.
 - **Intentional bugs are content.** 🐞 Debug-me cells and anything marked "Buggy on purpose" / "💥" *should* error in committed output — don't "fix" them.
+- **The module decks repeat numbers from the notebooks.** `course_slides/module_NN_<folder>.tex` names the notebook and section
+  of a number in the source line of the slide or in a comment. If a re-run changes an output, search the deck of the module for the old number,
+  change it, and rebuild with `make -C course_slides module_NN_<folder>.pdf`. Afterwards look at the changed slides: text that is too long
+  for its box gives no error, only the word `Overfull` in `course_slides/build/*.log`, and sometimes not even that.
+  The cross-reference check (gate 4) also tests the addresses in the decks, and that every module has one.
 - **Audit the sibling.** Most lessons have a fast-track mirror; a defect found in one almost always lives in the other.
 - **Some diagrams are drawn by a script.** `scripts/draw_diagrams.py` draws ten diagrams of Notebooks 2–5 and 7–9
   (seven of them also stand in the fast track) and the four of Module 2 A6 and A7, and puts them into the notebooks. Change the script and run it again, not the

@@ -2,6 +2,8 @@
 
 > 🧭  [◀ AI Engineering](../08_ai_engineering/)  ·  [🏠 Course home](../README.md)  ·  [Agents, Tools & MCP ▶](../10_agents_tools_mcp/)
 
+> 🎓  **Lecture slides:** [Building AI Prototypes](../course_slides/module_09_building_ai_pocs.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Give the technical depth to actually build LLM-powered prototypes end-to-end. Module 8 (AI Engineering) taught you how the pieces fit; this module is the *deep version* — the vibe-coding workflow, full RAG pipeline, vector-DB landscape, agentic AI mechanics, and progressive POCs that take you from a one-file Streamlit app to a 3-tier ML application. One running scenario — **ChurnScope**, a churn-radar tool for a small SaaS company — threads through all four notebooks, growing from a "Hello, Streamlit" skeleton into a RAG-grounded, agent-driven system.
 
 **Estimated time:** 12–16 hours, including the exercises. (The time budget at the top of each notebook covers the main part only.)

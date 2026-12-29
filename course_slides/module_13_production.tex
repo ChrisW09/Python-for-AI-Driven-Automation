@@ -1,0 +1,1273 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% From Notebook to Production -- lecture deck for Module 13 (folder 13_production)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% Two running examples, both from the notebooks: the small package costkit (Notebook 45)
+% and the weekly support report (Notebook 46, simulated ticket numbers).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\usetikzlibrary{decorations.pathmorphing}                 % wavy line of the proofreaders
+% sheet of a calendar: \monday{x}{height}{colour}{date}{first line}{second line}{what stands at the bottom}
+\newcommand{\monday}[7]{%
+  \fill[#3!9,rounded corners=6pt] (#1,0) rectangle ++(3.5,-#2);
+  \begin{scope}\clip[rounded corners=6pt] (#1,0) rectangle ++(3.5,-#2);\fill[#3] (#1,0) rectangle ++(3.5,-0.75);\end{scope}
+  \node[text=white,font=\normalsize\bfseries,inner sep=0pt] at (#1+1.75,-0.375) {\strut Monday};
+  \node[anchor=base,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries] at (#1+1.75,-1.58) {#4};
+  \draw[cLine,line width=0.7pt] (#1+0.4,-1.95) -- ++(2.7,0);
+  \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=#3!90!black] at (#1+1.75,-2.53) {#5};
+  \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (#1+1.75,-3.02) {#6};
+  \begin{scope}[shift={(#1+1.75,-#2+0.67)}]#7\end{scope}}
+\tikzset{pillbutton/.style={rounded corners=4pt,minimum width=1.75cm,minimum height=0.68cm,inner sep=0pt,line width=0.8pt,font=\small\bfseries}}
+\newcommand{\runclicked}{\node[pillbutton,fill=cGreen,text=white] at (0,0) {\strut{\footnotesize\faPlay}\ \ Run};
+  \node[inner sep=0pt,font=\fontsize{17}{17}\selectfont,text=cInk] at (0.86,-0.2) {\faMousePointer};}
+\newcommand{\runidle}{\node[pillbutton,draw=cGray!45,fill=white,text=cGray!75] at (0,0) {\strut{\footnotesize\faPlay}\ \ Run};}
+\newcommand{\runbyclock}{\node[pillbutton,fill=cTeal,text=white] at (0,0) {\strut{\footnotesize\faClock[regular]}\ \ 06:00};}
+\tikzset{
+  chip/.style={fill=white,draw=cLine,line width=0.6pt,rounded corners=3pt,inner xsep=4.5pt,inner ysep=3.5pt,font=\ttfamily\small},
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+}
+
+\title[From Notebook to Production]{From Notebook\\ to Production}
+\subtitle{Give your code a home, make it safe to change, and let it run without you}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{13}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={From Notebook to Production (Module 13)},pdfsubject={Lecture slides for Module 13 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={Python project, pyproject.toml, pytest, command line, scheduling, cron, idempotency, retries, logging},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 45 in Colab in a second window. At the end you can show how the project is built, file by file.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} Module 1, above all functions. Nobody needs to know the command line. It is explained on slide \aidalecno{command}.\par
+\textbf{What this lecture does:} most of these students will order, pay for and judge software, and only a few will write it. The lecture gives all of them the right questions. The code is in Notebooks 45 and 46 and in the appendix.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+% 13 May, 20 May and 27 May: printed in Notebook 46, sections 4, 6 and 9
+\begin{frame}{The report works. But somebody has to click.}{Every Monday at 6 a.m.: how many tickets came in, and how many were handled automatically?}
+  \slide{hook}
+  \begin{canvas}{4.7}
+    \monday{0}{4.6}{cGreen}{13 May}{1{,}184 tickets}{55\,\% automatic}{\runclicked}
+    \monday{3.733}{4.6}{cRed}{20 May}{no report}{public holiday}{\runidle}
+    \monday{7.467}{4.6}{cGreen}{27 May}{1{,}302 tickets}{74\,\% automatic}{\runclicked}
+    \monday{11.2}{4.6}{cRed}{3 June}{no report}{laptop at home}{\runidle}
+  \end{canvas}
+  \punch{The code is fine. What is missing is everything \textbf{around the code}.}
+  \source{Notebook 46, simulated numbers}
+  \note{\textbf{About 3 minutes.} A customer support team wants a short report every Monday: how many tickets, that is, questions of customers, came in, and what share was answered without a person? The notebook does this in a second. But somebody has to be there, open the laptop and press Run.\par
+  \textbf{The point:} two of four reports are missing, and in both cases there is no mistake in the code. \par
+  \textbf{Question for the room:} ``Which report in your company comes only because one person never forgets it?'' Ask what happens when this person is on holiday.\par
+  \textbf{Good to know:} the ticket numbers come from Notebook 46 and are simulated. The two missing reports are our story. 20 May 2024 really was a public holiday in Germany, Whit Monday.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: three steps from your desk to the night shift}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faToolbox}{A home for the code}{a labelled toolbox\\ instead of loose copies}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faShield*}{Safe to change}{tests that say stop\\ before a mistake spreads}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faMoon}{Let it run on its own}{a clock, a second try,\\ a diary and an alarm}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} two notebooks, one toolbox and one weekly report}
+  \end{canvas}
+  \punch{You may never write such code. But you will \textbf{order it}, \textbf{pay for it} and \textbf{rely on it}.}
+  \note{\textbf{About 1 minute.} Part~1 is about order: where does the code live, and who can use it? Part~2 is about trust: how do we know that it still works after a change? Part~3 answers the question of the first slide: how does the report come on a public holiday?\par
+  \textbf{Two small examples:} Parts~1 and~2 use a toolbox called \texttt{costkit}. It calculates what a call to an AI model costs. Part~3 returns to the weekly report.\par
+  \textbf{How the deck works:} the ``Details'' label at the bottom right names the appendix slides with the background. You can click it. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A checklist, a glossary and a self-test are in D.}
+\end{frame}
+
+% ==================================================================
+\section{A home for the code}
+\partnote{\textbf{This part: about 15 minutes.} It explains why serious code does not stay in a notebook, and what a project looks like from the outside.\par
+\textbf{Tell them that the example changes:} we leave the weekly report for a while and look at something smaller, a function that calculates the cost of one AI call. In Part~3 the report comes back.\par
+\textbf{Be fair to notebooks:} they are the best place to try things out. All modules of this course use them. The question is only what happens afterwards.\par
+\textbf{If time is short:} leave out slide \aidalecno{label}.}
+\partslide[cBlue]{\faToolbox}{Where does the code live, and who can use it?}{%
+  \goal{Say when a notebook is no longer enough}%
+  \goal{Read the folder of a Python project like a map}%
+  \goal{Explain why every project gets its own room}}
+
+% ------------------------------------------------------------------
+% call_cost(1000, 500) = 0.0018 (Notebook 45, section 9). With an output price of 0.0030: 0.0021, calculated with the same function
+\begin{frame}{Five copies, one new price}{Suppose an AI provider raises its price. Every notebook calculates the cost of the same AI call.}
+  \slide{copies}\details{needs}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\ic/\t/\s in {0/cRed/\faCopy/Five copies/{one was updated},-2.42/cGreen/\faToolbox/One toolbox/{all of them use it}}{
+      \fill[\c!7,rounded corners=7pt] (0,\y) rectangle ++(14.7,-2.22);
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (0.4,\y-0.98) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.4,\y-1.5) {\s};
+      \node[circle,fill=\c,text=white,minimum size=1.15cm,inner sep=0pt,font=\fontsize{16}{16}\selectfont] at (4.45,\y-1.11) {\ic};}
+    \foreach \i/\p/\c in {0/0.0018/cRed,1/0.0021/cGreen,2/0.0018/cRed,3/0.0018/cRed,4/0.0018/cRed}{
+      \node[inner sep=0pt,font=\fontsize{21}{21}\selectfont,text=\c!75] at (6.35+\i*1.8,-0.78) {\faFile*[regular]};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (6.35+\i*1.8,-1.8) {\$\p};}
+    \draw[cGreen!70,line width=1.6pt] (5.03,-3.53) -- (5.45,-3.53) |- (13.55,-2.68);
+    \foreach \i in {0,...,4}{
+      \draw[cGreen!70,line width=1.6pt] (6.35+\i*1.8,-2.68) -- ++(0,-0.18);
+      \node[inner sep=0pt,font=\fontsize{21}{21}\selectfont,text=cGreen!75] at (6.35+\i*1.8,-3.3) {\faFile*[regular]};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGreen!90!black] at (6.35+\i*1.8,-4.26) {\$0.0021};}
+  \end{canvas}
+  \punch{Rule of thumb: when a \textbf{second notebook} needs the same function, build a \textbf{project}.}
+  \source{Notebook 45. One call: 1{,}000 tokens in, 500 out. Suppose 1{,}000 output tokens cost 0.0030 dollars instead of 0.0024}
+  \note{\textbf{About 3 minutes.} The function \texttt{call\_cost} calculates what one call to an AI model costs. It is useful, so everybody copies it. Then the price changes. One person updates one copy. Now the company has two answers to the same question.\par
+  \textbf{The point:} copying is quick, but keeping five copies equal is not.\par
+  \textbf{Question for the room:} ``Do you know this from Excel?'' Yes: \emph{budget\_final\_v3\_new.xlsx}. It is the same problem.\par
+  \textbf{The second signal:} one notebook has to run again and again, like the weekly report. Then a project pays off as well.\par
+  \textbf{Good to know:} it happens even in this course. The function \texttt{safe\_get} exists in Notebook 4 and in Notebook 12, and the two versions expect different inputs.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{From a messy workbench to a labelled toolbox}
+  \slide{toolbox}\details{importing}
+  \begin{canvas}{4.7}
+    \fill[cGrayL,rounded corners=7pt] (0,0) rectangle (5.6,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cGray] at (0.35,-0.62) {Workbench};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-1.08) {tools lie around in notebooks};
+    \foreach \x/\y/\r/\t in {1.45/-1.95/9/call\_cost,4.1/-2.05/-11/safe\_get,2.15/-2.95/-5/parse\_number,4.45/-3.1/13/call\_cost,1.3/-3.95/7/batch\_cost,3.75/-4.0/-8/safe\_get}{
+      \node[chip,rotate=\r] at (\x,\y) {\t};}
+    \draw[barr] (5.8,-2.6) -- ++(0.95,0);
+    \fill[cBlue!8,rounded corners=7pt] (6.95,0) rectangle (14.7,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cBlue] at (7.3,-0.62) {Toolbox};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (7.3,-1.08) {one project};
+    \draw[cBlue,line width=3.6pt,rounded corners=6pt] (9.75,-1.6) -- (9.75,-1.0) -- (11.9,-1.0) -- (11.9,-1.6);
+    \fill[cBlue,rounded corners=5pt] (7.3,-1.5) rectangle (14.35,-4.4);
+    \node[text=white,font=\ttfamily\large\bfseries,inner sep=0pt] at (10.825,-1.83) {costkit};
+    \foreach \y/\f/\a/\b in {-2.16/cost.py/call\_cost/batch\_cost,-3.22/parsing.py/safe\_get/parse\_number}{
+      \fill[white,rounded corners=3pt] (7.5,\y) rectangle ++(6.65,-0.96);
+      \fill[cBlue!45,rounded corners=1.5pt] (10.4,\y-0.09) rectangle ++(0.85,-0.09);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries,text=cBlue] at (7.72,\y-0.65) {\f};
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (9.75,\y-0.65) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (11.75,\y-0.65) {\b};}
+  \end{canvas}
+  \punch{The toolbox is called a \textbf{package}. Now everybody can find and use the tools.}
+  \source{Notebook 45, sections 2 and 4}
+  \note{\textbf{About 3 minutes.} On the left is a notebook at work: small helper functions everywhere, some of them twice. That is fine as long as you stand at this workbench yourself. On the right are the same functions in a toolbox. Every topic has a drawer: \texttt{cost.py} calculates money, \texttt{parsing.py} reads untidy data. The box is called \texttt{costkit}.\par
+  \textbf{The point:} nobody rewrote a function. They only got a fixed place.\par
+  \textbf{Question for the room:} ``What can you do with a toolbox that you cannot do with a workbench?'' Carry it to somebody else, lend it, lock it, count the tools.\par
+  \textbf{Words:} a drawer is one Python file and is called a \emph{module}. The whole box is a \emph{package}. What Python does with the word \texttt{import} is on appendix slide \aidaid{importing}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A project folder answers four questions}
+  \slide{folder}\details{foldertree}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\ic/\q/\f/\s in {%
+      0/cBlue/\faFolder/What can it do?/{src/costkit/}/{one file for each topic},
+      -1.2/cOrange/\faFolder/How do you know that it works?/{tests/}/{12 checks, ready to run},
+      -2.4/cTeal/\faFile*[regular]/What does it need?/{pyproject.toml}/{name, version, needs},
+      -3.6/cPurple/\faFile*[regular]/How do I use it?/{README.md}/{a short manual}}{
+      \fill[\c!9,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.05);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.4,\y-0.525) {\strut\q};
+      \node[fill=\c,text=white,rounded corners=4pt,minimum width=3.95cm,minimum height=0.72cm,inner sep=0pt] at (8.15,\y-0.525) {\makebox[3.55cm][l]{\strut\makebox[1.7em][l]{\small\ic}{\ttfamily\small\f}}};
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (10.5,\y-0.525) {\strut\s};}
+  \end{canvas}
+  \punch{No \texttt{tests} folder? Then ask how anybody \textbf{knows} that the code works.}
+  \source{Notebook 45, sections 2 and 9}
+  \note{\textbf{About 3 minutes.} Every Python project has the same map, so a new colleague finds everything on the first day. Read each row from left to right: a question that you would ask anyway, and the place where the answer is.\par
+  \textbf{The point:} you do not have to read code to judge a delivery. Open the folder and look for these four places. The second row tells you the most.\par
+  \textbf{Question for the room:} ``A supplier sends you one single file called \emph{final.py}. What do you ask?'' How do I know that it works? What does it need? Who can install it when you are on holiday?\par
+  \textbf{Good to know:} \texttt{src} stands for source, that is, the code itself. The complete folder, file by file, is on appendix slide \aidaid{foldertree}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One label says what is in the box}
+  \slide{label}\details{pyproject}
+  \begin{canvas}{4.7}
+    \fill[cGrayL,rounded corners=6pt] (0,0) rectangle (6.6,-4.65);
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (6.6,-4.65);\fill[cNavy] (0,0) rectangle (6.6,-0.72);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\small] at (0.35,-0.36) {\strut pyproject.toml};
+    \fill[cBlue!9,rounded corners=9pt] (7.6,0) rectangle (14.7,-4.65);
+    \draw[cBlue,line width=1.6pt,rounded corners=9pt] (7.6,0) rectangle (14.7,-4.65);
+    \draw[cBlue,line width=1.6pt,fill=white] (11.15,-0.42) circle (0.17);
+    \draw[cBlue!55,line width=0.6pt] (7.95,-0.85) -- (14.35,-0.85);
+    \foreach \i/\k/\v/\l/\m in {%
+      0/name/{\pystr{"costkit"}}/Name/costkit,
+      1/version/{\pystr{"0.1.0"}}/Version/0.1.0,
+      2/requires-python/{\pystr{">=3.11"}}/Needs/Python 3.11 or newer,
+      3/dependencies/{[ ]}/Other packages/none,
+      4/costkit/{\pystr{"costkit.cli:main"}}/Command/costkit}{
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (0.35,-1.4-\i*0.72) {\k\ =\ \v};
+      \draw[cBlue!45,line width=0.9pt,dotted] (6.72,-1.3-\i*0.72) -- (7.5,-1.3-\i*0.72);
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (7.95,-1.4-\i*0.72) {\l};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.6,-1.4-\i*0.72) {\m};}
+  \end{canvas}
+  \punch{With this label, \textbf{another computer} can install the toolbox without asking you.}
+  \source{Notebook 45, section 5: five lines of the file}
+  \note{\textbf{About 3 minutes.} On the left are five lines from the file, on the right the same facts on a label. It works like the label on a parcel: what is it, which version, what does it need?\par
+  \textbf{The point:} nobody has to ask the author. One command reads the label, checks the Python version and fetches what is missing. This toolbox needs no other packages, so its list is empty.\par
+  \textbf{Question for the room:} ``Why does the box have a version number?'' The team in Berlin may still use 0.1.0 while you already have 0.2.0. Without a number nobody can describe the difference.\par
+  \textbf{Good to know:} the last line gives the box a command. We need it on slide \aidalecno{command}. The complete file is on appendix slide \aidaid{pyproject}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every project gets its own room}{Suppose an old project needs version 1 of the package pandas, and a new one needs version 2.}
+  \slide{room}\details{venv}
+  \begin{canvas}{4.7}
+    \fill[cRed!7,rounded corners=7pt] (0,0) rectangle (6.2,-4.65);
+    \fill[cGreen!8,rounded corners=7pt] (6.6,0) rectangle (14.7,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cRed!90!black] at (0.35,-0.65) {One shared room};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cGreen!90!black] at (6.95,-0.65) {One room for each project};
+    \draw[cRed!60,line width=1.5pt,fill=white,rounded corners=2pt] (0.35,-1.05) rectangle (5.85,-3.65);
+    \foreach \x/\w in {7.0/3.55,10.8/3.55}{\draw[cGreen!70,line width=1.5pt,fill=white,rounded corners=2pt] (\x,-1.05) rectangle ++(\w,-2.6);}
+    \foreach \x/\t in {1.75/old project,4.45/new project,8.775/old project,12.575/new project}{
+      \node[fill=cBlue!14,rounded corners=3pt,minimum width=2.4cm,minimum height=0.66cm,inner sep=0pt,font=\normalsize] at (\x,-1.62) {\strut\t};}
+    \foreach \x/\t in {3.1/pandas 2,8.775/pandas 1,12.575/pandas 2}{
+      \node[fill=cGray,text=white,rounded corners=3pt,minimum width=2.4cm,minimum height=0.66cm,inner sep=0pt,font=\normalsize\bfseries] at (\x,-3.12) {\strut\t};}
+    \draw[cRed,line width=1.6pt,dashed] (1.75,-1.97) -- (2.7,-2.78); \draw[cGreen,line width=1.6pt] (4.45,-1.97) -- (3.5,-2.78);
+    \foreach \x in {8.775,12.575}{\draw[cGreen,line width=1.6pt] (\x,-1.97) -- (\x,-2.78);}
+    \node[inner sep=1.5pt,fill=white,font=\normalsize] at (2.22,-2.375) {\color{cRed}\faTimes};
+    \node[inner sep=1.5pt,fill=white,font=\normalsize] at (3.98,-2.375) {\color{cGreen}\faCheck};
+    \foreach \x in {8.775,12.575}{\node[inner sep=1.5pt,fill=white,font=\normalsize] at (\x,-2.375) {\color{cGreen}\faCheck};}
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (3.1,-4.25) {the old project breaks};
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (10.675,-4.25) {both projects work};
+  \end{canvas}
+  \punch{Such a room is called a \textbf{virtual environment}. Every project should have one.}
+  \source{Notebook 45, section 11. The two pandas versions are an example}
+  \note{\textbf{About 3 minutes.} A Python project uses packages that other people wrote, for example pandas. In one room there is space for only one version of each package. You install the new version for the new project, and the old project stops working, although nobody touched it.\par
+  \textbf{The point:} a virtual environment is a folder with its own packages. What happens in one room does not disturb the other.\par
+  \textbf{Question for the room:} ``It works on my computer, but not on yours. Why?'' Very often because the versions are different.\par
+  \textbf{Good to know:} a label often says ``at least version 8''. Next month this can be another version. A \emph{lock file} writes down the exact versions, so every computer gets the same room. The commands are on appendix slide \aidaid{venv}.}
+\end{frame}
+
+% ==================================================================
+\section{Safe to change}
+\partnote{\textbf{This part: about 12 minutes.} The toolbox has a home. But code changes: prices rise, laws change, colleagues improve something. How do we know that everything still works afterwards?\par
+\textbf{Start with a question:} ``Who has ever changed one cell in Excel and later found out that another sheet was wrong?'' Almost everybody.\par
+\textbf{The slide that must stay} is \aidalecno{red}. It shows what tests are good for.\par
+\textbf{If time is short:} leave out slide \aidalecno{readers}.}
+\partslide[cOrange]{\faShield*}{How do you know that it still works after a change?}{%
+  \goal{Explain a test as an example with a known answer}%
+  \goal{Read a green and a red test report}%
+  \goal{Say why every tool needs a command}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A test is an example with a known answer}{One call to an AI model. You pay per 1{,}000 tokens. A token is a small piece of text.}
+  \slide{test}\details{tests}
+  \begin{canvas}{4.7}
+    \fill[cOrange!9,rounded corners=7pt] (0,0) rectangle (6.4,-2.45);
+    \fill[cOrange!9,rounded corners=7pt] (8.3,0) rectangle (14.7,-2.45);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange!90!black] at (0.35,-0.57) {You, once, by hand};
+    \foreach \y/\l/\v in {-1.1/{1{,}000 tokens in}/{1 $\times$ \$0.0006},-1.58/{500 tokens out}/{0.5 $\times$ \$0.0024}}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.35,\y) {\l};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize] at (6.05,\y) {\v};}
+    \draw[cOrange!60,line width=0.7pt] (0.35,-1.76) -- (6.05,-1.76);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-2.17) {together};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries] at (6.05,-2.17) {\$0.0018};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange!90!black] at (8.65,-0.57) {The program, every time};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize] at (8.65,-1.2) {call\_cost(1000, 500)};
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries] at (8.65,-2.12) {\$0.0018};
+    \node[circle,fill=cGreen,text=white,minimum size=1.25cm,inner sep=0pt,font=\fontsize{17}{17}\selectfont] at (7.35,-1.225) {\faEquals};
+    \fill[cGrayL,rounded corners=6pt] (0,-2.75) rectangle (14.7,-4.65);
+    \begin{scope}\clip[rounded corners=6pt] (0,-2.75) rectangle (14.7,-4.65);\fill[cNavy] (0,-2.75) rectangle (14.7,-3.33);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at (0.35,-3.04) {\strut tests/test\_cost.py};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (0.35,-3.8) {\pykw{def} test\_known\_value():};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (0.35,-4.33) {\ind\pykw{assert} call\_cost(1000, 500) == pytest.approx(0.0018)};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (14.35,-4.33) {\texttt{assert}: make sure that};
+  \end{canvas}
+  \punch{You check it \textbf{once}. The computer can repeat it \textbf{after every change}.}
+  \source{Notebook 45, section 7, with the prices of the toolbox}
+  \note{\textbf{About 3 minutes.} You pay an AI provider for every small piece of text, called a token. A thousand tokens in cost 0.0006 dollars. Five hundred tokens out cost half of 0.0024, that is 0.0012. Together 0.0018 dollars. This is easy to check by hand.\par
+  \textbf{The point:} write this example down in a file, and the computer checks it again whenever you want. That is all a test is.\par
+  \textbf{Question for the room:} ``Which examples would you add?'' Zero tokens must cost zero. A negative number must be refused. The notebook has both.\par
+  \textbf{Good to know:} \texttt{assert} means ``make sure that''. \texttt{approx} means ``about equal'', because computers round decimal numbers. The program that runs the tests is called \texttt{pytest}. More tests are on appendix slide \aidaid{tests}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% own run: DEFAULT_PRICE_OUT_PER_1K = 0.024 in cost.py, then pytest: ".F.........." 1 failed, 11 passed, obtained 0.0126, expected 0.0018
+\begin{frame}{One wrong digit, and the test says stop}{A colleague changes the price and types 0.024 instead of 0.0024.}
+  \slide{red}\details{tests}
+  \begin{canvas}{4.7}
+    \foreach \y/\l/\r/\c in {-0.55/before/12 passed/cGreen,-1.75/after/1 failed/cRed}{
+      \fill[\c!8,rounded corners=6pt] (0,\y+0.5) rectangle ++(14.7,-1.0);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.4,\y) {\strut\l};
+      \node[anchor=east,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (14.3,\y) {\strut\r};
+      \foreach \k in {1,...,12}{
+        \node[circle,fill=cGreen,text=white,minimum size=0.56cm,inner sep=0pt,font=\footnotesize] at (2.0+\k*0.76,\y) {\faCheck};}}
+    \node[circle,fill=cRed,text=white,minimum size=0.72cm,inner sep=0pt,font=\normalsize] (f) at (3.52,-1.75) {\faTimes};
+    \fill[cRed!10,rounded corners=7pt] (0,-2.75) rectangle (14.7,-4.65);
+    \draw[cRed,line width=1.6pt] (f.south) -- (3.52,-2.75);
+    \foreach \x/\l/\v/\c in {0.5/the known answer/0.0018/cGreen,5.0/the program says/0.0126/cRed}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (\x,-3.35) {\l};
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{22}{22}\selectfont\bfseries,text=\c!90!black] at (\x,-4.25) {\$\v};}
+    \draw[cRed!35,line width=0.8pt] (9.4,-3.0) -- (9.4,-4.4);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (9.9,-3.35) {the report would show};
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries,text=cRed!90!black] at (9.9,-4.2) {7 times the cost};
+  \end{canvas}
+  \punch{You see the mistake \textbf{in seconds}, before anybody works with the wrong number.}
+  \source{Notebook 45, sections 7 and 9: 12 tests. The red run was made for this slide with the same files}
+  \note{\textbf{About 3 minutes. This slide must stay.} Every circle is one test. Before the change all twelve are green. After the change the second one turns red and says what is wrong: expected 0.0018, received 0.0126.\par
+  \textbf{The point:} the program does not crash. Without the test, every cost in the report would be too high, and nobody would know.\par
+  \textbf{Question for the room:} ``Eleven tests are still green. May we go live?'' No. One red test is enough to stop. In Module 14 a machine enforces this rule.\par
+  \textbf{Good to know:} the test also turns red when the price changes on purpose. That is right: somebody has to confirm the new answer.\par
+  \textbf{Misconception:} ``Green means free of mistakes.'' Green means: the examples that we wrote down are correct. Nobody has checked the others.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Two proofreaders read every line}{Suppose a colleague writes this file. Nobody has started it yet.}
+  \slide{readers}\details{checkers}
+  \begin{canvas}{4.7}
+    \fill[cGrayL,rounded corners=6pt] (0,0) rectangle (7.9,-4.65);
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (7.9,-4.65);\fill[cNavy] (0,0) rectangle (7.9,-0.65);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at (0.35,-0.325) {\strut report.py};
+    \begin{scope}[every node/.style={anchor=base west,inner sep=0pt,font=\ttfamily\small}]
+      \node (a) at (0.35,-1.5) {\pykw{from} costkit \pykw{import} call\_cost,};
+      \node (b) at ([xshift=5.3pt]a.base east) {batch\_cost};
+      \node (c) at (0.35,-3.0) {cost = call\_cost(};
+      \node[text=cGreen!85!black] (d) at (c.base east) {"1000"};
+      \node (e) at (d.base east) {, 500)};
+      \node at (0.35,-3.75) {print(cost)};
+    \end{scope}
+    \foreach \n/\c in {b/cOrange,d/cPurple}{
+      \draw[\c,line width=1.3pt,decorate,decoration={snake,amplitude=1.1pt,segment length=5pt}] ([yshift=-3.5pt]\n.base west) -- ([yshift=-3.5pt]\n.base east);}
+    \foreach \y/\c/\t/\q/\s in {0/cOrange/ruff/Is it tidy?/{``batch\_cost is fetched,\\ but nobody uses it.''},-2.45/cPurple/mypy/Do the parts fit?/{``This is text. The function\\ needs a number.''}}{
+      \fill[\c!10,rounded corners=7pt] (8.9,\y) rectangle ++(5.8,-2.2);
+      \node[fill=\c,text=white,rounded corners=3pt,font=\ttfamily\normalsize\bfseries,minimum height=0.62cm,minimum width=1.35cm,inner sep=0pt,anchor=west,one] at (9.25,\y-0.58) {\t};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (10.85,\y-0.58) {\strut\q};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (9.25,\y-1.05) {\strut\s};}
+    \draw[cOrange,line width=1.1pt] ([xshift=3pt,yshift=2pt]b.base east) -| (8.4,-1.1) -- (8.9,-1.1);
+    \draw[cPurple,line width=1.1pt] ([xshift=4pt,yshift=3pt]e.base east) -- (8.9,0 |- 0,-2.894);
+  \end{canvas}
+  \punch{They read the code \textbf{without running it}. A test runs it. You need \textbf{both}.}
+  \source{Example with the toolbox of Notebook 45, section 10. The comments are in our words}
+  \note{\textbf{About 2 minutes.} You know the wavy line from Word, and from Excel the small green triangle that says: this number is stored as text. Code has such helpers too. \texttt{ruff} looks for untidy places. Here something is fetched and never used. \texttt{mypy} checks whether the parts fit together. The quotation marks turn the number 1000 into text.\par
+  \textbf{The point:} nobody has started the program, and we already know what to repair. If you start it, it stops with an error.\par
+  \textbf{Question for the room:} ``A proofreader finds nothing. Is the text true?'' No, it is only well written. That is why the tests are more important.\par
+  \textbf{Good to know:} both also find something in our own files. See appendix slide \aidaid{checkers}. Many teams let them run before every change is accepted.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One command replaces all the clicking}
+  \slide{command}\details{cli}
+  \begin{canvas}{4.7}
+    \fill[cDeep,rounded corners=7pt] (0,0) rectangle (14.7,-2.75);
+    \foreach \i/\c in {0/cRed,1/cOrangeB,2/cGreen}{\fill[\c!85!white] (0.45+\i*0.32,-0.33) circle (0.09);}
+    \begin{scope}[every node/.style={anchor=base west,inner sep=0pt,font=\ttfamily\Large,text=white}]
+      \node[text=white!50!cDeep] at (0.4,-1.18) {>};
+      \node[font=\ttfamily\Large\bfseries] (a) at (0.95,-1.18) {costkit};
+      \node (b) at ([xshift=13pt]a.base east) {total};
+      \node (c) at ([xshift=13pt]b.base east) {1000 500};
+      \node[text=cOrangeB] at (0.4,-2.4) {\$0.00180};
+    \end{scope}
+    \foreach \n/\t in {a/toolbox,b/task,c/{tokens in, out}}{
+      \draw[white!45!cDeep,line width=0.8pt] ([yshift=-5pt]\n.base west) -- ([yshift=-5pt]\n.base east);
+      \node[anchor=north,inner sep=0pt,font=\small,text=white!72!cDeep] at ([yshift=-8pt]\n.base) {\strut\t};}
+    \draw[white!30!cDeep,line width=0.8pt] (9.7,-0.35) -- (9.7,-2.4);
+    \foreach \y/\t in {-0.62/open the notebook,-1.38/find the right cell,-2.14/press Run}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=white!62!cDeep] (o) at (10.3,\y) {\strut\t};
+      \draw[cOrangeB,line width=1.2pt] ([xshift=-2pt]o.west) -- ([xshift=2pt]o.east);}
+    \crow[cOrange]{0}{-3.05}{4.7}{1.6}{\faUser}{You}{at your desk}
+    \crow[cOrange]{5.0}{-3.05}{4.7}{1.6}{\faUsers}{A colleague}{on her computer}
+    \crow[cOrange]{10.0}{-3.05}{4.7}{1.6}{\faClock[regular]}{A clock}{Monday at 6 a.m.}
+  \end{canvas}
+  \punch{The command is the \textbf{handle} of the toolbox. Machines can hold it as well.}
+  \source{Notebook 45, sections 6 and 11. The command exists as soon as the toolbox is installed}
+  \note{\textbf{About 3 minutes.} This black window is a terminal. You type one line and press Enter. Read the line from left to right: which toolbox, which task, which numbers. The answer comes in the next line, 0.0018 dollars.\par
+  \textbf{The point:} a notebook normally waits for a person who clicks. A command can be started by a clock, a server or another program.\par
+  \textbf{Question for the room:} ``Why is a line of text better than a button here?'' You can write it down, send it by email, repeat it exactly and hand it to a machine.\par
+  \textbf{Good to know:} at the end a program leaves a number, the \emph{exit code}. Zero means success, every other number means failure. The clock in Part~3 looks at it. The code is on appendix slide \aidaid{cli}.}
+\end{frame}
+
+% ==================================================================
+\section{Let it run on its own}
+\partnote{\textbf{This part: about 18 minutes.} We come back to the weekly support report of the first slide. Now it gets everything that it needs to work without us.\par
+\textbf{A picture that helps:} imagine that you hire a robot for the night shift. It needs a timetable. It must notice when the work is already done. It must be patient when the network is slow. It keeps a diary. And it calls you when it cannot go on.\par
+\textbf{The slide that must stay} is \aidalecno{twice} (running twice). It is the least known idea, and this mistake can be expensive.\par
+\textbf{If time is short:} leave out slide \aidalecno{hosts}.}
+\partslide[cTeal]{\faMoon}{We hire a robot for the night shift.}{%
+  \goal{Read the timetable of a computer}%
+  \goal{Explain why a second run must do no harm}%
+  \goal{Say who gets a message when the job fails}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Five fields tell the clock when to start}{Back to the weekly report. From now on a clock starts the job, every Monday at 6 a.m.}
+  \slide{clock}\details{cron}
+  \begin{canvas}{4.7}
+    \foreach \i/\s/\l/\m in {0/0/minute/{exactly 0},1/6/hour/{exactly 6},2/*/day/{any day},3/*/month/{any month},4/1/weekday/Monday}{
+      \fill[cTeal!10,rounded corners=6pt] (\i*3.0,0) rectangle ++(2.7,-2.75);
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\i*3.0+1.35,-0.5) {\l};
+      \node[inner sep=0pt,font=\ttfamily\fontsize{34}{34}\selectfont,text=cTeal] at (\i*3.0+1.35,-1.36) {\s};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\i*3.0+1.35,-2.4) {\m};}
+    \crow[cGreen]{0}{-3.1}{4.7}{1.5}{\faCheck}{Mon 06:00}{all five fit}
+    \crow[cGray]{5.0}{-3.1}{4.7}{1.5}{\faTimes}{Mon 06:30}{wrong minute}
+    \crow[cGray]{10.0}{-3.1}{4.7}{1.5}{\faTimes}{Tue 06:00}{wrong weekday}
+  \end{canvas}
+  \punch{This clock is called \textbf{cron}. Once a minute it compares the time with the \textbf{five fields}.}
+  \source{Notebook 46, section 7}
+  \note{\textbf{About 3 minutes.} The line \texttt{0 6 * * 1} looks like a secret code, but it is only a form with five fields. Minute 0, hour 6, any day, any month, weekday 1, and 1 is Monday. A star means: I do not care.\par
+  \textbf{The point:} the clock wakes up once a minute, looks at the time and compares. If the five fields fit, it starts the job.\par
+  \textbf{Question for the room:} ``What does \texttt{0 18 * * 1-5} mean?'' Six in the evening, from Monday to Friday.\par
+  \textbf{Good to know:} the clock uses the time of its own computer. Many servers run on world time, UTC. Then 6 o'clock is 7 o'clock in Germany in winter and 8 o'clock in summer. More examples are on appendix slide \aidaid{cron}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Running twice must do no harm}{At 11 p.m. a tired colleague starts the job of 13 May once more.}
+  \slide{twice}\details{idempotent}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\t/\s in {-0.9/cTeal/1st run/6 a.m.,-2.65/cOrange/2nd run/11 p.m.}{
+      \fill[\c,rounded corners=6pt] (0,\y+0.72) rectangle ++(2.75,-1.44);
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (1.375,\y+0.08) {\t};
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize] at (1.375,\y-0.42) {\s};}
+    \fill[cTeal!11,rounded corners=7pt] (4.0,-0.18) rectangle (8.2,-3.37);
+    \node[align=center,inner sep=0pt,font=\normalsize] at (6.1,-1.775) {{\color{cTeal}\tileicon[21]{\faQuestionCircle}}\\[9pt] Is the report\\ of 13 May\\ \textbf{already there?}};
+    \foreach \y/\c/\ic/\t/\s in {-0.9/cGreen/\faFile*[regular]/write the report/ok,-2.65/cGray/\faHandPaper[regular]/do nothing/skipped}{
+      \fill[\c!11,rounded corners=6pt] (9.75,\y+0.72) rectangle (14.7,\y-0.72);
+      \fill[\c,rounded corners=6pt] (9.75,\y+0.72) rectangle ++(1.44,-1.44);
+      \node[text=white,inner sep=0pt,font=\fontsize{18}{18}\selectfont] at (10.47,\y) {\ic};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (11.5,\y+0.08) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (11.5,\y-0.42) {status: \texttt{\s}};}
+    \foreach \y/\t in {-0.9/no,-2.65/yes}{
+      \draw[barr] (2.9,\y) -- (3.9,\y);
+      \draw[barr] (8.3,\y) -- node[above,inner sep=4pt,font=\normalsize\bfseries,text=cInk] {\t} (9.65,\y);}
+    \fill[cRed!9,rounded corners=5pt] (0,-3.75) rectangle ++(14.7,-0.88);
+    \node[font=\normalsize,inner sep=0pt] at (7.35,-4.19) {\strut Without this question, a customer could get \textbf{two invoices} for one order.};
+  \end{canvas}
+  \punch{One run or ten, the result is the same. The technical word is \textbf{idempotent}.}
+  \source{Notebook 46, section 4: first call ok, second call skipped}
+  \note{\textbf{About 3 minutes. This slide must stay.} One day every job runs twice: somebody presses the button again, or the network fails and the clock tries once more. So the job asks first whether the work is done. The first run finds nothing and writes the report. The second run finds the report and stops.\par
+  \textbf{The point:} the report is named after its Monday, 13 May. That is how the second run recognises it.\par
+  \textbf{Question for the room:} ``Which jobs in a company must never run twice?'' Paying wages, sending invoices, ordering goods.\par
+    \textbf{Good to know:} for invoices one question is not enough, because the computer can crash between sending the invoice and writing this down. The remedies are on appendix slide \aidaid{idempotent}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% waits: base * 2**(attempt-1) as in with_retry (Notebook 46, section 5), here with a base of one second: attempts at 0, 1, 3 and 7 seconds
+\begin{frame}{Try again, wait longer, then call a person}{The job asks another computer for the tickets of last week. No answer.}
+  \slide{retry}\details{retrycode}
+  \begin{canvas}{4.7}
+    \foreach \a/\b/\h/\t in {0.65/1.8/0.42/1 s,1.8/4.1/0.62/2 s,4.1/8.7/0.86/4 s}{
+      \draw[cGray!70,line width=1.6pt,-{Stealth[length=7pt,width=6pt]}] (\a+0.12,-1.42) .. controls +(0,\h) and +(0,\h) .. (\b-0.12,-1.42);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (\a/2+\b/2,-1.3+\h) {\t};}
+    \foreach \x/\t in {0.65/try 1,1.8/try 2,4.1/try 3,8.7/try 4}{
+      \node[circle,fill=cRed,text=white,minimum size=0.82cm,inner sep=0pt,font=\normalsize] at (\x,-1.9) {\faTimes};
+      \draw[cGray!70,line width=0.8pt] (\x,-2.52) -- ++(0,-0.15);
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (\x,-3.02) {\t};}
+    \draw[axis] (0.2,-2.6) -- (9.5,-2.6);
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (6.4,-3.02) {time\ \,{\small\faArrowRight}};
+    \fill[white,draw=cLine,line width=0.9pt,rounded corners=6pt] (10.1,0) rectangle (14.7,-3.1);
+    \begin{scope}\clip[rounded corners=6pt] (10.1,0) rectangle (14.7,-3.1);\fill[cPurple] (10.1,0) rectangle (14.7,-0.72);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (10.4,-0.36) {\strut\faBell\ \ Support team};
+    \node[circle,fill=cTeal,text=white,minimum size=0.7cm,inner sep=0pt,font=\footnotesize] at (10.66,-1.4) {\faRobot};
+    \fill[cRed!10,rounded corners=5pt] (11.14,-1.0) rectangle (14.5,-2.8);
+    \node[anchor=west,align=left,inner sep=0pt,font=\small] at (11.34,-1.9) {\textbf{weekly\_report}\\[2pt] \textbf{\color{cRed}FAILED}\\[2pt] 10 June: no answer};
+    \draw[barr] (9.25,-1.9) -- ++(0.75,0);
+    \crow[cGreen]{0}{-3.45}{7.2}{1.2}{\faSync*}{Worth another try}{timeout, lost connection}
+    \crow[cRed]{7.5}{-3.45}{7.2}{1.2}{\faBan}{Useless to repeat}{wrong password, mistake in the code}
+  \end{canvas}
+  \punch{Some errors \textbf{disappear on their own}. For all others, a person gets a message.}
+  \source{Notebook 46, sections 5 and 6, with a first pause of one second}
+  \note{\textbf{About 3 minutes.} A person would try again a little later. Our robot does the same. It waits one second, then two, then four. The pauses get longer because the other system may already have too much to do.\par
+  \textbf{The point:} after the fourth try it stops and sends a message. A job that fails in silence is worse than one that fails loudly.\par
+  \textbf{Question for the room:} ``Should the robot also write when everything went well?'' In the first week yes, then no. Nobody reads ``all fine'' every day.\par
+  \textbf{Good to know:} the technical name is \emph{retry with backoff}. Real programs also make every pause a little longer or shorter by chance (\emph{jitter}). Otherwise a thousand computers come back in the same second. The code is on appendix slide \aidaid{retrycode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The diary tells you what happened while nobody watched}{Programmers call it a log. Report of 17 June: the first try failed, the second one worked.}
+  \slide{diary}\details{wrapper,pitfalls}
+  \begin{canvas}{4.7}
+    \foreach \x/\t in {0.4/When?,2.6/How serious?,5.25/What happened?}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (\x,-0.38) {\t};}
+    \fill[cGrayL,rounded corners=6pt] (0,-0.7) rectangle (12.4,-4.65);
+    \foreach \i/\l/\c/\t in {%
+      0/INFO/cBlue/{START run\_id=2024-06-17},
+      1/WARNING/cOrange/{attempt 1 failed; retrying in 0.30s},
+      2/INFO/cBlue/{wrote 2024-06-17.json (943 tickets)},
+      3/INFO/cBlue/{DONE status=ok dur=0.31s}}{
+      \ifnum\i=1 \fill[cOrange!14] (0,-0.86-\i*0.93) rectangle ++(12.4,-0.86);\fi
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\normalsize,text=cGray] at (0.4,-1.29-\i*0.93) {\strut 11:55:29};
+      \node[anchor=west,fill=\c,text=white,rounded corners=3pt,font=\ttfamily\small\bfseries,minimum width=1.75cm,minimum height=0.56cm,inner sep=0pt] at (2.6,-1.29-\i*0.93) {\strut\l};
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\normalsize] at (5.25,-1.29-\i*0.93) {\strut\t};}
+    \foreach \a/\b/\t in {-0.95/-1.6/start,-1.9/-3.5/steps,-3.75/-4.4/end}{
+      \draw[cTeal,line width=1.6pt] (12.75,\a) -- (12.95,\a) -- (12.95,\b) -- (12.75,\b);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (13.2,\a/2+\b/2) {\strut\t};}
+  \end{canvas}
+  \punch{A good diary turns ``it broke somehow'' into \textbf{when, how serious and what}.}
+  \source{Notebook 46, sections 8 and 9, lines shortened. Started by hand at 11:55, with short pauses for the test}
+  \note{\textbf{About 3 minutes.} The job writes these lines while it works. First: I start with 17 June. Then a warning: the first try failed, I try again in 0.3 seconds. Then the report is written, and the last line says: all done after 0.31 seconds.\par
+  \textbf{The point:} nobody watched, but on Tuesday we still know what happened.\par
+  \textbf{Question for the room:} ``Which line would be missing if the computer had crashed in the middle?'' The last one. A start without an end is a bad sign.\par
+  \textbf{Why 11:55 and not 6 a.m.?} The lines come from a test in the notebook, started by hand and with very short pauses.\par
+  \textbf{Words:} Notebook 46 uses \texttt{logging} instead of \texttt{print}, so every line shows time and level. In real life the lines go into a file.\par
+  \textbf{Good to know:} never write passwords or personal data into a log.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four situations, four clocks}
+  \slide{hosts}\details{hoststable}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\ic/\q/\t/\s in {%
+      0/cBlue/\faLaptop/{A small job on your laptop}/cron/{needs an open laptop},
+      -1.2/cTeal/\faServer/{A server that is always on}/{systemd timer}/{can start missed runs later},
+      -2.4/cPurple/\faGithub/{Your code is on GitHub}/{GitHub Actions}/{may be late or left out},
+      -3.6/cOrange/\faProjectDiagram/{Many steps in a fixed order}/{Prefect, Airflow}/{knows which step is next}}{
+      \fill[\c!9,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.05);
+      \fill[\c,rounded corners=6pt] (0,\y) rectangle ++(1.05,-1.05);
+      \node[text=white,inner sep=0pt,font=\fontsize{15}{15}\selectfont] at (0.525,\y-0.525) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (1.35,\y-0.525) {\strut\q};
+      \node[fill=white,rounded corners=4pt,minimum width=3.0cm,minimum height=0.7cm,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (7.95,\y-0.525) {\strut\t};
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (9.8,\y-0.525) {\strut\s};}
+  \end{canvas}
+  \punch{Take the \textbf{simplest clock} that does the job. You can change it later.}
+  \source{Notebook 46, section 7, as of December 2026}
+  \note{\textbf{About 3 minutes.} Many products can start jobs. Begin with your situation. For a small job on your own Mac or Linux laptop, \texttt{cron} is enough. Windows has the \emph{Task Scheduler}. On a Linux server a \emph{systemd timer} is better, because it can start a missed run later. If the code is on GitHub anyway, GitHub can start it.\par
+  \textbf{The last row is different:} these tools also know the order of several steps, for example fetch, calculate, send. They are called \emph{orchestrators}.\par
+  \textbf{Question for the room:} ``Our report runs once a week in ten seconds. Which one?'' One of the first three. A big tool for a small job costs time every month.\par
+  \textbf{Good to know:} GitHub may start a job late or drop it. See appendix slide \aidaid{hoststable}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 3 June: 1107 tickets, auto_rate 0.649, calculated with the code of Notebook 46, section 2, run_id "2024-06-03"
+\begin{frame}{Four Mondays again, and nobody clicked}
+  \slide{again}\details{checklist,wrapper}
+  \begin{canvas}{4.85}
+    \foreach \i/\c/\ic/\t/\s in {0/cTeal/{\faClock[regular]}/Start/{at 6 a.m.},1/cTeal/\faSearch/Check/{already done?},2/cTeal/{\faSync*}/Fetch/{or try again},3/cGray/\faCalculator/Calculate/{as before},4/cTeal/\faPaperPlane/Report/{file, message}}{
+      \fill[\c!11,rounded corners=6pt] (\i*3.05,0) rectangle ++(2.5,-1.95);
+      \node[text=\c,inner sep=0pt,font=\fontsize{17}{17}\selectfont] at (\i*3.05+1.25,-0.48) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\i*3.05+1.25,-1.2) {\t};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\i*3.05+1.25,-1.66) {\s};}
+    \foreach \i in {0,1,2,3}{\draw[arr,line width=1.5pt] (\i*3.05+2.56,-0.97) -- ++(0.43,0);}
+    \foreach \x/\ic/\t in {0/\faBook/{A diary of every step},7.5/\faBell/{An alarm if a step fails}}{
+      \fill[cTeal,rounded corners=5pt] (\x,-2.2) rectangle ++(7.2,-0.72);
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (\x+3.6,-2.56) {\strut{\small\ic}\ \ \t};}
+    \foreach \x/\d/\n in {0/13 May/{1{,}184},3.733/20 May/{1{,}345},7.467/27 May/{1{,}302},11.2/3 June/{1{,}107}}{
+      \fill[cGreen!11,rounded corners=6pt] (\x,-3.2) rectangle ++(3.5,-1.6);
+      \node[circle,fill=cGreen,text=white,minimum size=0.72cm,inner sep=0pt,font=\small] at (\x+0.62,-4.0) {\faCheck};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+1.2,-3.89) {\d};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+1.2,-4.38) {\n\ tickets};}
+  \end{canvas}
+  \punch{Production means: it runs correctly \textbf{when you are not there}.}
+  \source{Notebook 46. The four Mondays are an illustration with its simulated numbers}
+  \note{\textbf{About 2 minutes.} The grey box is the only thing that we had on the first slide. Everything around it is new. Now the report also comes on the public holiday, and nobody needs the laptop of one particular person.\par
+  \textbf{The point:} the few things around the calculation make the difference. In Notebook 46 they fit into one function that can surround every job.\par
+  \textbf{Question for the room:} ``What can still go wrong?'' The source can change. Then the job runs perfectly and delivers nonsense. So somebody should look at the report from time to time.\par
+  \textbf{For a project in your company:} take the checklist on appendix slide \aidaid{checklist} to the meeting. It has the questions that you should ask before you accept such a job.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{No loose copies}{The second copy is the\\ signal for a project.}
+    \remembercard{1}{0}{2}{cBlue}{Easy to install}{A label with its needs,\\ and a room of its own.}
+    \remembercard{2}{0}{3}{cOrange}{Known answers}{Tests repeat your check\\ after every change.}
+    \remembercard{0}{1}{4}{cOrange}{One command}{What has a command\\ can be started by a clock.}
+    \remembercard{1}{1}{5}{cTeal}{Safe to run twice}{First ask: is the work\\ already done?}
+    \remembercard{2}{1}{6}{cTeal}{Never fail in silence}{Try again, write it down,\\ then call a person.}
+  \end{canvas}
+  \punch{The calculation is the small part. \textbf{Trust} comes from everything around it.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Everybody chooses the one card that is missing most often in their own company or in their last job, and explains it to the person next to them.\par
+  \textbf{For the exam:} name the four places in a project folder and what they are for. Explain a test with an example. Read a cron line. Explain in two sentences why a job must be idempotent. Choose the right clock for a job.\par
+  \textbf{For self-study:} a checklist, a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: two notebooks}{They run in the browser, without any installation. Click a row to open the notebook in Google Colab.}
+  \slide{notebooks}
+  \begin{canvas}{4.0}
+    \nbrow[cBlue]{0}{NB 45}{\colab{13_production/45_from_notebook_to_project.ipynb}}{From notebook to project}{build the toolbox costkit file by file and turn the 12 tests green}{50 to 70 min}
+    \nbrow[cTeal]{-1.35}{NB 46}{\colab{13_production/46_scheduling_orchestration.ipynb}}{Scheduling and automation}{teach the weekly report to run on its own}{45 to 60 min}
+    \nbrow[cGray]{-2.7}{Quiz}{\colab{quizzes/quiz_13_production.ipynb}}{Check yourself}{five questions on both notebooks, best a few days later}{10 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 45, sections 1 to 9. Then break one price and watch the test.}
+  \note{\textbf{About 2 minutes.} Open Notebook 45 and scroll to section 9. The students see the line ``12 passed'', which they know from slide \aidalecno{red}.\par
+  \textbf{A good first experiment:} change the price in \texttt{cost.py} from 0.0024 to 0.024, run the cell with the tests again and read the message.\par
+  \textbf{Homework until next time:} Notebook 45 up to the end of section 9, and Notebook 46 up to the end of section 4.\par
+  \textbf{Good to know:} everything happens in a temporary folder. Nothing on the students' computers can break.\par
+  \textbf{Outlook:} Module 14 puts such a project on a real server. In Module 15 the support report comes back as a complete case study.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 45 and build your own toolbox.}{13_production}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Which task in your last job came back every week? What would a robot need to know before it could take over this task?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faToolbox}{A home for the code}{notebook or project, folder, import, label, room}
+  \appcard{cOrange}{7.5}{0}{B}{\faShield*}{Safe to change}{tests in code, ruff and mypy, the command}
+  \appcard{cTeal}{0}{-2.6}{C}{\faMoon}{Let it run on its own}{cron, second run, retry, frame, hosts, pitfalls}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{checklist, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Good to know:} all listings are shortened versions of the code in Notebooks 45 and 46. They were run with the data of the notebooks. The checklist at the beginning of section D is made for students who will order software and not write it.}
+
+% ==================================================================
+\appsection[cBlue]{\faToolbox}{A home for the code}{notebook or project, folder, import, label, room}
+
+% ------------------------------------------------------------------
+\begin{frame}{Notebook or project?}{Five needs of a company, and what each of the two can do}
+  \app{needs}{copies}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabularx}{\textwidth}{@{}L{3.1cm}L{5.0cm}Y@{}}
+    \toprule
+    \textbf{Need} & \textbf{In a notebook} & \textbf{In a project} \\
+    \midrule
+    Use code again & hard to load from another notebook & \cmd{from costkit import call\_cost} \\
+    See every change & code and results are mixed in one file & plain files, compared line by line \\
+    Test it & hard to do automatically & \cmd{pytest} does it in seconds \\
+    Check every change & hard to run after every change & GitHub can start the tests (Module 14) \\
+    Install it elsewhere & there is no package to install & a package with a version number \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{need}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Time for a project]
+        \footnotesize Two notebooks need the same function. Or one notebook has to run again and again at fixed times.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Stay in the notebook]
+        \footnotesize You explore data, try out an idea, or explain a result to others. Nothing is better for this.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 45, section 1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Go through the first column and ask for each row: do we need this for our weekly report? Three times yes is enough for a project.\par
+  \textbf{The one point:} a notebook is made for a person who thinks. A project is made for a machine that repeats.\par
+  \textbf{Good to know:} the two work well together. Many teams keep the functions in a project and use them in a notebook with one import line. Then the notebook stays short, and the functions are tested.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The folder of \texttt{costkit}, file by file}{Everything that Notebook 45 creates, with the part of the toolbox it stands for}
+  \app{foldertree}{folder}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabularx}{\textwidth}{@{}L{4.75cm}L{2.75cm}Y@{}}
+    \toprule
+    \textbf{File} & \textbf{In the toolbox} & \textbf{What is in it} \\
+    \midrule
+    \file{pyproject.toml} & the label & name, version, needs, command \\
+    \file{README.md} & the manual & how to install and use it \\
+    \file{.gitignore} & stays at home & what Git leaves out, for example \file{.venv/} \\
+    \file{src/costkit/\_\_init\_\_.py} & the list on the lid & the functions that others may use \\
+    \file{src/costkit/cost.py} & a drawer & \cmd{call\_cost}, \cmd{batch\_cost} \\
+    \file{src/costkit/parsing.py} & a drawer & \cmd{safe\_get}, \cmd{parse\_number} \\
+    \file{src/costkit/cli.py} & the handle & the command \cmd{costkit total} \\
+    \file{tests/test\_cost.py} & the test bench & 7 tests \\
+    \file{tests/test\_parsing.py} & the test bench & 5 tests \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{fold}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Why the extra folder \texttt{src}?]
+        \footnotesize Otherwise Python may use the files of the current folder, not the installed package.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The lid is a promise]
+        \footnotesize Others rely on the four functions on the list. Everything else may change at any time.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 45, sections 2 to 8}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Cover the middle column and let the students guess: which part of a toolbox is the file \texttt{cli.py}? The handle, because a machine can hold it there.\par
+  \textbf{Good to know:} the file \texttt{\_\_init\_\_.py} turns a folder into a package. It only says which functions are public. This helps teams: the public part stays stable, the inner part may be improved every day.\par
+  \textbf{Question for the room:} ``Where would a function belong that counts tokens?'' In a new drawer, for example \texttt{tokens.py}, plus one line on the lid. This is the first exercise of the notebook.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What happens when you write \texttt{import}?}{Example: \texttt{from costkit import call\_cost}}
+  \app{importing}{toolbox}
+  \begin{canvas}{3.55}
+    \foreach \i/\ic/\t/\s in {0/\faSearch/Search/{Where is costkit?\\ Python looks through\\ a list of folders.},1/\faPlay/Run once/{Python runs the file\\ \texttt{\_\_init\_\_.py} and the\\ files that it imports.},2/\faSave[regular]/Keep/{Python keeps the\\ loaded modules\\ (in \texttt{sys.modules}).},3/\faTag/Name/{From now on you can\\ write \texttt{call\_cost}\\ in your code.}}{
+      \fill[cBlue!9,rounded corners=6pt] (\i*3.8,0) rectangle ++(3.3,-2.55);
+      \node[circle,fill=cBlue,text=white,minimum size=0.7cm,inner sep=0pt,font=\footnotesize] at (\i*3.8+0.55,-0.52) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (\i*3.8+1.05,-0.52) {\strut\the\numexpr\i+1\relax\ \ \t};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\footnotesize] at (\i*3.8+0.22,-1.05) {\strut\s};}
+    \foreach \i in {0,1,2}{\draw[arr,line width=1.4pt] (\i*3.8+3.36,-1.27) -- ++(0.38,0);}
+    \fill[cGrayL,rounded corners=5pt] (0,-2.8) rectangle (14.7,-3.5);
+    \node[inner sep=0pt,font=\small] at (7.35,-3.15) {\strut The second \texttt{import} finds the package in the memory. Steps 1 and 2 are left out.};
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{imp}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Module and package]
+        \footnotesize A \textbf{module} is one Python file, for example \file{cost.py}. A \textbf{package} is a folder of modules, for example \file{costkit}, with a file \file{\_\_init\_\_.py} in it.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut ``I changed the file, and nothing happens'']
+        \footnotesize The running notebook still uses the version in the memory. Restart the kernel, then it reads the new file.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 45, section 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} One short line starts four steps. The most important one for daily work is step 3: Python runs a file only once and keeps the result.\par
+  \textbf{Question for the room:} ``Why do the tests always see the newest version?'' Because every test run starts a new Python process, and its memory is empty.\par
+  \textbf{Good to know:} if an import behaves strangely, ask which file Python really uses: \texttt{print(costkit.\_\_file\_\_)}. Often it is an old copy in another folder.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The label, line by line}{The file \texttt{pyproject.toml} of Notebook 45, slightly shortened}
+  \app{pyproject}{label}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+\begin{lstlisting}[morecomment={[l]\#},morestring={[b]"}]
+[build-system]
+requires      = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name            = "costkit"
+version         = "0.1.0"
+requires-python = ">=3.11"
+dependencies    = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "mypy>=1.8", "ruff>=0.4"]
+
+[project.scripts]
+costkit = "costkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.465\textwidth}
+      \footnotesize
+      \begin{card}[cGray]{\faHammer\ \ build-system}
+        \footnotesize The program that packs the box.
+      \end{card}
+      \vspace{4pt}
+      \begin{card}[cBlue]{\faTag\ \ project}
+        \footnotesize Who am I, and what do I need to run?
+      \end{card}
+      \vspace{4pt}
+      \begin{card}[cOrange]{\faTools\ \ optional-dependencies}
+        \footnotesize Only for developers, not for users.
+      \end{card}
+      \vspace{4pt}
+      \begin{card}[cTeal]{\faTerminal\ \ scripts}
+        \footnotesize \cmd{costkit} starts \cmd{main} in \file{cli.py}.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 45, section 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The file has blocks. Every block begins with a name in square brackets. The block \texttt{project} is the label itself. The others say how to pack the box, which extra tools developers need and which command exists afterwards.\par
+  \textbf{Question for the room:} ``Your function uses pandas. Which line do you change?'' \texttt{dependencies = ["pandas>=2.0"]}.\par
+  \textbf{Good to know:} older projects have a file \texttt{setup.py} for the same purpose. New projects use \texttt{pyproject.toml}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A room of its own in a few commands}{You type them into a terminal, in the folder of the project}
+  \app{venv}{room}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+\begin{lstlisting}[morecomment={[l]\#},morestring={[b]"}]
+python -m venv .venv          # build the room
+source .venv/bin/activate     # go in: macOS, Linux
+.venv\Scripts\activate        # go in: Windows
+
+pip install -e ".[dev]"       # bring in the project
+                              # and its tools
+pytest                        # run the tests
+costkit total 1000 500        # use the command
+
+# write down the exact versions
+pip freeze --exclude-editable > requirements-lock.txt
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{infobox}[\strut What does \texttt{-e} mean?]
+        \footnotesize Editable: you change a file in \file{src} and do not have to install again.
+      \end{infobox}
+      \begin{warnbox}[\strut Why a lock file?]
+        \footnotesize \cmd{pytest>=8.0} can be another version next month. The lock file is exact.
+      \end{warnbox}
+      \begin{keybox}[\strut Faster: \texttt{uv}]
+        \footnotesize A newer tool for the same steps, for example \cmd{uv venv} and \cmd{uv lock}.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{The room itself (\file{.venv}) stays on your computer. The label and the lock file go into Git.}
+  \source{Notebook 45, section 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first line builds a folder \texttt{.venv} with its own Python. The second line goes in. From then on everything you install lands in this folder and nowhere else.\par
+  \textbf{Question for the room:} ``How do you get rid of a broken room?'' Delete the folder \texttt{.venv} and build it again. Nothing is lost, because the label says what has to be in it.\par
+  \textbf{Good to know:} Notebook 45 takes a shortcut and does not install the package. The commands on this slide are for your own computer.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faShield*}{Safe to change}{tests in code, ruff and mypy, the command}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The tests in code}{Three kinds of tests for \texttt{costkit}. pytest reports: 5 passed}
+  \app{tests}{test}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.595\textwidth}
+\begin{lstlisting}[language=Python]
+import pytest
+from costkit import call_cost, batch_cost
+
+def test_known_value():                  # a known answer
+    assert call_cost(1000, 500) == pytest.approx(0.0018)
+
+def test_negative_tokens_raise():        # must be refused
+    with pytest.raises(ValueError):
+        call_cost(-1, 0)
+
+ONE = {"tokens_in": 1000, "tokens_out": 0}
+
+@pytest.mark.parametrize("records, expected", [
+    ([], 0.0), ([ONE], 0.0006), ([ONE] * 3, 0.0018)])
+def test_batch_cost(records, expected):  # three cases
+    assert batch_cost(records) == pytest.approx(expected)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.375\textwidth}
+      \begin{infobox}[\strut \texttt{approx}: about equal]
+        \footnotesize Python rounds decimal numbers: 0.1 + 0.2 is not exactly 0.3.
+      \end{infobox}
+      \begin{keybox}[\strut \texttt{parametrize}: a table]
+        \footnotesize One test, many rows. Every row counts as a test of its own.
+      \end{keybox}
+      \begin{graybox}[\strut \texttt{fixture}: prepared data]
+        \footnotesize Example data for several tests. Each test gets a fresh copy.
+      \end{graybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Good examples: a normal case, a limit such as zero, and something that must be refused.}
+  \source{Notebook 45, section 7, shortened. The five tests were run for this slide}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the first test aloud: make sure that the cost is about 0.0018. The second test is green only if the function \emph{refuses} a negative number.\par
+  \textbf{The one point:} the name of a test is a sentence. When it turns red, the name already tells you what is broken.\par
+  \textbf{Question for the room:} ``Which tests would you write for a function that calculates VAT?'' A normal price, zero, a negative price, and both tax rates.\par
+  \textbf{Good to know:} \texttt{pytest} finds every file whose name begins with \texttt{test\_}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{ruff and mypy: settings and first findings}{Both read the code without running it}
+  \app{checkers}{readers}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      {\small\bfseries\color{cNavy}In \texttt{pyproject.toml}\par}
+\begin{lstlisting}[morecomment={[l]\#},morestring={[b]"}]
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP"]
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+\end{lstlisting}
+      \vspace{5pt}
+      {\small\bfseries\color{cNavy}In the terminal\par}
+\begin{lstlisting}[morecomment={[l]\#}]
+ruff check src/ tests/        # find
+ruff check --fix src/ tests/  # repair
+mypy src/                     # types
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      {\small\bfseries\color{cNavy}What they say about our own files\par}\vspace{4pt}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabularx}{\textwidth}{@{}L{1.1cm}Y@{}}
+        \toprule
+        \cmd{ruff} & The imports are not in the usual order. \\
+        \cmd{ruff} & \file{cli.py} fetches \cmd{batch\_cost}, but never uses it. \\
+        \cmd{mypy} & \cmd{main(argv=None)} does not say what kind of value \cmd{argv} is. \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{7pt}
+      \begin{warnbox}[\strut A red list is normal at the beginning]
+        \footnotesize \cmd{ruff check --fix} repairs most of its findings. For mypy, you add the missing types by hand.
+      \end{warnbox}
+      \begin{infobox}[\strut What the letters mean]
+        \footnotesize E and W: style. F: real mistakes, such as unused names. I: order of the imports. UP: old spelling.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 45, sections 10 and 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The settings stand on the label of the project. So everybody in the team works with the same rules.\par
+  \textbf{What a type is:} the kind of a value, for example a whole number, a text or a list. If \texttt{call\_cost} receives the text ``1000'' instead of the number 1000, it stops with an error when somebody uses it. mypy finds this before.\par
+  \textbf{Good to know:} start with ruff. It costs almost no effort. With \texttt{strict = true}, mypy asks for types everywhere. For old code this can be a lot of work.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The command in code, and how it reports success}{\file{cli.py}, slightly shortened}
+  \app{cli}{command}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.575\textwidth}
+\begin{lstlisting}[language=Python]
+import argparse
+import sys
+from . import call_cost
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="costkit")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("total", help="Cost of one call")
+    p.add_argument("tokens_in", type=int)
+    p.add_argument("tokens_out", type=int)
+    args = parser.parse_args(argv)
+    cost = call_cost(args.tokens_in, args.tokens_out)
+    print(f"${cost:.5f}")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.395\textwidth}
+      {\small\bfseries\color{cNavy}The exit code\par}\vspace{4pt}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabularx}{\textwidth}{@{}Yr@{}}
+        \toprule
+        \textbf{Command} & \textbf{Code} \\
+        \midrule
+        \cmd{costkit total 1000 500} & 0 \\
+        \cmd{costkit total abc 500} & 2 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{8pt}
+      \begin{keybox}[\strut Zero means success]
+        \footnotesize Every other number means failure. A clock looks only at this number.
+      \end{keybox}
+      \begin{infobox}[\strut \texttt{type=int} is a guard]
+        \footnotesize ``abc'' is no whole number. The program stops before it calculates.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 45, section 6. Both commands were run for this slide}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The module \texttt{argparse} belongs to Python. You tell it which words and numbers the command expects, and it checks the input and writes a help text for free. The real work is one line: \texttt{call\_cost(...)}.\par
+  \textbf{The one point:} the last line hands the result of \texttt{main} to the computer. This is the exit code. Without it, a clock cannot know that something went wrong.\par
+  \textbf{Good to know:} in the notebook, \texttt{cli.py} repeats the two prices as defaults of \texttt{--in-price} and \texttt{--out-price}. That is a second copy again. When the price changes, two files have to change. The version on this slide has only one place.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faMoon}{Let it run on its own}{cron, second run, retry, frame, hosts, pitfalls}
+
+% ------------------------------------------------------------------
+\begin{frame}{How to read a cron line}{Always in this order: minute, hour, day of the month, month, weekday (0 is Sunday)}
+  \app{cron}{clock}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}L{5.6cm}Y@{}}
+    \toprule
+    \textbf{Line} & \textbf{Starts} & \textbf{New sign} \\
+    \midrule
+    \cmd{0 6 * * 1} & Monday at 06:00 & \cmd{*} means: any value \\
+    \cmd{0 9 * * 1-5} & 09:00 from Monday to Friday & \cmd{1-5} means: from 1 to 5 \\
+    \cmd{*/15 * * * *} & at minute 0, 15, 30 and 45 of every hour & \cmd{*/15} means: every 15th value \\
+    \cmd{0 9-17 * * *} & every full hour from 09:00 to 17:00 & \\
+    \cmd{0 0 1 * *} & at midnight on the first day of the month & \\
+    \cmd{30 6 * * 0} & Sunday at 06:30 & \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{cro}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Trap 1: whose clock?]
+        \footnotesize Many servers use world time (UTC). There, 09:00 is 10:00 in Germany, and 11:00 in summer.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Trap 2: day \emph{and} weekday]
+        \footnotesize \cmd{0 0 13 * 5} does not mean Friday the 13th. It starts on every 13th and on every Friday.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 46, section 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Cover the middle column and let the students read the lines aloud.\par
+  \textbf{Misconception:} ``\texttt{*/15} means 15 minutes after the last run.'' No. The clock has no memory. It only compares the time with the fields.\par
+  \textbf{A third trap for Germany:} on a server with local time, avoid the hour between 2 and 3 in the morning. When the clocks change, this hour is missing once a year and comes twice once a year.\par
+  \textbf{Good to know:} the notebook has a small function \texttt{matches}. It checks a cron line without any server. It does not know trap 2.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Five habits that make a second run harmless}{The technical word is idempotent: running it many times has the same effect as running it once}
+  \app{idempotent}{twice}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{3.9cm}YL{4.75cm}@{}}
+    \toprule
+     & \textbf{Habit} & \textbf{Why} & \textbf{For example} \\
+    \midrule
+    \numdot{1} & Name the work, not the run & The second run finds the name. & \cmd{2024-05-13}, not a random number \\
+    \numdot{2} & Look first & Finished work is skipped. & \cmd{if out\_path.exists():} \\
+    \numdot{3} & Rename at the end & Half a file never counts as done. & write to \file{.tmp}, then rename \\
+    \numdot{4} & Update instead of adding & No second row in the database. & \cmd{ON CONFLICT DO UPDATE} \\
+    \numdot{5} & Send the name with an order & The other side ignores the copy. & an idempotency key for payments \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{ide}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The test for the evening]
+        \footnotesize A tired colleague starts the job again at 11 p.m. Does anything bad happen? Then repair it first.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Two runs at the same time]
+        \footnotesize Here ``look first'' is not enough. A lock lets only one run in, and the other one has to stop.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 46, sections 4 and 10, and exercise 2}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Habits 1 and 2 are the ones from the lecture. Habit 3 closes a gap: if the computer crashes while it writes, the next run finds half a file and believes that the work is done. So the job writes under a temporary name and renames the file at the end.\par
+  \textbf{Question for the room:} ``An invoice was sent, and then the program crashed before it could write this down. What happens in the next run?'' The invoice goes out again. That is why payment services accept a key and ignore the second order.\par
+  \textbf{Good to know:} for the lock, use a ready-made package such as \texttt{filelock}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Try again, wait longer: the code}{From Notebook 46, shortened. It repeats only two kinds of errors, and the first pause is one second}
+  \app{retrycode}{retry}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.565\textwidth}
+\begin{lstlisting}[language=Python]
+def with_retry(fn, max_attempts=4, base_delay=1.0):
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return fn()
+        except (ConnectionError, TimeoutError):
+            if attempt == max_attempts:
+                raise             # give up, report it
+            log.warning(f"attempt {attempt} failed")
+            wait = base_delay * 2 ** (attempt - 1)
+            time.sleep(wait)      # 1, 2, 4 seconds
+
+# test: a function that fails three times
+# OK after 4 attempts and 7.0 seconds
+
+# the package requests has its own error names:
+# requests.ConnectionError and requests.Timeout
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.405\textwidth}
+      \begin{keybox}[\strut Try again]
+        \footnotesize No answer in time, lost connection, ``too many requests'' (429), server errors (5xx).
+      \end{keybox}
+      \begin{badbox}[\strut Do not try again]
+        \footnotesize Wrong password, page not found (404), a mistake in your code.
+      \end{badbox}
+      \begin{infobox}[\strut A little chance helps]
+        \footnotesize Add a random part to the pause. Then not all programs come back together.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{Put the retry around the single request. Around the whole job only if a second run is harmless.}
+  \source{Notebook 46, section 5. The run with 4 attempts was made for this slide}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The pause doubles every time: 1, 2, 4 seconds. This is called \emph{exponential backoff}. The random part is called \emph{jitter}.\par
+  \textbf{The one point:} the list after \texttt{except} is short on purpose. The simple version in the notebook repeats every error, also the hopeless ones.\par
+  \textbf{Question for the room:} ``Why do we stop after four attempts?'' Because somebody has to know about it. A program that tries for ever looks like a program that works.\par
+  \textbf{Good to know:} \texttt{requests} does not stop by itself at the answers 429 and 500. You have to check the number or call \texttt{raise\_for\_status()}. The package \texttt{tenacity} does the repeating with one line above your function.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{One frame for every job}{Start, work, end, alarm, and a number for the clock}
+  \app{wrapper}{diary}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+\begin{lstlisting}[language=Python]
+def run_job(task, run_id):
+    started = time.perf_counter()
+    log.info(f"START run_id={run_id}")
+    result = task(run_id)            # ok, skipped or error
+    status = result["status"]
+    seconds = time.perf_counter() - started
+    log.info(f"DONE status={status} dur={seconds:.2f}s")
+    if status == "error":
+        send_slack_alert(f"{task.__name__} FAILED {run_id}")
+        return 1                     # exit code: failure
+    return 0                         # exit code: success
+
+if __name__ == "__main__":           # started by the clock
+    today = date.today()
+    week = today - timedelta(days=today.weekday())  # Monday
+    sys.exit(run_job(idempotent_weekly_report, str(week)))
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{keybox}[\strut Why the Monday?]
+        \footnotesize A second run on Tuesday gets the same name, so it is skipped.
+      \end{keybox}
+      \begin{warnbox}[\strut Without the last line]
+        \footnotesize The clock would see a success, although the report has failed.
+      \end{warnbox}
+      \begin{infobox}[\strut The full version]
+        \footnotesize It also catches crashes and tries again. Its Slack alarm is simulated.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{Write this frame once. Then give it any task: a report, a backup, an import.}
+  \source{Notebook 46, sections 6 and 9, shortened and run with the data of the notebook}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Go through the frame from top to bottom and compare it with the diary on slide \aidalecno{diary}: the line START, the work, the line DONE.\par
+  \textbf{The one point:} the frame knows nothing about tickets. That is why it fits every job.\par
+  \textbf{Question for the room:} ``Which part would you order from a supplier, and which part is already there?'' The frame is always the same. Only the task in the middle is new.\par
+  \textbf{Good to know:} the address of the Slack channel is a secret. It belongs in an environment variable and never in the code.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The same Monday job on four hosts}{As of December 2026}
+  \app{hoststable}{hosts}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{@{}L{2.35cm}L{3.75cm}L{3.75cm}Y@{}}
+    \toprule
+    \textbf{Host} & \textbf{The timetable} & \textbf{Good} & \textbf{Watch out} \\
+    \midrule
+    cron & \cmd{0 6 * * 1} & one line, on every Linux computer and Mac & sleeps with the computer, forgets missed runs \\
+    systemd timer & \cmd{OnCalendar=Mon 06:00} \cmd{Persistent=true} & starts a missed run later, collects the logs & two files, only on Linux \\
+    GitHub Actions & \cmd{cron: "0 6 * * 1"} & no server of your own, start by hand possible & may be late or left out, world time by default \\
+    Prefect, Airflow & \cmd{cron="0 6 * * 1"} & order of the steps, retries, a page with all runs & one more system that somebody has to run \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{host}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Windows]
+        \footnotesize There is no cron. Use the \emph{Task Scheduler}. It can start a missed task later.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut GitHub switches off]
+        \footnotesize In public projects, timetables stop after 60 days without any activity.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 46, section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} If you can read a cron line, you can use three of the four hosts.\par
+  \textbf{The one point:} the job itself does not change. Only the clock changes. That is why the choice is not dramatic.\par
+  \textbf{Question for the room:} ``When do we need the last row?'' When there are several steps that wait for each other, for example fetch, calculate, send, and when we want to repeat only the step that failed.\par
+  \textbf{Good to know:} products and rules change. Check the current documentation before you decide.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What goes wrong in practice}{Six symptoms, their usual cause and the first remedy}
+  \app{pitfalls}{diary}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{4.7cm}L{4.35cm}Y@{}}
+    \toprule
+    \textbf{Symptom} & \textbf{Usual cause} & \textbf{First remedy} \\
+    \midrule
+    It works by hand, but not with cron & other folders and settings & write full paths, set \cmd{PATH} at the top \\
+    It runs, but the numbers are old & wrong time zone & calculate in UTC, convert only for people \\
+    Two runs disturb each other & a slow run is not finished yet & a lock: only one run at a time \\
+    It stopped a month ago, unnoticed & nobody is watching & a regular sign of life to a monitor \\
+    Everything fails after a new password & the password is in the code & read it from the environment \\
+    The disk is full & the log grows for ever & a log file that starts again (rotation) \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Row 4 is the most dangerous one: a job that does not start cannot send an alarm.}
+  \source{Notebook 46, section 10}
+  \note{\textbf{About 2 minutes, only if somebody asks.} These are not rare accidents. Most teams meet each of them sooner or later.\par
+  \textbf{Question for the room:} ``How do you notice that a job did not start at all?'' The job itself cannot tell you. Another service waits for its regular sign of life, here once a week, and complains when it does not come.\par
+  \textbf{About passwords:} they live in an \emph{environment variable} or in a secret manager, never in the code. Then a new password needs no new version of the program. A password in Git stays in the history, even after you delete it.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{checklist, glossary, eight questions}
+
+% ------------------------------------------------------------------
+\begin{frame}{Ready for production? Nine questions}{For everybody who orders, checks or pays for an automated job}
+  \app{checklist}{again}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{5.5cm}Yr@{}}
+    \toprule
+     & \textbf{Ask} & \textbf{A good answer} & \textbf{Details} \\
+    \midrule
+    \numdot[cNavy]{1} & Where is the code? & In one project folder, in Git, with a manual & \applink{foldertree} \\
+    \numdot[cNavy]{2} & What does it need to run? & The label says it, a lock file has the versions & \applink{venv} \\
+    \numdot[cNavy]{3} & How do you know that it works? & Tests that run after every change & \applink{tests} \\
+    \numdot[cNavy]{4} & How do we start it? & One command, the same for everybody & \applink{cli} \\
+    \numdot[cNavy]{5} & What happens if it runs twice? & The same as if it runs once & \applink{idempotent} \\
+    \numdot[cNavy]{6} & What if the other system does not answer? & It tries again, then a person gets a message & \applink{retrycode} \\
+    \numdot[cNavy]{7} & Who notices if it does not start at all? & A monitor that waits for a regular sign of life & \applink{pitfalls} \\
+    \numdot[cNavy]{8} & Where are the passwords? & Outside the code, and never in Git & \applink{pitfalls} \\
+    \numdot[cNavy]{9} & Who checks that the numbers make sense? & A person looks at the report regularly & slide \leclink{again} \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{You do not have to read the code to ask these questions.}
+  \source{Notebooks 45 and 46, collected}
+  \note{\textbf{About 4 minutes, a good exercise for the end.} Many students will order software later and not write it. This page is for them.\par
+  \textbf{How to use it:} two students play a buyer and a supplier. The supplier offers a weekly report. The buyer asks the nine questions, and the class says which answers are good enough.\par
+  \textbf{The one point:} questions 5 to 7 are the ones that people forget. Everybody asks what the program can do. Few ask what happens when something goes wrong.\par
+  \textbf{Good to know:} the answers belong in the offer and in the contract, before the work starts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Twelve words you should know}{The number shows the slide with the details}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Backoff}{The pause before a new attempt grows.}{\applink{retrycode}}}
+          {\term{Log}{The diary of a program. Every line has a time.}{\applink{wrapper}}}
+  \vfill
+  \pairrow{\term{Cron}{A clock that starts commands at fixed times.}{\applink{cron}}}
+          {\term{Package}{A folder of Python files that others can import.}{\applink{importing}}}
+  \vfill
+  \pairrow{\term{Environment variable}{A value outside the code, such as a password.}{\applink{pitfalls}}}
+          {\term{\texttt{pyproject.toml}}{The label of a project: name, version, needs.}{\applink{pyproject}}}
+  \vfill
+  \pairrow{\term{Exit code}{The result as a number. Zero means success.}{\applink{cli}}}
+          {\term{Test}{An example with a known answer.}{\applink{tests}}}
+  \vfill
+  \pairrow{\term{Idempotent}{Running it twice has the same effect as once.}{\applink{idempotent}}}
+          {\term{Type}{The kind of a value: number, text or list.}{\applink{checkers}}}
+  \vfill
+  \pairrow{\term{Lock file}{A list with the exact version of every package.}{\applink{venv}}}
+          {\term{Virtual environment}{A room with the packages of one project.}{\applink{venv}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it with the picture of the lecture: the toolbox, the label, the room, the diary. The others guess the word.\par
+  \textbf{Words that are often mixed up:} a \emph{lock file} stores the exact versions of packages. A \emph{lock} makes sure that only one run works at a time. They have nothing to do with each other.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{The same function is in five notebooks. Why is this a risk for a company?}}
+          {\question{5}{When does the line \texttt{0 6 * * 1-5} start a job?}}
+  \pairline
+  \pairrow{\question{2}{What does \texttt{pyproject.toml} tell a computer that has never seen your project?}}
+          {\question{6}{A job sends an email to all customers. Somebody starts it a second time. What must happen?}}
+  \pairline
+  \pairrow{\question{3}{Two projects on your laptop need different versions of the same package. What do you do?}}
+          {\question{7}{A job stops with the message ``wrong password''. Should it try again?}}
+  \pairline
+  \pairrow{\question{4}{All tests are green. Does this mean that the program has no mistakes?}}
+          {\question{8}{There has been no alarm for a month. Is everything fine?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason and an example. ``A risk, because somebody changes the price in one copy and two reports show different costs'' is better than ``copies are bad''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{Somebody changes one copy and forgets the others. Then two reports show different numbers.}{\applink{needs}}}
+          {\answer{5}{At 6 in the morning, from Monday to Friday.}{\applink{cron}}}
+  \pairline
+  \pairrow{\answer{2}{Its name and version, the Python version, the packages it needs, and its command.}{\applink{pyproject}}}
+          {\answer{6}{Nothing. The job has to check first which emails were already sent.}{\applink{idempotent}}}
+  \pairline
+  \pairrow{\answer{3}{Every project gets its own virtual environment.}{\applink{venv}}}
+          {\answer{7}{No. It fails the same way every time. A person has to get a message.}{\applink{retrycode}}}
+  \pairline
+  \pairrow{\answer{4}{No. The tests check only the examples that somebody thought of.}{\applink{tests}}}
+          {\answer{8}{You cannot know. Perhaps the job did not start at all, and then it cannot send an alarm.}{\applink{pitfalls}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 8 is the best one for a discussion.} Silence can mean two things: all is well, or nobody is there. Only a regular sign of life makes the difference visible.\par
+  \textbf{A follow-up to question 4:} ``What do you do when you find a mistake that no test has seen?'' First write a test for it that turns red. Then repair the program until the test is green. The same mistake can never come back unnoticed.}
+\end{frame}
+
+\end{document}

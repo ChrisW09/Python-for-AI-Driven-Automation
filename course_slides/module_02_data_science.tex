@@ -1,0 +1,1439 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Data Science with Python -- lecture deck for Module 2 (folder 02_data_science)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-E): the details, same order.
+% The numbers come from Notebooks 7 to 11 and from the appendix notebooks A6, A7 and A8.
+% Charts are drawn from coordinates that were calculated with the code of the notebooks (see the comments).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% dark strip with one line of code: x, y (top), width, code
+\newcommand{\codestrip}[4]{%
+  \fill[cDeep,rounded corners=5pt] (#1,#2) rectangle ++(#3,-0.68);
+  \node[anchor=west,inner sep=0pt,text=white,font=\ttfamily\normalsize] at (#1+0.3,#2-0.34) {\strut#4};}
+% tilted stamp: x, y, colour, text
+\newcommand{\stamp}[4]{\node[draw=#3,text=#3,line width=1.6pt,rounded corners=3pt,rotate=9,font=\large\bfseries,inner xsep=6pt,inner ysep=4pt,fill=white,fill opacity=0.92,text opacity=1] at (#1,#2) {#4};}
+\tikzset{
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+  axisline/.style={cGray!70,line width=0.8pt},
+  tick/.style={font=\footnotesize,text=cGray,inner sep=0pt},
+  head/.style={text=white,font=\normalsize\bfseries,inner sep=0pt},
+  cell/.style={font=\normalsize,inner sep=0pt},
+  dcell/.style={fill=white,draw=cLine,rounded corners=2pt,line width=0.7pt,inner sep=0pt,font=\normalsize},
+}
+% cost of 1,000 calls (0 to 1.60 dollars) and satisfaction (2.5 to 5): the first 70 of the 500 calls of Notebook 9, section 6
+\newcommand{\ptsscatter}{1.05/1.16,0.76/1.14,0.69/1.51,0.68/1.22,1.17/1.07,0.72/1.31,1.72/1.48,1.28/0.75,1.63/1.25,1.32/0.59,0.93/1.28,0.69/1.73,1.9/1.1,0.93/1.27,0.73/1.12,2.34/0.85,1.28/1.05,0.2/1.2,1.31/1.04,0.92/1.28,2.18/0.67,1.37/0.88,0.45/0.97,0.5/1.44,1.57/1.2,0.26/1.46,0.67/1.56,0.47/1.37,0.2/1.53,1.73/1.09,0.27/1.37,0.13/1.29,1.76/1.62,0.59/1.18,2.07/0.73,0.17/1.55,0.51/1.4,0.41/0.97,1.36/1.42,1.61/1.01,0.95/0.9,0.72/1.61,0.36/1.55,1.12/0.82,0.52/1.75,1.54/1.24,1.32/1.11,2.15/1.34,1.31/1.16,0.16/1.42,0.81/1.07,1.62/1.2,1.05/1.32,1.2/1.15,0.92/1,0.4/1.4,2.26/0.84,1.47/0.7,2.49/0.39,2.16/1.05,0.83/0.52,0.75/1.33,0.55/1.19,2.31/1.22,1.09/1.04,0.91/1.41,2.42/0.71,1.18/1.19,1.71/1.22,1.85/0.84}
+% 200 calls to model B (Notebook 10, section 2): number of calls per 100 ms, first the 180 normal ones, then the 20 slow ones
+\newcommand{\callsfast}{12/1,14/3,15/1,16/4,17/11,18/4,19/13,20/16,21/19,22/19,23/16,24/25,25/16,26/12,27/9,28/4,29/4,30/2,32/1}
+\newcommand{\callsslow}{39/2,41/3,42/1,43/1,46/1,47/1,48/3,49/2,52/1,53/3,55/1,56/1}
+% 5,000 shuffles of the 400 latencies: gap between two random groups, number per 25 ms (method of Notebook 10, section 5, on the data of section 2)
+\newcommand{\shufflebars}{-275/1,-250/1,-225/6,-200/21,-175/49,-150/124,-125/214,-100/366,-75/450,-50/580,-25/691,0/662,25/613,50/454,75/359,100/216,125/107,150/49,175/26,200/8,225/2,300/1}
+% daily automation rate, 730 days (Notebook 11, section 2): 13.4 cm wide, 1.8 cm for 40 to 80 per cent
+\newcommand{\lineobs}{(0,0.34)--(0.02,0.42)--(0.04,0.59)--(0.06,0.48)--(0.07,0.09)--(0.09,0.02)--(0.11,0.16)--(0.13,0.31)--(0.15,0.5)--(0.17,0.49)--(0.18,0.49)--(0.2,0.29)--(0.22,0.12)--(0.24,0.24)--(0.26,0.37)--(0.28,0.46)--(0.29,0.59)--(0.31,0.38)--(0.33,0.31)--(0.35,0.13)--(0.37,0.17)--(0.39,0.31)--(0.4,0.62)--(0.42,0.57)--(0.44,0.43)--(0.46,0.24)--(0.48,0.18)--(0.5,0.22)--(0.51,0.4)--(0.53,0.58)--(0.55,0.74)--(0.57,0.45)--(0.59,0.25)--(0.61,0.11)--(0.62,0.25)--(0.64,0.47)--(0.66,0.56)--(0.68,0.56)--(0.7,0.44)--(0.72,0.35)--(0.74,0.24)--(0.75,0.27)--(0.77,0.37)--(0.79,0.61)--(0.81,0.65)--(0.83,0.53)--(0.85,0.39)--(0.86,0.22)--(0.88,0.3)--(0.9,0.44)--(0.92,0.63)--(0.94,0.7)--(0.96,0.44)--(0.97,0.33)--(0.99,0.2)--(1.01,0.23)--(1.03,0.44)--(1.05,0.74)--(1.07,0.62)--(1.08,0.63)--(1.1,0.26)--(1.12,0.23)--(1.14,0.31)--(1.16,0.52)--(1.18,0.71)--(1.19,0.76)--(1.21,0.57)--(1.23,0.37)--(1.25,0.34)--(1.27,0.31)--(1.29,0.42)--(1.31,0.61)--(1.32,0.67)--(1.34,0.65)--(1.36,0.43)--(1.38,0.35)--(1.4,0.32)--(1.42,0.54)--(1.43,0.75)--(1.45,0.74)--(1.47,0.67)--(1.49,0.4)--(1.51,0.3)--(1.53,0.35)--(1.54,0.48)--(1.56,0.77)--(1.58,0.75)--(1.6,0.67)--(1.62,0.51)--(1.64,0.39)--(1.65,0.45)--(1.67,0.58)--(1.69,0.73)--(1.71,0.8)--(1.73,0.58)--(1.75,0.4)--(1.76,0.29)--(1.78,0.36)--(1.8,0.63)--(1.82,0.73)--(1.84,0.81)--(1.86,0.8)--(1.87,0.5)--(1.89,0.46)--(1.91,0.39)--(1.93,0.62)--(1.95,0.75)--(1.97,0.84)--(1.99,0.8)--(2,0.43)--(2.02,0.46)--(2.04,0.49)--(2.06,0.62)--(2.08,0.74)--(2.1,0.89)--(2.11,0.73)--(2.13,0.59)--(2.15,0.46)--(2.17,0.61)--(2.19,0.66)--(2.21,0.79)--(2.22,0.92)--(2.24,0.8)--(2.26,0.69)--(2.28,0.53)--(2.3,0.55)--(2.32,0.8)--(2.33,0.8)--(2.35,0.89)--(2.37,0.75)--(2.39,0.59)--(2.41,0.41)--(2.43,0.59)--(2.44,0.71)--(2.46,0.8)--(2.48,0.88)--(2.5,0.85)--(2.52,0.7)--(2.54,0.66)--(2.56,0.76)--(2.57,0.77)--(2.59,0.86)--(2.61,0.83)--(2.63,0.87)--(2.65,0.6)--(2.67,0.51)--(2.68,0.54)--(2.7,0.75)--(2.72,1.01)--(2.74,1)--(2.76,0.86)--(2.78,0.61)--(2.79,0.44)--(2.81,0.57)--(2.83,0.78)--(2.85,1.08)--(2.87,1.01)--(2.89,0.95)--(2.9,0.66)--(2.92,0.49)--(2.94,0.55)--(2.96,0.75)--(2.98,1.12)--(3,0.96)--(3.01,0.96)--(3.03,0.65)--(3.05,0.65)--(3.07,0.66)--(3.09,0.8)--(3.11,0.98)--(3.12,0.99)--(3.14,0.94)--(3.16,0.69)--(3.18,0.52)--(3.2,0.56)--(3.22,0.83)--(3.24,1.1)--(3.25,1.05)--(3.27,0.91)--(3.29,0.75)--(3.31,0.7)--(3.33,0.67)--(3.35,0.8)--(3.36,1.08)--(3.38,1.08)--(3.4,1.04)--(3.42,0.75)--(3.44,0.53)--(3.46,0.57)--(3.47,0.95)--(3.49,1.13)--(3.51,1.05)--(3.53,0.91)--(3.55,0.84)--(3.57,0.55)--(3.58,0.61)--(3.6,0.89)--(3.62,0.99)--(3.64,1.06)--(3.66,0.93)--(3.68,0.77)--(3.69,0.72)--(3.71,0.68)--(3.73,0.89)--(3.75,0.89)--(3.77,1.06)--(3.79,0.89)--(3.8,0.67)--(3.82,0.57)--(3.84,0.65)--(3.86,0.91)--(3.88,0.94)--(3.9,1.07)--(3.92,0.91)--(3.93,0.73)--(3.95,0.7)--(3.97,0.71)--(3.99,0.94)--(4.01,1.01)--(4.03,1.02)--(4.04,0.93)--(4.06,0.77)--(4.08,0.64)--(4.1,0.6)--(4.12,0.85)--(4.14,1.04)--(4.15,1.24)--(4.17,1.07)--(4.19,0.69)--(4.21,0.61)--(4.23,0.57)--(4.25,0.81)--(4.26,1.04)--(4.28,1.15)--(4.3,0.89)--(4.32,0.7)--(4.34,0.48)--(4.36,0.66)--(4.37,0.77)--(4.39,0.98)--(4.41,1)--(4.43,0.93)--(4.45,0.62)--(4.47,0.52)--(4.49,0.81)--(4.5,0.75)--(4.52,0.94)--(4.54,1.18)--(4.56,1.13)--(4.58,0.66)--(4.6,0.59)--(4.61,0.68)--(4.63,0.95)--(4.65,0.94)--(4.67,1.03)--(4.69,0.98)--(4.71,0.76)--(4.72,0.58)--(4.74,0.64)--(4.76,0.73)--(4.78,0.98)--(4.8,1.02)--(4.82,0.94)--(4.83,0.69)--(4.85,0.63)--(4.87,0.71)--(4.89,0.83)--(4.91,1.02)--(4.93,1.04)--(4.94,0.91)--(4.96,0.67)--(4.98,0.62)--(5,0.63)--(5.02,0.95)--(5.04,1.09)--(5.05,1.05)--(5.07,0.85)--(5.09,0.63)--(5.11,0.67)--(5.13,0.65)--(5.15,0.84)--(5.17,0.86)--(5.18,1.08)--(5.2,0.93)--(5.22,0.63)--(5.24,0.55)--(5.26,0.64)--(5.28,0.8)--(5.29,0.95)--(5.31,1.01)--(5.33,0.88)--(5.35,0.71)--(5.37,0.67)--(5.39,0.44)--(5.4,0.78)--(5.42,0.98)--(5.44,1.03)--(5.46,0.86)--(5.48,0.57)--(5.5,0.59)--(5.51,0.73)--(5.53,0.68)--(5.55,1.02)--(5.57,0.98)--(5.59,0.88)--(5.61,0.62)--(5.62,0.54)--(5.64,0.7)--(5.66,0.82)--(5.68,1.08)--(5.7,1.08)--(5.72,0.91)--(5.73,0.8)--(5.75,0.59)--(5.77,0.66)--(5.79,0.76)--(5.81,0.96)--(5.83,0.95)--(5.85,0.94)--(5.86,0.6)--(5.88,0.61)--(5.9,0.59)--(5.92,0.86)--(5.94,1.01)--(5.96,1.12)--(5.97,0.93)--(5.99,0.58)--(6.01,0.56)--(6.03,0.52)--(6.05,0.74)--(6.07,1.06)--(6.08,1.04)--(6.1,0.83)--(6.12,0.61)--(6.14,0.56)--(6.16,0.52)--(6.18,0.74)--(6.19,0.98)--(6.21,1.08)--(6.23,0.92)--(6.25,0.53)--(6.27,0.58)--(6.29,0.61)--(6.3,0.81)--(6.32,1.07)--(6.34,0.87)--(6.36,0.84)--(6.38,0.73)--(6.4,0.46)--(6.42,0.71)--(6.43,0.81)--(6.45,1.02)--(6.47,0.97)--(6.49,0.95)--(6.51,0.77)--(6.53,0.23)--(6.54,0.28)--(6.56,0.46)--(6.58,0.56)--(6.6,0.65)--(6.62,0.53)--(6.64,0.37)--(6.65,0.29)--(6.67,0.56)--(6.69,0.8)--(6.71,1.08)--(6.73,0.98)--(6.75,0.85)--(6.76,0.73)--(6.78,0.65)--(6.8,0.64)--(6.82,0.91)--(6.84,1.05)--(6.86,1.1)--(6.87,0.96)--(6.89,0.88)--(6.91,0.59)--(6.93,0.52)--(6.95,0.94)--(6.97,0.98)--(6.98,1.06)--(7,1.02)--(7.02,0.63)--(7.04,0.54)--(7.06,0.56)--(7.08,0.79)--(7.1,1.05)--(7.11,1.11)--(7.13,0.97)--(7.15,0.66)--(7.17,0.48)--(7.19,0.69)--(7.21,0.83)--(7.22,1.07)--(7.24,1.13)--(7.26,0.98)--(7.28,0.83)--(7.3,0.67)--(7.32,0.74)--(7.33,0.83)--(7.35,1.05)--(7.37,1.12)--(7.39,1.04)--(7.41,0.77)--(7.43,0.71)--(7.44,0.7)--(7.46,0.89)--(7.48,1.14)--(7.5,0.99)--(7.52,0.92)--(7.54,0.72)--(7.55,0.54)--(7.57,0.7)--(7.59,0.97)--(7.61,1.08)--(7.63,1.16)--(7.65,1.1)--(7.67,0.93)--(7.68,0.71)--(7.7,0.86)--(7.72,0.95)--(7.74,1.07)--(7.76,1.13)--(7.78,0.95)--(7.79,0.8)--(7.81,0.72)--(7.83,0.84)--(7.85,1.09)--(7.87,1.06)--(7.89,1.22)--(7.9,1.01)--(7.92,0.92)--(7.94,0.76)--(7.96,0.69)--(7.98,1.06)--(8,1.13)--(8.01,1.18)--(8.03,1.03)--(8.05,0.87)--(8.07,0.82)--(8.09,0.83)--(8.11,1.04)--(8.12,1.22)--(8.14,1.33)--(8.16,1.1)--(8.18,0.84)--(8.2,0.89)--(8.22,0.84)--(8.23,1.12)--(8.25,1.25)--(8.27,1.26)--(8.29,1.18)--(8.31,1.09)--(8.33,0.98)--(8.35,0.9)--(8.36,1.08)--(8.38,1.32)--(8.4,1.24)--(8.42,1.2)--(8.44,0.99)--(8.46,0.89)--(8.47,0.86)--(8.49,0.99)--(8.51,1.14)--(8.53,1.25)--(8.55,1.17)--(8.57,0.99)--(8.58,1.03)--(8.6,1.02)--(8.62,1.06)--(8.64,1.32)--(8.66,1.32)--(8.68,1.21)--(8.69,1.05)--(8.71,0.96)--(8.73,0.94)--(8.75,1.22)--(8.77,1.25)--(8.79,1.37)--(8.8,1.43)--(8.82,1.08)--(8.84,1.04)--(8.86,1)--(8.88,1.21)--(8.9,1.35)--(8.91,1.38)--(8.93,1.22)--(8.95,1.11)--(8.97,0.91)--(8.99,1.06)--(9.01,1.27)--(9.03,1.4)--(9.04,1.4)--(9.06,1.33)--(9.08,1.09)--(9.1,1.05)--(9.12,0.91)--(9.14,1.19)--(9.15,1.26)--(9.17,1.34)--(9.19,1.41)--(9.21,1.19)--(9.23,0.96)--(9.25,0.95)--(9.26,1.03)--(9.28,1.38)--(9.3,1.62)--(9.32,1.37)--(9.34,1.11)--(9.36,1.06)--(9.37,0.97)--(9.39,1.23)--(9.41,1.44)--(9.43,1.47)--(9.45,1.41)--(9.47,1.19)--(9.48,1.09)--(9.5,1.05)--(9.52,1.33)--(9.54,1.56)--(9.56,1.43)--(9.58,1.32)--(9.6,1.27)--(9.61,1.05)--(9.63,1.2)--(9.65,1.26)--(9.67,1.56)--(9.69,1.52)--(9.71,1.41)--(9.72,1.3)--(9.74,1.05)--(9.76,1.06)--(9.78,1.27)--(9.8,1.51)--(9.82,1.42)--(9.83,1.45)--(9.85,1.17)--(9.87,1.17)--(9.89,0.97)--(9.91,1.26)--(9.93,1.38)--(9.94,1.48)--(9.96,1.43)--(9.98,1.21)--(10,1.08)--(10.02,1.13)--(10.04,1.34)--(10.05,1.43)--(10.07,1.59)--(10.09,1.47)--(10.11,1.26)--(10.13,1.15)--(10.15,1.17)--(10.16,1.47)--(10.18,1.5)--(10.2,1.53)--(10.22,1.38)--(10.24,1.17)--(10.26,1.03)--(10.28,1.1)--(10.29,1.33)--(10.31,1.53)--(10.33,1.56)--(10.35,1.38)--(10.37,1.3)--(10.39,1.17)--(10.4,1.15)--(10.42,1.3)--(10.44,1.55)--(10.46,1.57)--(10.48,1.34)--(10.5,1.24)--(10.51,1.14)--(10.53,1.11)--(10.55,1.35)--(10.57,1.42)--(10.59,1.65)--(10.61,1.52)--(10.62,1.23)--(10.64,1.15)--(10.66,1)--(10.68,1.26)--(10.7,1.5)--(10.72,1.49)--(10.73,1.49)--(10.75,1.38)--(10.77,1.04)--(10.79,1.11)--(10.81,1.36)--(10.83,1.63)--(10.84,1.48)--(10.86,1.46)--(10.88,1.37)--(10.9,1.01)--(10.92,1.08)--(10.94,1.31)--(10.96,1.48)--(10.97,1.61)--(10.99,1.45)--(11.01,1.12)--(11.03,1.15)--(11.05,1.12)--(11.07,1.42)--(11.08,1.47)--(11.1,1.51)--(11.12,1.47)--(11.14,1.29)--(11.16,1.14)--(11.18,1.04)--(11.19,1.37)--(11.21,1.44)--(11.23,1.56)--(11.25,1.33)--(11.27,1.26)--(11.29,1.05)--(11.3,1.06)--(11.32,1.37)--(11.34,1.52)--(11.36,1.5)--(11.38,1.52)--(11.4,1.19)--(11.41,1.1)--(11.43,1.16)--(11.45,1.28)--(11.47,1.53)--(11.49,1.5)--(11.51,1.39)--(11.53,1.31)--(11.54,1.02)--(11.56,0.97)--(11.58,1.42)--(11.6,1.66)--(11.62,1.5)--(11.64,1.28)--(11.65,1.19)--(11.67,1.07)--(11.69,1.12)--(11.71,1.23)--(11.73,1.52)--(11.75,1.56)--(11.76,1.3)--(11.78,1.25)--(11.8,1.22)--(11.82,1.14)--(11.84,1.28)--(11.86,1.46)--(11.87,1.56)--(11.89,1.28)--(11.91,1.21)--(11.93,1.05)--(11.95,1.24)--(11.97,1.28)--(11.98,1.58)--(12,1.44)--(12.02,1.43)--(12.04,1.21)--(12.06,1.01)--(12.08,1.12)--(12.09,1.37)--(12.11,1.44)--(12.13,1.39)--(12.15,1.38)--(12.17,1.12)--(12.19,1.04)--(12.21,1.1)--(12.22,1.17)--(12.24,1.35)--(12.26,1.53)--(12.28,1.34)--(12.3,1.01)--(12.32,1.11)--(12.33,1.12)--(12.35,1.23)--(12.37,1.36)--(12.39,1.55)--(12.41,1.4)--(12.43,1.34)--(12.44,1.08)--(12.46,1.12)--(12.48,1.26)--(12.5,1.5)--(12.52,1.53)--(12.54,1.46)--(12.55,1.14)--(12.57,1.02)--(12.59,1.06)--(12.61,1.33)--(12.63,1.55)--(12.65,1.46)--(12.66,1.34)--(12.68,1.2)--(12.7,1.04)--(12.72,1.16)--(12.74,1.12)--(12.76,1.39)--(12.78,1.44)--(12.79,1.21)--(12.81,1.11)--(12.83,0.99)--(12.85,1.08)--(12.87,1.35)--(12.89,1.43)--(12.9,1.42)--(12.92,1.37)--(12.94,1.25)--(12.96,0.99)--(12.98,1.04)--(13,1.31)--(13.01,1.44)--(13.03,1.54)--(13.05,1.38)--(13.07,1.23)--(13.09,0.99)--(13.11,1.1)--(13.12,1.27)--(13.14,1.38)--(13.16,1.4)--(13.18,1.43)--(13.2,1.16)--(13.22,1)--(13.23,1.11)--(13.25,1.01)--(13.27,0.95)--(13.29,1.05)--(13.31,0.97)--(13.33,0.93)--(13.34,0.73)--(13.36,0.81)--(13.38,0.86)--(13.4,1.4)}
+% its trend (Notebook 11, section 7), every fifth day: same scale, 3.6 cm wide and 1.5 cm high
+\newcommand{\linetrend}{(0,0.23)--(0.02,0.26)--(0.05,0.29)--(0.07,0.29)--(0.1,0.3)--(0.12,0.32)--(0.15,0.33)--(0.17,0.32)--(0.2,0.34)--(0.22,0.36)--(0.25,0.37)--(0.27,0.36)--(0.3,0.39)--(0.32,0.42)--(0.35,0.4)--(0.37,0.44)--(0.4,0.45)--(0.42,0.45)--(0.44,0.49)--(0.47,0.45)--(0.49,0.51)--(0.52,0.52)--(0.54,0.52)--(0.57,0.55)--(0.59,0.59)--(0.62,0.6)--(0.64,0.56)--(0.67,0.62)--(0.69,0.65)--(0.72,0.61)--(0.74,0.62)--(0.77,0.65)--(0.79,0.65)--(0.81,0.69)--(0.84,0.66)--(0.86,0.67)--(0.89,0.71)--(0.91,0.7)--(0.94,0.71)--(0.96,0.7)--(0.99,0.72)--(1.01,0.67)--(1.04,0.68)--(1.06,0.72)--(1.09,0.7)--(1.11,0.73)--(1.14,0.71)--(1.16,0.68)--(1.19,0.65)--(1.21,0.71)--(1.23,0.73)--(1.26,0.7)--(1.28,0.66)--(1.31,0.7)--(1.33,0.69)--(1.36,0.7)--(1.38,0.67)--(1.41,0.67)--(1.43,0.65)--(1.46,0.64)--(1.48,0.65)--(1.51,0.66)--(1.53,0.71)--(1.56,0.68)--(1.58,0.66)--(1.6,0.66)--(1.63,0.64)--(1.65,0.63)--(1.68,0.66)--(1.7,0.64)--(1.73,0.67)--(1.75,0.5)--(1.78,0.41)--(1.8,0.63)--(1.83,0.71)--(1.85,0.72)--(1.88,0.68)--(1.9,0.67)--(1.93,0.69)--(1.95,0.74)--(1.98,0.74)--(2,0.74)--(2.02,0.71)--(2.05,0.79)--(2.07,0.79)--(2.1,0.78)--(2.12,0.8)--(2.15,0.8)--(2.17,0.85)--(2.2,0.88)--(2.22,0.92)--(2.25,0.93)--(2.27,0.87)--(2.3,0.9)--(2.32,0.95)--(2.35,0.95)--(2.37,1)--(2.4,0.97)--(2.42,1.01)--(2.44,0.98)--(2.47,0.99)--(2.49,1)--(2.52,1.03)--(2.54,1.07)--(2.57,1.07)--(2.59,1.1)--(2.62,1.09)--(2.64,1.07)--(2.67,1.06)--(2.69,1.1)--(2.72,1.13)--(2.74,1.1)--(2.77,1.08)--(2.79,1.12)--(2.81,1.1)--(2.84,1.12)--(2.86,1.09)--(2.89,1.11)--(2.91,1.12)--(2.94,1.11)--(2.96,1.11)--(2.99,1.11)--(3.01,1.09)--(3.04,1.08)--(3.06,1.1)--(3.09,1.09)--(3.11,1.09)--(3.14,1.06)--(3.16,1.1)--(3.19,1.09)--(3.21,1.08)--(3.23,1.09)--(3.26,1.06)--(3.28,1.03)--(3.31,1.04)--(3.33,1.08)--(3.36,1.08)--(3.38,1.07)--(3.41,1.06)--(3.43,1)--(3.46,1.04)--(3.48,1.05)--(3.51,1.07)--(3.53,1.04)--(3.56,0.92)--(3.58,0.75)}
+% its rest (Notebook 11, section 7): 3.6 cm wide, 1.5 cm for minus 12 to plus 12 points
+\newcommand{\linerest}{(0,0.83)--(0.01,0.87)--(0.02,0.61)--(0.03,0.82)--(0.04,0.75)--(0.05,0.8)--(0.06,0.74)--(0.07,0.77)--(0.08,0.78)--(0.09,0.86)--(0.1,0.74)--(0.11,0.86)--(0.12,0.7)--(0.13,0.79)--(0.14,0.74)--(0.15,0.93)--(0.16,0.67)--(0.17,0.83)--(0.18,0.73)--(0.19,0.65)--(0.2,0.83)--(0.21,0.65)--(0.22,0.75)--(0.23,0.81)--(0.24,0.78)--(0.25,0.77)--(0.26,0.63)--(0.27,0.72)--(0.28,0.72)--(0.29,0.69)--(0.3,0.59)--(0.31,0.76)--(0.32,0.79)--(0.33,0.68)--(0.34,0.86)--(0.35,0.66)--(0.36,0.7)--(0.37,0.78)--(0.38,0.7)--(0.39,0.79)--(0.4,0.79)--(0.4,0.75)--(0.41,0.66)--(0.42,0.72)--(0.43,0.78)--(0.44,0.81)--(0.45,0.74)--(0.46,0.67)--(0.47,0.71)--(0.48,0.82)--(0.49,0.72)--(0.5,0.73)--(0.51,0.68)--(0.52,0.69)--(0.53,0.85)--(0.54,0.83)--(0.55,0.73)--(0.56,0.79)--(0.57,0.78)--(0.58,0.91)--(0.59,0.62)--(0.6,0.74)--(0.61,0.79)--(0.62,0.86)--(0.63,0.73)--(0.64,0.77)--(0.65,0.88)--(0.66,0.63)--(0.67,0.73)--(0.68,0.88)--(0.69,0.73)--(0.7,0.57)--(0.71,0.74)--(0.72,0.71)--(0.73,0.86)--(0.74,0.76)--(0.75,0.62)--(0.76,0.74)--(0.77,0.76)--(0.78,0.72)--(0.79,0.68)--(0.8,0.96)--(0.81,0.8)--(0.82,0.84)--(0.83,0.73)--(0.84,0.72)--(0.85,0.75)--(0.86,0.65)--(0.87,0.89)--(0.88,0.68)--(0.89,0.84)--(0.9,0.64)--(0.91,0.77)--(0.92,0.74)--(0.93,0.6)--(0.94,0.88)--(0.95,0.68)--(0.96,0.66)--(0.97,0.81)--(0.98,0.74)--(0.99,0.76)--(1,0.76)--(1.01,0.58)--(1.02,0.73)--(1.03,0.72)--(1.04,0.87)--(1.05,0.77)--(1.06,0.71)--(1.07,0.79)--(1.08,0.7)--(1.09,0.73)--(1.1,0.79)--(1.11,0.69)--(1.12,0.96)--(1.13,0.66)--(1.14,0.62)--(1.15,0.8)--(1.16,0.71)--(1.17,0.61)--(1.18,0.71)--(1.19,0.75)--(1.2,0.64)--(1.2,0.98)--(1.21,0.61)--(1.22,1)--(1.23,0.66)--(1.24,0.9)--(1.25,0.71)--(1.26,0.82)--(1.27,0.76)--(1.28,0.75)--(1.29,0.77)--(1.3,0.78)--(1.31,0.73)--(1.32,0.75)--(1.33,0.66)--(1.34,0.7)--(1.35,0.86)--(1.36,0.62)--(1.37,0.88)--(1.38,0.78)--(1.39,0.86)--(1.4,0.67)--(1.41,0.8)--(1.42,0.72)--(1.43,0.74)--(1.44,0.91)--(1.45,0.73)--(1.46,0.84)--(1.47,0.61)--(1.48,0.94)--(1.49,0.82)--(1.5,0.75)--(1.51,0.7)--(1.52,0.74)--(1.53,0.77)--(1.54,0.84)--(1.55,0.8)--(1.56,0.75)--(1.57,0.84)--(1.58,0.81)--(1.59,0.8)--(1.6,0.89)--(1.61,0.61)--(1.62,0.66)--(1.63,0.9)--(1.64,0.69)--(1.65,0.79)--(1.66,0.69)--(1.67,0.89)--(1.68,0.53)--(1.69,0.78)--(1.7,0.89)--(1.71,0.69)--(1.72,0.62)--(1.73,0.75)--(1.74,0.72)--(1.75,1.03)--(1.76,0.62)--(1.77,0.66)--(1.78,0.67)--(1.79,0.62)--(1.8,0.87)--(1.81,0.69)--(1.82,0.74)--(1.83,0.72)--(1.84,0.73)--(1.85,0.75)--(1.86,0.7)--(1.87,0.85)--(1.88,0.8)--(1.89,0.66)--(1.9,0.65)--(1.91,0.83)--(1.92,0.81)--(1.93,0.58)--(1.94,0.73)--(1.95,0.8)--(1.96,0.8)--(1.97,0.8)--(1.98,0.72)--(1.99,0.82)--(2,0.78)--(2,0.77)--(2.01,0.66)--(2.02,0.7)--(2.03,0.76)--(2.04,0.71)--(2.05,0.79)--(2.06,0.71)--(2.07,0.75)--(2.08,0.74)--(2.09,0.69)--(2.1,0.85)--(2.11,0.6)--(2.12,0.67)--(2.13,0.77)--(2.14,0.86)--(2.15,0.75)--(2.16,0.73)--(2.17,0.73)--(2.18,0.77)--(2.19,0.7)--(2.2,0.83)--(2.21,0.83)--(2.22,0.67)--(2.23,0.87)--(2.24,0.7)--(2.25,0.8)--(2.26,0.77)--(2.27,0.85)--(2.28,0.67)--(2.29,0.71)--(2.3,0.75)--(2.31,0.85)--(2.32,0.75)--(2.33,0.73)--(2.34,0.82)--(2.35,0.8)--(2.36,0.7)--(2.37,0.73)--(2.38,0.7)--(2.39,0.72)--(2.4,0.67)--(2.41,0.66)--(2.42,0.82)--(2.43,0.69)--(2.44,0.74)--(2.45,0.65)--(2.46,0.59)--(2.47,0.92)--(2.48,0.75)--(2.49,0.49)--(2.5,1.01)--(2.51,0.7)--(2.52,0.63)--(2.53,0.75)--(2.54,0.81)--(2.55,0.77)--(2.56,0.81)--(2.57,0.65)--(2.58,0.86)--(2.59,0.85)--(2.6,0.82)--(2.61,0.75)--(2.62,0.71)--(2.63,0.71)--(2.64,0.63)--(2.65,0.75)--(2.66,0.59)--(2.67,0.64)--(2.68,0.82)--(2.69,0.76)--(2.7,0.76)--(2.71,0.8)--(2.72,0.74)--(2.73,0.74)--(2.74,0.72)--(2.75,0.7)--(2.76,0.69)--(2.77,0.78)--(2.78,0.76)--(2.79,0.83)--(2.8,0.73)--(2.8,0.8)--(2.81,0.64)--(2.82,0.82)--(2.83,0.75)--(2.84,0.87)--(2.85,0.76)--(2.86,0.58)--(2.87,0.74)--(2.88,0.83)--(2.89,0.62)--(2.9,0.75)--(2.91,0.64)--(2.92,0.94)--(2.93,0.65)--(2.94,0.75)--(2.95,0.79)--(2.96,0.8)--(2.97,0.88)--(2.98,0.68)--(2.99,0.84)--(3,0.6)--(3.01,0.68)--(3.02,0.65)--(3.03,0.7)--(3.04,0.81)--(3.05,0.7)--(3.06,0.71)--(3.07,0.78)--(3.08,0.78)--(3.09,0.75)--(3.1,0.64)--(3.11,0.9)--(3.12,0.73)--(3.13,0.75)--(3.14,0.78)--(3.15,0.81)--(3.16,0.58)--(3.17,0.93)--(3.18,0.69)--(3.19,0.84)--(3.2,0.77)--(3.21,0.93)--(3.22,0.86)--(3.23,0.79)--(3.24,0.67)--(3.25,0.87)--(3.26,0.62)--(3.27,0.74)--(3.28,0.81)--(3.29,0.67)--(3.3,0.76)--(3.31,0.88)--(3.32,0.7)--(3.33,0.8)--(3.34,0.94)--(3.35,0.73)--(3.36,0.78)--(3.37,0.85)--(3.38,0.68)--(3.39,0.81)--(3.4,0.7)--(3.41,0.79)--(3.42,0.89)--(3.43,0.75)--(3.44,0.64)--(3.45,0.73)--(3.46,0.88)--(3.47,0.66)--(3.48,0.88)--(3.49,0.67)--(3.5,0.72)--(3.51,0.73)--(3.52,0.67)--(3.53,0.76)--(3.54,0.66)--(3.55,0.83)--(3.56,1.01)--(3.57,0.43)--(3.58,0.67)--(3.59,0.74)--(3.6,0.88)}
+
+\title[Data Science with Python]{Data Science\\ with Python}
+\subtitle{Ask a table, show the answer,\\ say how sure you are, and look ahead}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{2}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Data Science with Python (Module 2)},pdfsubject={Lecture slides for Module 2 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={data science, pandas, NumPy, charts, statistics, forecasting},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 7 in Colab in a second window, so that you can show the first cells at the end.\par
+\textbf{Time:} about 60 minutes with questions. This module is broad. If you have two sessions, stop after Part~2.\par
+\textbf{What the students need:} Module 1, that is, variables, lists and dictionaries. No statistics.\par
+\textbf{What this lecture does:} it explains the ideas and shows only a few lines of code. The code is in Notebooks 7 to 11, and the appendix has the commands and the technical terms.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+% cost per 1,000 such calls = tokens in x price in + tokens out x price out (prices per 1,000 tokens), Notebook 7, section 7
+\begin{frame}{What is driving our AI bill?}{We pay a language model per token, a small piece of a word. Here are eight calls from the log.}
+  \slide{bill}\details{commands}
+  \begin{canvas}{4.72}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (9.65,-4.7);
+      \fill[cNavy] (0,0) rectangle (9.65,-0.7);
+      \fill[cNavy!5] (0,-0.7) rectangle (9.65,-4.7);
+      \foreach \i in {2,4,6}{\fill[cOrangeL] (0,-0.7-\i*0.5) rectangle ++(9.65,-0.5);}\end{scope}
+    \foreach \x/\a/\t in {0.35/west/Call,1.4/west/Model,5.2/east/Tokens in,7.25/east/Tokens out,9.35/east/{\$ per 1{,}000}}{
+      \node[anchor=base \a,head] at (\x,-0.47) {\t};}
+    \foreach \m/\i/\o/\c/\f [count=\n from 1] in {%
+      gpt-4o-mini/482/121/0.58/\mdseries,gpt-4o-mini/612/158/0.75/\mdseries,claude-haiku/510/144/0.98/\bfseries,gpt-4o-mini/{1{,}180}/205/1.20/\mdseries,%
+      claude-haiku/720/192/1.34/\bfseries,gpt-4o-mini/430/118/0.54/\mdseries,claude-haiku/890/201/1.52/\bfseries,gpt-4o-mini/240/87/0.35/\mdseries}{
+      \node[anchor=base west,cell] at (0.35,-0.577-\n*0.5) {\n};
+      \node[anchor=base west,cell] at (1.4,-0.577-\n*0.5) {\f\m};
+      \node[anchor=base east,cell] at (5.2,-0.577-\n*0.5) {\i};
+      \node[anchor=base east,cell] at (7.25,-0.577-\n*0.5) {\o};
+      \node[anchor=base east,cell] at (9.35,-0.577-\n*0.5) {\f\c};}
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (10.15,-0.5) {Where the money goes};
+    % 0.003844 of 0.007264 dollars = 52.9 per cent (Notebook 7, section 9: total_cost)
+    \fill[cOrange,rounded corners=4pt] (10.15,-0.95) rectangle ++(4.55,-1.9);
+    \fill[cBlue,rounded corners=4pt] (10.15,-2.97) rectangle ++(4.55,-1.69);
+    \node[anchor=west,inner sep=0pt,text=white,font=\fontsize{24}{24}\selectfont\bfseries] at (10.4,-1.9) {53\,\%};
+    \node[anchor=west,inner sep=0pt,text=white,font=\fontsize{24}{24}\selectfont\bfseries] at (10.4,-3.815) {47\,\%};
+    \node[anchor=west,inner sep=0pt,text=white,align=left,font=\normalsize] at (12.42,-1.9) {\textbf{3 calls} to\\ claude-haiku};
+    \node[anchor=west,inner sep=0pt,text=white,align=left,font=\normalsize] at (12.42,-3.815) {\textbf{5 calls} to\\ gpt-4o-mini};
+  \end{canvas}
+  \punch{With 8 rows you can still see it. With 80{,}000 rows you have to \textbf{ask the table}.}
+  \source{Notebook 7, sections 2, 7 and 9. Example prices. \$ per 1{,}000: cost of 1{,}000 calls like this one}
+  \note{\textbf{About 3 minutes.} Every row is one call: which model answered, how many tokens we sent, how many came back, and what it costs. One call costs less than a cent, so the last column shows the price of 1,000 such calls.\par
+  \textbf{Question for the room:} ``What is driving the bill?'' Some will say: the model. Others: the long prompts. Both are right. Call 7 is expensive because it is long \emph{and} goes to the more expensive model.\par
+  \textbf{The point:} three calls out of eight make up more than half of the bill. You found it by looking. A real log is too long for that.\par
+  \textbf{Good to know:} the prices are examples from the notebook. Real prices change often.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: four questions, four skills}
+  \slide{map}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{3.5}{1}{\faTable}{Ask the table}{What does each\\ model cost us?}
+    \partcard[cOrange]{3.733}{3.5}{2}{\faChartBar}{Show the answer}{Which chart fits\\ the question?}
+    \partcard[cTeal]{7.467}{3.5}{3}{\faBalanceScale}{How sure are we?}{Is one model\\ really slower?}
+    \partcard[cPurple]{11.2}{3.5}{4}{\faChartLine}{Look ahead}{Where will we be\\ in three months?}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} five notebooks and a quiz}
+  \end{canvas}
+  \punch{The lecture introduces the \textbf{ideas}. In the notebooks you \textbf{practise} them.}
+  \note{\textbf{About 1 minute.} The four parts follow the way of a real question in a company. First you ask the data. Then you show the answer to somebody. Then this person asks: ``Are you sure?'' And at the end: ``What happens next?''\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C and Part~4 to D. A glossary and a self-test are in E.\par
+  \textbf{Tools:} pandas for tables (Notebook 7), NumPy for numbers (8), charts (9), statistics (10) and forecasts (11).}
+\end{frame}
+
+% ==================================================================
+\section{Ask the table}
+\partnote{\textbf{This part: about 15 minutes.} Four ideas: filter, calculate a new column, group by, and clean first. Group by is the one that they need most often.\par
+\textbf{Start with a question:} ``Who has already worked with Excel?'' Almost everybody. Then you can say: this part does the same things, but the steps are written down, so that you can repeat them tomorrow with new data.\par
+\textbf{If time is short:} leave out slide \aidalecno{column}.}
+\partslide[cBlue]{\faTable}{A table answers questions, if you ask them one at a time.}{%
+  \goal{Pick the rows that matter and add a new column}%
+  \goal{Compare groups with a single idea: group by}%
+  \goal{Find the cells that turn an answer around}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A filter asks every row the same question}
+  \slide{filter}\details{commands,missing}
+  \begin{canvas}{4.85}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (6.9,-4.0);
+      \fill[cNavy] (0,0) rectangle (6.9,-0.6);
+      \fill[cGrayL] (0,-0.6) rectangle (6.9,-4.0);
+      \foreach \i in {1,2,3,4,6}{\fill[cBlueL] (0,-0.6-\i*0.425) rectangle ++(6.9,-0.425);}\end{scope}
+    \foreach \x/\a/\t in {0.35/west/Call,3.3/east/Tokens in,6.55/east/More than 500?}{\node[anchor=base \a,head] at (\x,-0.41) {\t};}
+    \foreach \v/\q/\c/\f [count=\n from 1] in {482/False/cGray/\mdseries,612/True/cBlue/\bfseries,510/True/cBlue/\bfseries,{1{,}180}/True/cBlue/\bfseries,720/True/cBlue/\bfseries,430/False/cGray/\mdseries,890/True/cBlue/\bfseries,240/False/cGray/\mdseries}{
+      \node[anchor=base west,cell] at (0.35,-0.515-\n*0.425) {\n};
+      \node[anchor=base east,cell] at (3.3,-0.515-\n*0.425) {\v};
+      \node[anchor=base east,cell,text=\c] at (6.55,-0.515-\n*0.425) {\f\q};}
+    \draw[barr] (7.15,-2.3) -- (9.05,-2.3);
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (8.05,-1.95) {keep True};
+    \begin{scope}\clip[rounded corners=6pt] (9.3,-0.64) rectangle (14.7,-3.365);
+      \fill[cBlue] (9.3,-0.64) rectangle (14.7,-1.24);
+      \fill[cBlueL] (9.3,-1.24) rectangle (14.7,-3.365);\end{scope}
+    \foreach \x/\a/\t in {9.65/west/Call,12.25/east/Tokens in,14.4/east/\$ per 1{,}000}{\node[anchor=base \a,head] at (\x,-1.05) {\t};}
+    \foreach \k/\v/\d [count=\n from 1] in {2/612/0.75,3/510/0.98,4/{1{,}180}/1.20,5/720/1.34,7/890/1.52}{
+      \node[anchor=base west,cell] at (9.65,-1.155-\n*0.425) {\k};
+      \node[anchor=base east,cell] at (12.25,-1.155-\n*0.425) {\v};
+      \node[anchor=base east,cell] at (14.4,-1.155-\n*0.425) {\d};}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.35,-3.85) {\textbf{5 of 8} calls are left};
+    \codestrip{0}{-4.17}{14.7}{df[df["tokens\_in"] > 500]}
+    \node[anchor=east,inner sep=0pt,font=\small,text=white!75] at (14.4,-4.51) {\strut df is the name of the table};
+  \end{canvas}
+  \punch{The question runs down the \textbf{whole column}. True stays, False goes.}
+  \source{Notebook 7, section 6}
+  \note{\textbf{About 3 minutes.} We want to see only the calls with a long prompt. The computer asks every row: ``More than 500 tokens?'' The answers form a new column of True and False. The rows with True stay. The original table does not change.\par
+  \textbf{Read the code from the inside:} \texttt{df["tokens\_in"] > 500} is the question. The outer \texttt{df[...]} means: give me the rows for which the answer is True.\par
+  \textbf{Question for the room:} ``And if the call must also take longer than 2 seconds?'' The time is not in the picture. In the notebook, four rows are left. Two conditions are joined with \texttt{\&}, each in its own brackets.\par
+  \textbf{Good to know:} the average of True and False is a share. Five of eight are 62.5 per cent.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One formula for the whole column}{As in Excel: you write the formula once, and every row uses it.}
+  \slide{column}\details{commands,shapes}
+  \begin{canvas}{4.72}
+    % three rows of the eight calls and the prices per 1,000 tokens of Notebook 7, section 7
+    \foreach \x/\w/\c/\h/\a/\b/\d in {%
+      0/2.35/cNavy/tokens in/482/612/510,
+      3.05/2.35/cGray/price in/0.0006/0.0006/0.0008,
+      6.1/2.35/cNavy/tokens out/121/158/144,
+      9.15/2.35/cGray/price out/0.0024/0.0024/0.0040,
+      12.2/2.5/cOrange/\$ per 1{,}000/0.58/0.75/0.98}{
+      \begin{scope}\clip[rounded corners=5pt] (\x,0) rectangle ++(\w,-2.42);
+        \fill[\c!9] (\x,0) rectangle ++(\w,-2.42);
+        \fill[\c] (\x,0) rectangle ++(\w,-0.62);\end{scope}
+      \node[anchor=base,head] at (\x+\w/2,-0.42) {\h};
+      \node[anchor=base,cell] at (\x+\w/2,-1.04) {\a};
+      \node[anchor=base,cell] at (\x+\w/2,-1.5) {\b};
+      \node[anchor=base,cell] at (\x+\w/2,-1.96) {\d};
+      \node[anchor=base,cell,text=cGray] at (\x+\w/2,-2.24) {...};}
+    \foreach \x/\s in {2.7/$\times$,5.75/$+$,8.8/$\times$,11.85/$=$}{\node[inner sep=0pt,font=\Large\bfseries,text=cInk] at (\x,-1.4) {\s};}
+    \crow[cBlue]{0}{-2.82}{7.2}{1.9}{\faTable}{pandas}{tables with named columns,\\ built on NumPy}
+    \fill[cGrayL,rounded corners=6pt] (7.5,-2.82) rectangle (14.7,-4.72);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (7.8,-3.29) {NumPy: 5 million numbers at once};
+    % 202.6 and 23.3 ms: 2.75 cm for 202.6
+    \fill[cGray!60,rounded corners=1.5pt] (10.3,-3.56) rectangle ++(2.75,-0.42);
+    \fill[cBlue,rounded corners=1.5pt] (10.3,-4.14) rectangle ++(0.316,-0.42);
+    \node[anchor=base west,cell] at (7.8,-3.88) {Python loop};
+    \node[anchor=base west,cell] at (7.8,-4.46) {NumPy};
+    \node[anchor=base west,cell] at (13.2,-3.88) {203 ms};
+    \node[anchor=base west,cell,font=\normalsize\bfseries,text=cBlue] at (10.77,-4.46) {23 ms};
+  \end{canvas}
+  \punch{You write \textbf{one formula}. The computer uses it for \textbf{every row}.}
+  \source{Notebook 7, section 7: prices for 1{,}000 tokens, result for 1{,}000 calls, row 3 is another model. Notebook 8, section 1: one run}
+  \note{\textbf{About 3 minutes.} The log does not contain the cost. It is tokens times price, for the text that goes in and for the text that comes out. Check the first row: 482 times 0.0006 is 0.29, and 121 times 0.0024 is also 0.29. Together 58 cents for 1,000 such calls.\par
+  \textbf{The point:} you write the formula with the names of the columns.\par
+  \textbf{Why it is also fast:} NumPy keeps numbers in one block, an array, and calculates with the whole block. pandas uses NumPy for its columns. Notebook 8 measured five million numbers: 203 milliseconds in a Python loop, 23 with NumPy. Your computer will show other times.\par
+  \textbf{Question for the room:} ``Why is there a second price?'' Most providers charge more for the text that the model writes.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Group by: split, calculate, combine}{What do 1{,}000 average calls cost, per model?}
+  \slide{groupby}\details{commands,merge}
+  \begin{canvas}{4.75}
+    \foreach \x/\w/\n/\t in {0/2.6//The table,3.6/5.0/1/Split,9.55/1.9/2/Calculate,12.2/2.5/3/Combine}{
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (\x+\w/2,-0.3) {\n\ \t};}
+    \foreach \v/\c [count=\n from 0] in {0.58/cBlue,0.75/cBlue,0.98/cOrange,1.20/cBlue,1.34/cOrange,0.54/cBlue,1.52/cOrange,0.35/cBlue}{
+      \node[fill=\c,text=white,rounded corners=2.5pt,minimum width=2.6cm,minimum height=0.37cm,font=\normalsize\bfseries,inner sep=0pt] at (1.3,-0.75-\n*0.42) {\v};}
+    \fill[cOrangeL,rounded corners=6pt] (3.6,-0.55) rectangle ++(5.0,-1.4);
+    \fill[cBlueL,rounded corners=6pt] (3.6,-2.15) rectangle ++(5.0,-1.75);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (3.85,-0.98) {claude-haiku};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (3.85,-2.58) {gpt-4o-mini};
+    \foreach \v [count=\n from 0] in {0.98,1.34,1.52}{\node[fill=cOrange,text=white,rounded corners=2.5pt,minimum width=1.4cm,minimum height=0.42cm,font=\normalsize\bfseries,inner sep=0pt] at (4.55+\n*1.55,-1.5) {\v};}
+    \foreach \v/\i/\j in {0.58/0/0,0.75/1/0,1.20/2/0,0.54/0/1,0.35/1/1}{\node[fill=cBlue,text=white,rounded corners=2.5pt,minimum width=1.4cm,minimum height=0.42cm,font=\normalsize\bfseries,inner sep=0pt] at (4.55+\i*1.55,-3.0-\j*0.5) {\v};}
+    \draw[barr] (2.75,-1.25) -- (3.5,-1.25);\draw[barr] (2.75,-3.02) -- (3.5,-3.02);
+    \foreach \y/\c/\r in {-1.25/cOrange/1.28,-3.02/cBlue/0.68}{
+      \node[circle,draw=\c,line width=1.4pt,fill=white,minimum size=1.3cm,inner sep=0pt,font=\normalsize\bfseries,text=\c] (m) at (10.5,\y) {mean};
+      \node[big=\c,fill=\c,text=white,minimum width=2.5cm,minimum height=1.2cm,font=\Large\bfseries,inner sep=0pt] (r) at (13.45,\y) {\$\r};
+      \draw[barr] (8.72,\y) -- (m.west);\draw[barr] (m.east) -- (r.west);}
+    \codestrip{0}{-4.07}{14.7}{df.groupby("model")["cost\_usd"].mean()}
+    \node[anchor=east,inner sep=0pt,font=\small,text=white!75] at (14.4,-4.41) {\strut one call: 0.00128 and 0.00068 dollars};
+  \end{canvas}
+  \punch{Per model, per country, per month: the word \textbf{``per''} is your hint for \textbf{group by}.}
+  \source{Notebook 7, section 9. Dollars for 1{,}000 calls like these}
+  \note{\textbf{About 4 minutes.} The most useful idea of the module. \emph{Split:} put the calls of the same model into one group. \emph{Calculate:} the same calculation in every group, here the mean. \emph{Combine:} one row per group in a new table.\par
+  \textbf{Let them check one number:} 0.98 plus 1.34 plus 1.52, divided by three, is 1.28.\par
+  \textbf{Back to the bill:} add up instead of taking the mean, with \texttt{.sum()}, and you get the 53 and 47 per cent of slide \aidalecno{bill}.\par
+  \textbf{Question for the room:} ``Which questions in a company need a group by?'' Sales per country, sick days per department. Listen for the word ``per''.\par
+  \textbf{Careful:} the haiku calls are also longer, 886 tokens on average against 727. So the gap comes from the price \emph{and} from the length.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The same file, two opposite answers}{A new example: one month of support tickets. Which channel makes customers wait longest?}
+  \slide{clean}\details{missing,log}
+  \begin{canvas}{4.75}
+    \foreach \x/\c/\t in {1.35/cGray/In the file,4.3/cRed/pandas reads,7.2/cGreen/It means}{
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (\x,-0.32) {\t};}
+    \foreach \v/\r/\t [count=\i from 0] in {%
+      1.451/{1.45 minutes}/{1{,}451 minutes:\\ a whole day},
+      9999/{9{,}999 minutes:\\ seven days}/{nobody\\ answered},
+      Email\phantom{x}/{one more\\ channel}/e-mail}{
+      \fill[cGrayL,rounded corners=6pt] (0,-0.6-\i*1.42) rectangle ++(8.6,-1.27);
+      \node[dcell,minimum width=2.1cm,minimum height=0.72cm,font=\ttfamily\normalsize\bfseries] at (1.35,-1.235-\i*1.42) {\v};
+      \node[align=center,cell] at (4.3,-1.235-\i*1.42) {\strut\r\strut};
+      \node[align=center,cell,font=\normalsize\bfseries] at (7.2,-1.235-\i*1.42) {\strut\t\strut};
+      \draw[arr,line width=1pt] (2.5,-1.235-\i*1.42) -- ++(0.45,0);}
+    \draw[cRed,line width=1.2pt] (1.74,-4.12) -- ++(0,-0.11) -- ++(0.17,0) -- ++(0,0.11);   % the invisible space
+    \draw[barr] (8.75,-2.65) -- (9.45,-2.65);
+    \fill[cGray!14,rounded corners=6pt] (9.6,0) rectangle (14.7,-2.25);
+    \fill[cGreenL,rounded corners=6pt] (9.6,-2.45) rectangle (14.7,-4.7);
+    \foreach \y/\c/\h/\a/\b in {-0.07/cGray/Raw file/phone/100\,\%,-2.52/cGreen/Clean file/e-mail/62\,\%}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (9.9,\y-0.5) {\h};
+      \node[anchor=base west,cell] at (9.9,\y-1.06) {slowest: \textbf{\a}};
+      \node[anchor=base west,cell] at (9.9,\y-1.6) {e-mails within 24 h: \textbf{\b}};}
+    \stamp{13.7}{-0.55}{cRed}{Wrong}
+  \end{canvas}
+  \punch{There is \textbf{no error message}. Only a person knows what a cell means.}
+  \source{Notebook A6, sections 2 to 7 and 12. Fictional company, data made for the notebook}
+  \note{\textbf{About 4 minutes.} A company wants to know where a new colleague is needed. The raw file says: on the phone.\par
+  The dot in 1.451 separates thousands, as in German, but pandas reads a decimal point. So the longest waits became the shortest ones. 9999 is the code for ``nobody answered''. Six such codes made the phone look slow. And ``Email'' with a space counts as another channel: only 20 of 98 e-mails were found.\par
+  \textbf{The point:} in the clean table, e-mail is the slow channel, 23 hours on average, and only 62 per cent are on time.\par
+  \textbf{Question for the room:} ``How could you have noticed it?'' Look at the largest and smallest values.\par
+  \textbf{Good to know:} the six missed calls are a second problem.}
+\end{frame}
+
+% ==================================================================
+\section{Show the answer}
+\partnote{\textbf{This part: about 11 minutes.} It is the easiest one and good for a discussion.\par
+\textbf{Start with a question:} ``Which chart did you last see that annoyed you?'' Collect two or three examples: too many colours, a pie with fifteen pieces, no numbers.\par
+\textbf{If time is short:} leave out slide \aidalecno{whichchart}, the same overview is in Notebook 9.}
+\partslide[cOrange]{\faChartBar}{A good chart answers one question at first sight.}{%
+  \goal{Choose the chart that fits your question}%
+  \goal{Recognise a chart that misleads}%
+  \goal{Look inside an average before you trust it}}
+
+% ------------------------------------------------------------------
+\begin{frame}{The question decides the chart}
+  \slide{whichchart}\details{chooser--dashboard}
+  \begin{canvas}{4.9}
+    \foreach \x/\q/\n in {0/{Does it change\\ over time?}/Line,3.733/{Which group\\ is larger?}/Sorted bars,7.467/{How are the\\ values spread?}/Histogram,11.2/{Do two numbers\\ go together?}/Scatter plot}{
+      \fill[cOrange!8,rounded corners=6pt] (\x,0) rectangle ++(3.5,-4.9);
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.25,-0.18) {\strut\q};
+      \begin{scope}\clip[rounded corners=6pt] (\x,0) rectangle ++(3.5,-4.9);\fill[cOrange] (\x,-4.32) rectangle ++(3.5,-0.58);\end{scope}
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x+1.75,-4.72) {\n};}
+    % line: automation rate of the chat, months 1 to 12 (Notebook 9, section 3); 1.5 cm for 0 to 100 per cent
+    \begin{scope}[shift={(0.8,-3.3)}]
+      \draw[axis] (0,0) -- (2.55,0);\draw[axis] (0,0) -- (0,1.75);
+      \draw[cOrange,line width=1.8pt,rounded corners=0.5pt] plot coordinates {(0.1,0.825) (0.3,0.87) (0.5,0.9) (0.7,0.945) (0.9,0.975) (1.1,1.02) (1.3,1.05) (1.5,1.08) (1.7,1.11) (1.9,1.14) (2.1,1.17) (2.3,1.215)};
+      \foreach \v/\t in {0/0,0.75/50,1.5/100}{\draw[axisline] (0,\v) -- ++(-0.07,0);\node[tick,anchor=east] at (-0.13,\v) {\t};}
+      \foreach \v/\t in {0.1/1,1.1/6,2.3/12}{\draw[axisline] (\v,0) -- ++(0,-0.07);\node[tick,anchor=base] at (\v,-0.38) {\t};}
+      \node[tick,anchor=base] at (1.2,-0.78) {month};
+      \node[tick,anchor=west] at (0.12,1.68) {chats solved, in \%};
+    \end{scope}
+    % bars: calls per channel (Notebook 9, section 4); 1.22 cm for 198 calls
+    \foreach \n/\v/\w [count=\i from 0] in {Chat/198/1.22,E-mail/149/0.918,Phone/104/0.641,Web form/49/0.302}{
+      \node[tick,anchor=base west] at (3.93,-1.93-\i*0.47) {\n};
+      \fill[cOrange,rounded corners=1pt] (5.3,-1.68-\i*0.47) rectangle ++(\w,-0.34);
+      \node[tick,anchor=base west] at (5.37+\w,-1.93-\i*0.47) {\v};}
+    \node[tick,anchor=base] at (5.48,-4.08) {calls per channel};
+    % histogram: 500 latencies in steps of 0.25 seconds from 0.5 to 3.5 (Notebook 9, section 5); 1.5 cm for 100 calls
+    \begin{scope}[shift={(8.25,-3.3)}]
+      \foreach \v [count=\i from 0] in {3,9,25,45,83,96,87,75,43,25,6,3}{\fill[cOrange] (0.05+\i*0.195,0) rectangle ++(0.187,\v*0.015);}
+      \draw[axis] (0,0) -- (2.6,0);\draw[axis] (0,0) -- (0,1.75);
+      \foreach \v/\t in {0/0,0.75/50,1.5/100}{\draw[axisline] (0,\v) -- ++(-0.07,0);\node[tick,anchor=east] at (-0.13,\v) {\t};}
+      \foreach \v/\t in {0.43/1,1.21/2,1.99/3}{\draw[axisline] (\v,0) -- ++(0,-0.07);\node[tick,anchor=base] at (\v,-0.38) {\t};}
+      \node[tick,anchor=base] at (1.2,-0.78) {seconds per call};
+      \node[tick,anchor=west] at (0.12,1.68) {calls};
+    \end{scope}
+    % scatter: 70 of the 500 calls (Notebook 9, section 6): cost of 1,000 calls from 0 to 1.60 dollars (2.5 cm), satisfaction from 2.5 to 5 (1.5 cm)
+    \begin{scope}[shift={(11.85,-3.3)}]
+      \foreach \x/\y in \ptsscatter {\fill[cOrange!85] (\x,\y*0.857) circle (1.15pt);}
+      \draw[axis] (0,0) -- (2.65,0);\draw[axis] (0,0) -- (0,1.75);
+      \foreach \v/\t in {0.3/3,0.9/4,1.5/5}{\draw[axisline] (0,\v) -- ++(-0.07,0);\node[tick,anchor=east] at (-0.13,\v) {\t};}
+      \foreach \v/\t in {0/0,0.781/0.5,1.5625/1,2.344/1.5}{\draw[axisline] (\v,0) -- ++(0,-0.07);\node[tick,anchor=base] at (\v,-0.38) {\t};}
+      \node[tick,anchor=base] at (1.2,-0.78) {\$ for 1{,}000 calls};
+      \node[tick,anchor=west] at (0.12,1.68) {satisfaction (1 to 5)};
+    \end{scope}
+  \end{canvas}
+  \punch{First write down the \textbf{question}. Then choose the chart.}
+  \source{Notebook 9, sections 3 to 6 and 11. 500 simulated support calls, the scatter plot shows 70 of them}
+  \note{\textbf{About 3 minutes.} All four charts come from the support desk in Notebook 9. Read the question first, then the picture.\par
+  \emph{Line:} is the bot getting better? Yes, from 55 to 81 per cent in twelve months. \emph{Bars:} which channel has the most calls? Sorted, you see it at once. \emph{Histogram:} how long do calls take? Most of them about two seconds. \emph{Scatter plot:} every point is one call. Expensive calls tend to have less satisfied customers.\par
+  \textbf{Question for the room:} ``Does this prove that a high price makes customers unhappy?'' No. The two things go together. The chart does not say why. Maybe difficult questions cause both.\par
+  \textbf{Good to know:} pie charts are missing on purpose. We compare lengths much better than angles.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Two numbers, two charts}{An old and a new version of an assistant solve 94\,\% and 96\,\% of all tickets without help.}
+  \slide{fair}\details{chooser}
+  \begin{canvas}{4.75}
+    \foreach \x/\c/\t/\s in {0/cRed/The new version is far better/the bar is 3 times as high,7.5/cGreen/Both versions solve about 95\,\%/the real gap: 2 percentage points}{
+      \fill[\c!6,rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.75);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.35,-0.52) {``\t''};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=\c] at (\x+0.35,-4.5) {\s};
+      \draw[axisline] (\x+1.4,-3.55) -- ++(5.3,0);\draw[axisline] (\x+1.4,-3.55) -- ++(0,2.55);
+      \node[tick,anchor=base] at (\x+2.9,-3.92) {old};\node[tick,anchor=base] at (\x+5.0,-3.92) {new};}
+    \node[tick,rotate=90,anchor=center] at (0.45,-2.3) {tickets solved, in \%};
+    \node[tick,rotate=90,anchor=center] at (7.95,-2.3) {tickets solved, in \%};
+    % left axis from 93 to 97 (2.4 cm), right axis from 0 to 100 (2.4 cm)
+    \foreach \v in {93,...,97}{\draw[axisline] (1.4,{-3.55+(\v-93)*0.6}) -- ++(-0.09,0);\node[tick,anchor=east] at (1.24,{-3.55+(\v-93)*0.6}) {\v};}
+    \foreach \v in {0,25,50,75,100}{\draw[axisline] (8.9,{-3.55+\v*0.024}) -- ++(-0.09,0);\node[tick,anchor=east] at (8.74,{-3.55+\v*0.024}) {\v};}
+    \foreach \x/\h/\c/\t in {2.15/0.6/cGray!55/94,4.25/1.8/cOrange/96,9.65/2.256/cGray!55/94,11.75/2.304/cOrange/96}{
+      \fill[\c] (\x,-3.55) rectangle ++(1.5,\h);}
+    \node[inner sep=0pt,text=white,font=\large\bfseries] at (2.9,-3.25) {94};
+    \node[inner sep=0pt,text=white,font=\large\bfseries] at (5.0,-3.25) {96};
+    \node[inner sep=0pt,text=white,font=\large\bfseries] at (10.4,-3.25) {94};
+    \node[inner sep=0pt,text=white,font=\large\bfseries] at (12.5,-3.25) {96};
+    \stamp{2.85}{-1.65}{cRed}{Misleading}
+    \draw[cRed,line width=1.4pt] (1.09,-3.55) circle (0.29);
+  \end{canvas}
+  \punch{We read bars by their \textbf{length}. So the axis of a bar chart starts at \textbf{zero}.}
+  \source{Notebook A8, task 11 (example numbers)}
+  \note{\textbf{About 3 minutes.} Start with the left chart. Everybody sees a huge improvement. Then point to the red circle: the axis starts at 93.\par
+  \textbf{The point:} both charts show the same two numbers. On the left, the new bar is three times as high, but the share rose by only 2 percentage points.\par
+  \textbf{Question for the room:} ``Is the small step worthless?'' No. Look at the other side: 6 per cent of the tickets were not solved, now it is 4 per cent. That is one third fewer tickets for people.\par
+  \textbf{Good to know:} a line chart may start above zero, because we read its slope. And ask how many tickets were counted. With 50 tickets, 94 and 96 per cent are 47 and 48 tickets. One ticket proves nothing.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% averages per weekday, Notebook A7, section 6.1 (total) and calculated with its code (casual, registered); 2.75 cm for 5,000 rentals
+\begin{frame}{An average can hide two opposite stories}{A new example, this time with real data: a bike rental service in Washington, 731 days}
+  \slide{hidden}\details{boxplot}
+  \begin{canvas}{4.72}
+    \foreach \x/\t in {0/{All customers: every day looks alike},7.5/{Two groups: two opposite weeks}}{
+      \fill[cGrayL,rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.72);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.35,-0.52) {\t};
+      \draw[axisline] (\x+1.35,-3.95) -- ++(5.55,0);\draw[axisline] (\x+1.35,-3.95) -- ++(0,2.95);
+      \foreach \v/\n in {0/0,1.1/{2{,}000},2.2/{4{,}000}}{\draw[axisline] (\x+1.35,-3.95+\v) -- ++(-0.09,0);\node[tick,anchor=east] at (\x+1.2,-3.95+\v) {\n};}
+      \node[tick,anchor=base west] at (\x+0.35,-0.93) {rentals per day};
+      \foreach \d [count=\i from 0] in {Mon,Tue,Wed,Thu,Fri,Sat,Sun}{\node[tick,anchor=base] at (\x+1.75+\i*0.78,-4.4) {\d};}}
+    \foreach \v [count=\i from 0] in {2.386,2.481,2.502,2.567,2.580,2.503,2.326}{\fill[cGray!55,rounded corners=1pt] (1.48+\i*0.78,-3.95) rectangle ++(0.54,\v);}
+    \begin{scope}[shift={(9.25,-3.95)}]
+      \draw[cBlue,line width=2.2pt] plot coordinates {(0,2.015) (0.78,2.175) (1.56,2.198) (2.34,2.242) (3.12,2.166) (3.9,1.697) (4.68,1.590)};
+      \draw[cOrange,line width=2.2pt] plot coordinates {(0,0.371) (0.78,0.306) (1.56,0.303) (2.34,0.325) (3.12,0.414) (3.9,0.806) (4.68,0.736)};
+      \foreach \x/\y in {0/2.015,0.78/2.175,1.56/2.198,2.34/2.242,3.12/2.166,3.9/1.697,4.68/1.590}{\fill[cBlue] (\x,\y) circle (2.4pt);}
+      \foreach \x/\y in {0/0.371,0.78/0.306,1.56/0.303,2.34/0.325,3.12/0.414,3.9/0.806,4.68/0.736}{\fill[cOrange] (\x,\y) circle (2.4pt);}
+      \node[inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (1.5,2.6) {members};
+      \node[inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (1.62,0.86) {occasional customers};
+    \end{scope}
+  \end{canvas}
+  \punch{Before you trust an average, \textbf{split it by group} and look again.}
+  \source{Notebook A7, section 6.1. Average rentals per weekday, 2011 and 2012, public data (CC BY 4.0)}
+  \note{\textbf{About 4 minutes.} Left: the average number of rentals per weekday. The best day has only 11 per cent more than the weakest one. A manager would say: the weekday does not matter.\par
+  Right: the same rentals in two groups. Members ride to work, so they rent more from Monday to Friday. Occasional customers do the opposite. In the sum, the two patterns almost cancel out.\par
+  \textbf{Question for the room:} ``You want to repair bikes on one day and sell memberships on another. Which days?'' The sum gives no answer. The two lines do.\par
+  \textbf{The point:} the average was correct. It only answered another question. This is group by again, with two columns.\par
+  \textbf{Good to know:} sometimes the direction even turns round when you split. This is called Simpson's paradox.}
+\end{frame}
+
+% ==================================================================
+\section{How sure are we?}
+\partnote{\textbf{This part: about 14 minutes.} It tells one story: a company compares two language models and wants to know whether one of them is really slower. No formulas, only pictures.\par
+\textbf{Start with a question:} ``I throw a coin ten times and get seven heads. Is the coin unfair?'' Most will hesitate. That is the right feeling for this part.\par
+\textbf{Data:} all times are simulated in Notebook 10, 200 calls to each model.}
+\partslide[cTeal]{\faBalanceScale}{A gap in a sample is a hint. How strong is it?}{%
+  \goal{Know when the average is a poor summary}%
+  \goal{Ask whether luck alone could explain a gap}%
+  \goal{Report a range, and plan how many cases you need}}
+
+% ------------------------------------------------------------------
+% 200 latencies of model B, Notebook 10, section 2: one dot per call, stacked in steps of 100 ms; 13.6 cm for 1,000 to 6,000 ms
+\begin{frame}{The average is not the typical call}{How long does model B need for an answer? Every dot is one of 200 calls.}
+  \slide{median}\details{boxplot}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(0.5,-4.05)}]
+      \foreach \k/\n in \callsfast {\foreach \j in {1,...,\n}{\fill[cTeal!55] ({(\k-9.5)*0.272-0.0},{\j*0.139-0.06}) circle (1.7pt);}}
+      \foreach \k/\n in \callsslow {\foreach \j in {1,...,\n}{\fill[cOrange] ({(\k-9.5)*0.272-0.0},{\j*0.139-0.06}) circle (1.7pt);}}
+      \draw[axisline] (-0.3,0) -- (14.0,0);
+      \foreach \v/\t in {0/{1{,}000},2.72/{2{,}000},5.44/{3{,}000},8.16/{4{,}000},10.88/{5{,}000},13.6/{6{,}000}}{\draw[axisline] (\v,0) -- ++(0,-0.09);\node[tick,anchor=base] at (\v,-0.42) {\t};}
+      \node[tick,anchor=base] at (6.8,-0.42) {milliseconds};
+      \draw[cGreen,line width=2pt] (3.724,0) -- (3.724,3.95);
+      \draw[cRed,line width=2pt] (4.168,0) -- (4.168,3.95);
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (3.55,3.72) {median 2{,}369};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (4.34,3.72) {mean (average) 2{,}532};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (6.6,2.55) {\textbf{68\,\%} of the calls are \textbf{faster} than the mean.};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cOrange] at (6.6,1.3) {\textbf{20 very slow calls} pull the mean up};
+      \draw[arr,cOrange,line width=1pt] (9.3,1.12) -- (9.3,0.62);
+    \end{scope}
+  \end{canvas}
+  \punch{Half of the calls are faster than the \textbf{median}. Extreme values hardly move it.}
+  \source{Notebook 10, section 3. Simulated data}
+  \note{\textbf{About 3 minutes.} The mean is what most people call the average. The median is the value in the middle, when all calls are sorted.\par
+  \textbf{Do it on the board first:} five customers wait 2, 3, 3, 4 and 88 minutes. The mean is 20 minutes, the median is 3.\par
+  One call in ten hits a very slow moment. These 20 orange calls pull the mean to the right. The median hardly notices them.\par
+  \textbf{Question for the room:} ``Which number would the provider put into its advertising?'' The median. ``Which one do you need to plan the computing time?'' The mean, because it contains the slow calls.\par
+  \textbf{The point:} give both. For waiting times also report how slow the slowest one per cent are. Here: about 5.4 seconds or more.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% calculated with the method of Notebook 10, section 5 (shuffle test) on the 400 latencies of section 2, 5,000 shuffles, seed 0:
+% largest gap 320 ms, no shuffle reaches 741 ms. 8.45 cm for -400 to 900 ms, 2.6 cm for 700 shuffles
+\begin{frame}{Is model B really slower, or was it luck?}{200 calls to each model: A took 1{,}791 milliseconds on average, B took 2{,}532. The gap is 741.}
+  \slide{luck}\details{abtest,pvalue}
+  \begin{canvas}{4.72}
+    \fill[cTealL,rounded corners=7pt] (0,0) rectangle (5.35,-4.7);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (0.35,-0.58) {If both were equally fast:};
+    \foreach \n/\y/\t in {1/-1.28/{Mix all 400 times},2/-2.13/{Deal them into two\\ random groups},3/-3.21/{Note the gap between\\ the two averages}}{
+      \node[circle,fill=cTeal,text=white,font=\normalsize\bfseries,minimum size=0.62cm,inner sep=0pt] at (0.68,\y) {\n};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (1.2,\y) {\strut\t};}
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (0.42,-4.2) {\faRedo\ \ 5{,}000 times};
+    \begin{scope}[shift={(8.75,-3.78)}]
+      \foreach \e/\v in \shufflebars {\fill[cGray!65] ({\e*0.0065+0.01},0) rectangle ++(0.1425,{\v*0.003714});}
+      \draw[axisline] (-2.6,0) -- (5.85,0);\draw[axisline] (-2.6,0) -- (-2.6,2.9);
+      \foreach \v/\t in {0/0,1.114/300,2.228/600}{\draw[axisline] (-2.6,\v) -- ++(-0.09,0);\node[tick,anchor=east] at (-2.75,\v) {\t};}
+      \foreach \v/\t in {-1.95/\minus300,0/0,1.95/300,3.9/600}{\draw[axisline] (\v,0) -- ++(0,-0.09);\node[tick,anchor=base] at (\v,-0.42) {\t};}
+      \node[tick,anchor=base] at (1.6,-0.85) {gap between the two groups, in milliseconds};
+      \node[tick,anchor=base west] at (-2.95,3.12) {number of shuffles};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (0.75,2.2) {gaps by pure luck};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (0.75,1.7) {largest gap: 320};
+      \draw[cTeal,line width=2.4pt] (4.819,0) -- (4.819,2.25);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (4.819,2.42) {ours: 741};
+    \end{scope}
+  \end{canvas}
+  \punch{The share of lucky gaps as large as ours is the \textbf{p-value}: less than \textbf{1 in 5{,}000}.}
+  \source{Data of Notebook 10, section 2 (simulated), method of section 5}
+  \note{\textbf{About 4 minutes.} First ask whether the comparison is fair: did both models get similar questions at similar times?\par
+  Two samples are never exactly equal, even if the two models are. How large do the gaps get when only luck is at work? Write every time on a card. Shuffle all 400 cards and deal two piles of 200. The piles have nothing to do with the models, and still their means differ a little. Repeat it 5,000 times: usually less than 150 milliseconds, never more than 320. Our gap is 741.\par
+  \textbf{The point:} the p-value says how often luck alone would give a gap at least as large as ours, \emph{if} the two models were equal.\par
+  \textbf{Misconception:} it is not the probability that the models are equal.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% interval 620.2 to 862.5 ms, difference 741.4 ms (Notebook 10, section 5); 12 cm for 0 to 1,000 ms
+\begin{frame}{How big is the gap? Give a range}{Another 400 calls would give another number. So one number is not enough.}
+  \slide{range}\details{abtest,pvalue}
+  \begin{canvas}{4.72}
+    \fill[cGrayL,rounded corners=7pt] (0,0) rectangle (14.7,-2.85);
+    \begin{scope}[shift={(1.35,-1.5)}]
+      \draw[axis] (-0.6,0) -- (12.9,0);
+      \foreach \v/\t in {0/0,2.4/200,4.8/400,7.2/600,9.6/800,12/{1{,}000}}{\draw[axisline] (\v,0.08) -- ++(0,-0.16);\node[tick,anchor=base] at (\v,-0.58) {\t};}
+      \node[tick,anchor=base] at (6.0,-1.02) {model B is slower by ... milliseconds};
+      \fill[cTeal,rounded corners=2pt] (7.442,-0.13) rectangle (10.35,0.13);
+      \draw[cTeal,line width=2.4pt] (7.442,-0.26) -- (7.442,0.26);\draw[cTeal,line width=2.4pt] (10.35,-0.26) -- (10.35,0.26);
+      \fill[white] (8.897,0) circle (0.2);\fill[cTeal] (8.897,0) circle (0.14);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (7.442,0.45) {620};
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=cTeal] at (8.897,0.45) {741};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (10.35,0.45) {863};
+      \draw[cRed,line width=1.6pt,dashed] (0,-0.12) -- (0,0.62);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cRed] at (0.15,0.45) {no gap};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize] at (6.7,0.45) {95\,\% confidence interval:};
+    \end{scope}
+    \crow[cTeal]{0}{-3.12}{7.2}{1.58}{\faCheck}{Is it real?}{Very likely: zero is far\\ outside the range.}
+    \crow[cOrange]{7.5}{-3.12}{7.2}{1.58}{\faUserClock}{Does it matter?}{Would a customer notice\\ 0.7 seconds? You decide.}
+  \end{canvas}
+  \punch{In about \textbf{95 of 100} such tests, a range made in this way contains the \textbf{true gap}.}
+  \source{Notebook 10, sections 5 and 6}
+  \note{\textbf{About 4 minutes.} Our 741 milliseconds come from one sample. The next one may give 700 or 790. So we report a range: the 95 per cent confidence interval, from 620 to 863.\par
+  \textbf{Careful:} we do not know whether our own range contains the true gap. We know that the method works in about 95 of 100 tests.\par
+  \textbf{Two different questions:} statistics answers ``Is it real, and how big?'' It cannot answer ``Does it matter?'' For a chat with a customer, 0.7 seconds may be too much. For a report that runs at night, nobody cares.\par
+  \textbf{Question for the room:} ``What if the range went from \minus50 to 300?'' Zero is inside, so we cannot say which model is slower. That does not prove that they are equal.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% curves: two normal curves with a distance of 0.8, 0.4 and 0.2 standard deviations; cases per group with the formula of Notebook 10, section 7
+\begin{frame}{Small gaps need many cases}{Suppose the times of one model vary by about 500 milliseconds. How many calls do we need?}
+  \slide{samplesize}\details{planning}
+  \begin{canvas}{4.75}
+    % effect sizes 0.8, 0.4 and 0.2; with a spread of 500 ms these are gaps of 400, 200 and 100 ms
+    % calls per model: 2 (1.960 + 0.842)^2 / d^2 = 24.5, 98.1 and 392.4, rounded up. The notebook prints 25 and 393 and has 0.5 (63 calls) in the middle
+    \foreach \x/\t/\s/\d/\n in {0/400 ms gap/large/0.8/25,5.0/200 ms gap/medium/0.4/99,10.0/100 ms gap/small/0.2/393}{
+      \fill[cTeal!7,rounded corners=7pt] (\x,0) rectangle ++(4.7,-4.75);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.3,-0.5) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (\x+4.4,-0.5) {\s};
+      \begin{scope}[shift={(\x+2.35,-2.35)}]
+        \fill[cBlue!55,fill opacity=0.65] plot[domain=-2.15:2.15,samples=61,smooth] ({\x},{1.45*exp(-0.5*((\x+\d*0.35)/0.7)^2)}) -- (2.15,0) -- (-2.15,0) -- cycle;
+        \fill[cOrange!65,fill opacity=0.55] plot[domain=-2.15:2.15,samples=61,smooth] ({\x},{1.45*exp(-0.5*((\x-\d*0.35)/0.7)^2)}) -- (2.15,0) -- (-2.15,0) -- cycle;
+        \draw[axisline] (-2.15,0) -- (2.15,0);
+        \node[inner sep=0pt,font=\small\bfseries,text=cBlue] at (-\d*0.35-0.72,1.22) {A};
+        \node[inner sep=0pt,font=\small\bfseries,text=cOrange] at (\d*0.35+0.72,1.22) {B};
+      \end{scope}
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cTeal] at (\x+0.3,-4.45) {\n\ \normalsize\mdseries\color{cInk}calls per model};}
+    \foreach \i in {0,...,24}{\fill[cTeal] ({0.36+mod(\i,5)*0.122},{-2.72-floor(\i/5)*0.122}) circle (1.25pt);}
+    \foreach \i in {0,...,98}{\fill[cTeal] ({5.36+mod(\i,11)*0.122},{-2.72-floor(\i/11)*0.122}) circle (1.25pt);}
+    \foreach \i in {0,...,392}{\fill[cTeal] ({10.36+mod(\i,33)*0.122},{-2.68-floor(\i/33)*0.108}) circle (1.25pt);}
+  \end{canvas}
+  \punch{Half the gap needs about \textbf{four times} as many calls. So plan \textbf{before} the test.}
+  \source{Method of Notebook 10, section 7: effect sizes 0.8, 0.4 and 0.2. An 80\,\% chance to find the gap, a 5\,\% risk of a false alarm}
+  \note{\textbf{About 3 minutes.} Each hill shows the times of one model. On the left you can tell them apart, on the right they almost cover each other, although the gap is real. There you need 393 calls per model instead of 25. Read it from left to right: every time the gap is halved, the number of calls is four times as large.\par
+  \textbf{In the notebook} the gap is divided by the spread: 400 by 500 is 0.8. This is called the effect size. Our own test had 1.2, a very large effect.\par
+  \textbf{Question for the room:} ``A colleague tested a new advert with 60 people per group and found no difference. Does it not work?'' We do not know. A test of this size misses a small effect in about 8 of 10 cases.\par
+  \textbf{The point:} ``We found nothing'' is only a result if the test was large enough to find something.}
+\end{frame}
+
+% ==================================================================
+\section{Look ahead}
+\partnote{\textbf{This part: about 12 minutes.} One series, two years long: what share of its chats does the support bot solve without a human?\par
+\textbf{Start with a question:} ``How warm will it be tomorrow? And on the same day in three months?'' Everybody is more careful with the second answer. That is what this part is about.\par
+\textbf{Data:} the series is made in Notebook 11 from known pieces. So we know the truth behind it, and can check every method.}
+\partslide[cPurple]{\faChartLine}{Nobody knows the future. But you can test how wrong you usually are.}{%
+  \goal{See the trend, the weekly pattern and the rest in one line}%
+  \goal{Test a forecast on the past, against a simple one}%
+  \goal{Report a range and say what the model does not know}}
+
+% ------------------------------------------------------------------
+% all lines calculated with the code of Notebook 11, sections 2 and 7 (seasonal_decompose, period 7)
+\begin{frame}{One line hides three patterns}{What share of its chats does a support bot solve without a human? Two years, day by day.}
+  \slide{patterns}\details{baseline}
+  \begin{canvas}{4.75}
+    \fill[cGrayL,rounded corners=7pt] (0,0) rectangle (14.7,-1.85);
+    \begin{scope}[shift={(1.05,-1.47)}]
+      % 22 to 29 December of both years
+      \foreach \v in {6.52,13.25}{\fill[cPurple!22] (\v,0) rectangle ++(0.15,1.17);}
+      \node[inner sep=0pt,font=\small,text=cPurple] at (6.6,1.3) {Christmas};
+      \node[inner sep=0pt,font=\small,text=cPurple,anchor=east] at (13.42,1.3) {Christmas};
+      \draw[axisline] (0,0) -- (13.4,0);
+      \foreach \v/\t in {0/40\,\%,0.55/60\,\%,1.1/80\,\%}{\draw[axisline] (0,\v) -- ++(-0.08,0);\node[tick,anchor=east] at (-0.13,\v) {\t};}
+      \foreach \v/\t in {0/Jan 2023,3.323/Jul 2023,6.7/Jan 2024,10.04/Jul 2024}{\draw[axisline] (\v,0) -- ++(0,-0.07);\node[tick,anchor=base west] at (\v+0.05,-0.29) {\t};}
+      \begin{scope}[yscale=0.6111]\draw[cGray!85,line width=0.55pt,line join=round] \lineobs;\end{scope}
+    \end{scope}
+    \foreach \x/\t/\u/\s in {0/Trend//up from 48 to 68\,\%,5.0/Weekly pattern/{, in points}/{Tuesday +5, Friday \minus5},10.0/Rest/{, in points}/{what is left: mostly chance}}{
+      \fill[cPurple!8,rounded corners=7pt] (\x,-2.02) rectangle ++(4.7,-2.73);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (\x+0.3,-2.42) {\t\footnotesize\mdseries\color{cGray}\u};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cInk] at (\x+0.3,-4.6) {\s};}
+    \node[circle,fill=cPurple,text=white,font=\large\bfseries,minimum size=0.55cm,inner sep=0pt] at (4.85,-3.35) {+};
+    \node[circle,fill=cPurple,text=white,font=\large\bfseries,minimum size=0.55cm,inner sep=0pt] at (9.85,-3.35) {+};
+    % trend: 40 to 80 per cent = 1.15 cm
+    \begin{scope}[shift={(1.0,-3.83)}]
+      \draw[axisline] (0,0) -- (3.4,0);\draw[axisline] (0,0) -- (0,1.15);
+      \foreach \v/\t in {0/40\,\%,0.575/60\,\%,1.15/80\,\%}{\draw[axisline] (0,\v) -- ++(-0.07,0);\node[tick,anchor=east] at (-0.12,\v) {\t};}
+      \foreach \v/\t in {0/2023,1.7/2024}{\draw[axisline] (\v,0) -- ++(0,-0.07);\node[tick,anchor=base west] at (\v+0.05,-0.31) {\t};}
+      \begin{scope}[xscale=0.944,yscale=0.7667]\draw[cPurple,line width=1.6pt,line join=round] \linetrend;\end{scope}
+    \end{scope}
+    % weekly pattern Mon to Sun: 0.115 cm per point (4.1 4.8 2.3 -2.3 -4.9 -4.1 0.2)
+    \begin{scope}[shift={(5.95,-3.26)}]
+      \foreach \v/\d [count=\i from 0] in {0.472/Mo,0.552/Tu,0.265/We,-0.265/Th,-0.564/Fr,-0.472/Sa,0.023/Su}{
+        \fill[cPurple] (0.08+\i*0.47,0) rectangle ++(0.36,\v);\node[tick,anchor=base] at (0.26+\i*0.47,-0.88) {\d};}
+      \draw[axisline] (0,0) -- (3.4,0);
+      \foreach \v/\t in {0.575/+5,0/0,-0.575/\minus5}{\node[tick,anchor=east] at (-0.12,\v) {\t};}
+    \end{scope}
+    % rest: minus 12 to plus 12 points = 1.15 cm
+    \begin{scope}[shift={(11.0,-3.83)}]
+      \draw[axisline] (0,0) -- (3.4,0);
+      \foreach \v/\t in {0.0958/\minus10,0.575/0,1.0542/+10}{\node[tick,anchor=east] at (-0.12,\v) {\t};}
+      \foreach \v/\t in {0/2023,1.7/2024}{\draw[axisline] (\v,0) -- ++(0,-0.07);\node[tick,anchor=base west] at (\v+0.05,-0.31) {\t};}
+      \begin{scope}[xscale=0.944,yscale=0.7667]\draw[cPurple,line width=0.5pt,line join=round] \linerest;\end{scope}
+    \end{scope}
+  \end{canvas}
+  \punch{Look for the \textbf{trend}, the \textbf{season} and the \textbf{rest} before you forecast.}
+  \source{Notebook 11, sections 2 and 7. Synthetic data}
+  \note{\textbf{About 3 minutes.} The grey line looks wild. It is three simple things on top of each other.\par
+  \emph{Trend:} the bot gets better, from about 48 per cent at the start to about 68 per cent in the second autumn. \emph{Weekly pattern:} high on Tuesday, low on Friday. \emph{Rest:} what is left over. On 97 of 100 days it is smaller than 3 points.\par
+  \textbf{The point:} trend and season can be continued into the future. The rest cannot.\par
+  \textbf{Question for the room:} ``Which seasons does a business have besides the week?'' Christmas, summer holidays, the end of the month.\par
+  \textbf{Good to know:} the dip at Christmas went into the trend here, because the method knows only the week. A model that you do not check would continue this dip.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% walk forward: start days 200, 260, ... 680, each time 30 days ahead (Notebook 11, section 11); 8 cm for 730 days
+\begin{frame}{Go back in time and test the forecast}{The model sees only the grey days and predicts the next 30. Then we check what really happened.}
+  \slide{backtest}\details{baseline--shuffleleak}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(0,-0.1)}]
+      \foreach \s [count=\i from 0] in {200,260,320,380,440,500,560,620,680}{
+        \fill[cGray!72,rounded corners=1.5pt] (0,-\i*0.42) rectangle ++(\s*0.01096,-0.31);
+        \fill[cPurple,rounded corners=1.5pt] (\s*0.01096+0.03,-\i*0.42) rectangle ++(0.33,-0.31);}
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (2.75,-0.155) {30 days to predict};
+      \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (0.15,-3.53) {\strut days that the model sees};
+      \draw[axis] (0,-3.88) -- (8.5,-3.88);
+      \foreach \v/\t in {0/Jan 2023,1.984/Jul 2023,4.0/Jan 2024,5.995/Jul 2024}{\draw[axisline] (\v,-3.88) -- ++(0,-0.09);\node[tick,anchor=base west] at (\v+0.03,-4.3) {\t};}
+    \end{scope}
+    \fill[cPurple!8,rounded corners=7pt] (9.1,0) rectangle (14.7,-4.72);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (9.4,-0.52) {How wrong on average?};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.4,-0.97) {distance per day, in points};
+    % MAE 0.0195, 0.0160 (30 days), 0.0252, 0.0245 (90 days): 1.45 cm for one point
+    \foreach \y/\h/\a/\b/\p/\q in {-1.45/{30 days ahead}/2.83/2.32/1.95/1.60,-2.97/{90 days ahead}/3.65/3.55/2.52/2.45}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.4,\y) {\h};
+      \fill[cGray!75,rounded corners=1.5pt] (9.4,\y-0.18) rectangle ++(\a,-0.42);
+      \fill[cPurple,rounded corners=1.5pt] (9.4,\y-0.67) rectangle ++(\b,-0.42);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.5+\a,\y-0.52) {\p};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (9.5+\b,\y-1.01) {\q};}
+    \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (9.52,-1.86) {\strut like last week};
+    \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (9.52,-2.35) {\strut Holt-Winters};
+    \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (9.52,-3.38) {\strut like last week};
+    \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (9.52,-3.87) {\strut Holt-Winters};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.4,-4.5) {Holt-Winters: trend + week};
+  \end{canvas}
+  \punch{First beat the \textbf{simplest forecast}: next Monday will be like last Monday.}
+  \source{Notebook 11, section 11. Nine tests for 30 days (none contains Christmas), eight for 90 days}
+  \note{\textbf{About 4 minutes.} We go back to July 2023, hide everything after that day, forecast 30 days, and look. Then we move on by 60 days, nine times in all. The error is the average distance between forecast and truth.\par
+  \textbf{Why the simple forecast?} ``Like last week'' costs nothing. For the next 30 days, Holt-Winters makes about 18 per cent less error. For 90 days the lead is almost gone. So test exactly the distance that you need.\par
+  \textbf{Question for the room:} ``Why do we not pick the test days at random?'' Then the model would know Tuesday and Thursday and only have to guess Wednesday. In real life nobody gives you Thursday.\par
+  \textbf{Good to know:} none of the nine tests contains Christmas. Appendix slide \aidaid{baseline} shows a month that does.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% forecast: Notebook 11, section 12 (model fitted without the Christmas dip). The range is not in the notebook: 20,000 futures simulated
+% with the recursion of the same fitted model, 95 per cent of the weekly means lie in the band. True pattern: formula of section 2 without noise.
+% 0.31 cm per week, 0.14 cm per percentage point, axis from 55 to 80 per cent
+\begin{frame}{A forecast is a range}{What share of the chats will the bot solve in the next three months? One value per week.}
+  \slide{fan}\details{errors}
+  \begin{canvas}{4.72}
+    \fill[cPurple!6,rounded corners=4pt] (9.11,0) rectangle (13.14,-4.13);
+    \begin{scope}[shift={(1.05,-4.05)}]
+      \fill[cPurple!26] plot coordinates {(8.21,1.97) (8.53,1.98) (8.83,2) (9.14,2.03) (9.46,2.07) (9.77,2.11) (10.07,2.16) (10.38,2.2) (10.7,2.25) (11.01,2.32) (11.31,2.37) (11.62,2.45) (11.94,2.51)} -- plot coordinates {(11.94,0.91) (11.62,0.99) (11.31,1.06) (11.01,1.14) (10.7,1.21) (10.38,1.28) (10.07,1.33) (9.77,1.4) (9.46,1.45) (9.14,1.5) (8.83,1.54) (8.53,1.57) (8.21,1.59)} -- cycle;
+      \draw[axisline] (0,0) -- (12.4,0);\draw[axisline] (0,0) -- (0,3.75);
+      \foreach \v/\t in {0/55\,\%,0.7/60\,\%,1.4/65\,\%,2.1/70\,\%,2.8/75\,\%,3.5/80\,\%}{\draw[axisline] (0,\v) -- ++(-0.08,0);\node[tick,anchor=east] at (-0.13,\v) {\t};}
+      \foreach \v/\t in {0/Jul 2024,2.75/Sep,5.45/Nov,8.15/Jan 2025,10.76/Mar}{\draw[axisline] (\v,0) -- ++(0,-0.08);\node[tick,anchor=base west] at (\v+0.05,-0.4) {\t};}
+      \draw[cGray,line width=1.8pt,line join=round] plot coordinates {(0.15,2.14) (0.46,1.92) (0.78,2.08) (1.08,2.04) (1.4,2.01) (1.71,2.06) (2.02,2.04) (2.33,2.06) (2.63,2.03) (2.94,1.94) (3.25,2.02) (3.56,1.96) (3.88,1.92) (4.18,2.02) (4.5,1.93) (4.8,1.97) (5.12,1.74) (5.42,1.76) (5.74,1.95) (6.04,1.92) (6.35,1.84) (6.67,1.71) (6.97,1.82) (7.29,1.88) (7.59,1.67) (7.91,0.71)};
+      \draw[cPurple,line width=2.4pt] plot coordinates {(8.21,1.78) (8.53,1.77) (8.83,1.77) (9.14,1.76) (9.46,1.76) (9.77,1.75) (10.07,1.74) (10.38,1.74) (10.7,1.73) (11.01,1.72) (11.31,1.72) (11.62,1.71) (11.94,1.71)};
+      \draw[cGreen,line width=2pt,dash pattern=on 5pt off 3pt] plot coordinates {(8.21,1.96) (8.53,2) (8.83,2.04) (9.14,2.09) (9.46,2.15) (9.77,2.21) (10.07,2.27) (10.38,2.34) (10.7,2.42) (11.01,2.49) (11.31,2.57) (11.62,2.65) (11.94,2.73)};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (2.0,2.45) {what we measured};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (7.75,0.62) {Christmas week};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGreen!85!black] at (10.07,3.02) {the true pattern};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (10.07,0.5) {forecast and range};
+      \foreach \y/\t in {2.55/73\,\%,1.71/\bfseries 67\,\%,0.87/61\,\%}{\node[anchor=west,inner sep=0pt,font=\normalsize,text=cPurple] at (12.2,\y) {\t};}
+    \end{scope}
+  \end{canvas}
+  \punch{Report the \textbf{range}, and say \textbf{what the model does not know}.}
+  \source{Notebook 11, section 12. The data is simulated, so we know the true pattern. Range: 95\,\% of 20{,}000 simulated futures for each week}
+  \note{\textbf{About 4 minutes.} The purple line is the forecast, the band is the range. For each week, 95 of 100 simulated futures lie in it. In the first week it goes from 66 to 69 per cent, in the last week from 61 to 73.\par
+  \textbf{Now the green line.} We built these data ourselves, so we know the true pattern. It lies above the range almost from the start. The model knows weekdays, but it has never heard of spring, when this bot solves more. The range contains chance. It does not contain what the model does not know.\par
+  \textbf{Question for the room:} ``What would you write to your manager?'' ``We expect 61 to 73 per cent at the end of March. The model ignores the yearly cycle, so the result is probably higher.''}
+\end{frame}
+
+% ==================================================================
+\wrapup
+
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Think in groups}{``Per'' calls for group by:\\ split, calculate, combine.}
+    \remembercard{1}{0}{2}{cBlue}{Look at the cells}{Dirty cells can turn\\ an answer around.}
+    \remembercard{2}{0}{3}{cOrange}{Question, then chart}{And the axis of a bar\\ chart starts at zero.}
+    \remembercard{0}{1}{4}{cTeal}{Mean and median}{Extreme values pull the\\ mean, hardly the median.}
+    \remembercard{1}{1}{5}{cTeal}{Real, big, important}{Three questions. A\\ p-value answers only one.}
+    \remembercard{2}{1}{6}{cPurple}{Test on the past}{And beat the simplest\\ forecast first.}
+  \end{canvas}
+  \punch{Before you trust a number, ask \textbf{where it comes from} and \textbf{how uncertain it is}.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} explain group by with a small table and calculate the result by hand. Choose a chart for a question. Say what is wrong with a chart. Explain mean and median with an extreme value. Say in one sentence what a p-value is, and what it is not. Explain why a forecast is tested on later days.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: five notebooks}{They run in the browser. Click a row to open it in Google Colab.}
+  \slide{notebooks}\details{further}
+  \begin{canvas}{4.9}
+    \nbrowc[cBlue]{0}{NB 7}{\colab{02_data_science/07_pandas_fundamentals.ipynb}}{Tables with pandas}{what drives the AI bill?}{30 to 40 min}
+    \nbrowc[cBlue]{-0.71}{NB 8}{\colab{02_data_science/08_numpy_fundamentals.ipynb}}{Numbers with NumPy}{calculate with whole columns}{35 to 50 min}
+    \nbrowc[cOrange]{-1.42}{NB 9}{\colab{02_data_science/09_matplotlib_basics.ipynb}}{Charts}{six charts, one dashboard}{35 to 50 min}
+    \nbrowc[cTeal]{-2.13}{NB 10}{\colab{02_data_science/10_statistics_basics.ipynb}}{Statistics}{is model B really slower?}{55 to 75 min}
+    \nbrowc[cPurple]{-2.84}{NB 11}{\colab{02_data_science/11_time_series_forecasting.ipynb}}{Forecasting}{the bot in the next 90 days}{60 to 75 min}
+    \nbrowc[cNavy]{-3.55}{A1 to A8}{\repofolder{02_data_science}}{Optional}{cleaning, exploring, forecasts, review}{45 min to 2 h each}
+    \nbrowc[cGray]{-4.26}{Quiz}{\colab{quizzes/quiz_02_data_science.ipynb}}{Check yourself}{five questions}{about 12 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 7, sections 1 to 6. Change the filter and run it again.}
+  \note{\textbf{About 2 minutes.} Open Notebook 7 and show the first sections. It has the same eight calls as this lecture, so nothing is new except the code.\par
+  \textbf{How to work with it:} run the cells from top to bottom. At every ``Quick exercise'' stop and try it before you open the solution. If something fails, read the last line of the error message first. Do the quiz a few days later.\par
+  \textbf{Homework until next time:} Notebooks 7 and 9. If you have more time, continue with Notebook 10. The whole module needs 8 to 10 hours, so spread it over two or three weeks.\par
+  \textbf{The optional ones:} cleaning (A6) fits well after Notebook 7, exploring (A7) after Notebook 9, the mixed review (A8) at the end.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 7 and see what drives the bill.}{02_data_science}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2, C to Part~3 and D to Part~4.\par
+  \textbf{If nobody asks anything:} ``Think of a number that you read in the news this week. Where does it come from, and how uncertain is it?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{\renewcommand{\aidacardh}{1.5}%
+  \appcard{cBlue}{0}{0}{A}{\faTable}{Ask the table}{commands, gaps, joins, shapes, cleaning log}
+  \appcard{cOrange}{7.5}{0}{B}{\faChartBar}{Show the answer}{chart chooser, box plot, dashboard}
+  \appcard{cTeal}{0}{-1.75}{C}{\faBalanceScale}{How sure are we?}{test in code, p-value, planning a test}
+  \appcard{cPurple}{7.5}{-1.75}{D}{\faChartLine}{Look ahead}{forecast in code, error measures, order in time}
+  \appcard{cNavy}{0}{-3.5}{E}{\faFlag}{Look up and test yourself}{optional notebooks, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the numbers come from:} the results are the printed outputs of the notebooks with the versions in \texttt{requirements.txt}. Other versions can change the last digit.}
+
+% ==================================================================
+\appsection[cBlue]{\faTable}{Ask the table}{commands, missing values, joining tables, shapes, cleaning log}
+
+% ------------------------------------------------------------------
+% every command was run with the eight calls of Notebook 7
+\begin{frame}{Ten commands for every table}{Single examples with \texttt{df}, the eight calls of Notebook 7. Commands with \texttt{cost\_usd} need section 7 first.}
+  \app{commands}{filter}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabularx}{\textwidth}{@{}L{7.35cm}L{3.55cm}Y@{}}
+    \toprule
+    \textbf{Command} & \textbf{What it does} & \textbf{With our table} \\
+    \midrule
+    \cmd{df = pd.read\_csv("api\_log.csv")} & reads a file & a table \\
+    \cmd{df.shape} & rows and columns & \cmd{(8, 6)} \\
+    \cmd{df.info()} & types and gaps & 0 gaps \\
+    \cmd{df[["model", "tokens\_in"]]} & picks columns & 2 columns \\
+    \cmd{df[df["tokens\_in"] > 500]} & filters rows & 5 rows \\
+    \cmd{df["model"].value\_counts()} & counts each value & 5 mini, 3 haiku \\
+    \cmd{df["was\_slow"] = df["latency\_ms"] > 2000} & adds a column & 4 of 8 True \\
+    \cmd{df.sort\_values("cost\_usd", ascending=False)} & sorts, largest first & call 7 on top \\
+    \cmd{df.groupby("model")["cost\_usd"].mean()} & one mean per group & 0.001281 and 0.000684 \\
+    \cmd{df.to\_csv("api\_log\_new.csv", index=False)} & writes a file & \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{After every command, look at the number of rows. Most mistakes show up there.}
+  \source{Notebook 7, sections 3 to 10. The cost column is calculated in section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} These ten commands are enough for the first weeks. Everything else can be looked up.\par
+  \textbf{Two conditions:} put each one in round brackets and write \& between them: \texttt{df[(df["tokens\_in"] > 500) \& (df["latency\_ms"] > 2000)]}. Four of the eight calls fit both.\par
+  \textbf{Good to know:} \texttt{loc} picks rows by their label and includes the end, \texttt{iloc} picks by position and leaves out the end. So \texttt{df.loc[0:2]} gives three rows and \texttt{df.iloc[0:2]} gives two.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Missing values: every choice changes a result}{71 of 180 support tickets have no rating. What is the average rating?}
+  \app{missing}{clean}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}ccY@{}}
+    \toprule
+    \textbf{What you do} & \textbf{Average} & \textbf{Spread} & \textbf{What happens} \\
+    \midrule
+    Leave the gaps & 3.77 & 1.08 & 109 ratings count. Say so in the report. \\
+    Fill with the mean & 3.77 & 0.84 & 71 invented ratings, all exactly average \\
+    Fill with the median & 3.86 & 0.84 & the average rises, the spread shrinks \\
+    Fill with 0 & 2.28 & 2.03 & wrong: the scale starts at 1 \\
+    Delete these rows & 3.77 & 1.08 & other answers change: e-mails on time 83\,\%, not 62\,\% \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{gaps}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Who did not answer?]
+        \footnotesize Up to one hour of waiting: 90\,\% gave a rating. More than 24 hours: 16\,\%. So 3.77 looks too good. With all ratings it would be 3.39.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Find the gaps]
+        \footnotesize \cmd{df.isna().sum()} counts them per column. Comparing with \cmd{np.nan} does not work: use \cmd{isna()} and \cmd{notna()}.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook A6, sections 9 and 12}
+  \note{\textbf{About 2 minutes, only if somebody asks.} There is no neutral way to treat a gap. Leaving it is often the best choice, as long as you write down how many values are behind the average.\par
+  \textbf{The one point:} ask first why a value is missing. Here, people who waited long did not rate. So the average of 3.77 is too friendly. In this data set we know the truth, because it was made for the notebook: 3.39.\par
+  \textbf{Question for the room:} ``Where does this happen in real life?'' Online reviews, exit interviews, every voluntary survey.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Joining two tables can add rows}{Tickets and contracts have one column in common: the customer number.}
+  \app{merge}{groupby}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}[language=Python]
+tickets = pd.DataFrame({
+    "ticket":   ["T-1", "T-2", "T-3"],
+    "customer": ["C-010", "C-012", "C-099"]})
+plans = pd.DataFrame({
+    "customer": ["C-010", "C-012", "C-012"],
+    "plan":     ["Team", "Team", "Business"]})
+
+joined = tickets.merge(plans, on="customer",
+                       how="left")
+print(len(tickets), len(joined))     # 3 4
+
+# say what you expect: one plan per customer
+tickets.merge(plans, on="customer", how="left",
+              validate="many_to_one")
+# MergeError: Merge keys are not unique ...
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \footnotesize
+      \begin{card}[cBlue]{\faTable\ \ The result}
+        \footnotesize
+        \begin{tabular}{@{}lll@{}}
+          \textbf{ticket} & \textbf{customer} & \textbf{plan}\\
+          T-1 & C-010 & Team\\
+          \color{cRed}T-2 & \color{cRed}C-012 & \color{cRed}Team\\
+          \color{cRed}T-2 & \color{cRed}C-012 & \color{cRed}Business\\
+          T-3 & C-099 & \muted{missing}
+        \end{tabular}
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faExclamationTriangle\ \ In the notebook}
+        \footnotesize One customer with two contracts turned 180 tickets into 183 rows: three too many.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Three habits: write \cmd{how=}, add \cmd{validate=}, and compare the number of rows.}
+  \source{Notebook A6, section 10 (small example with the same customer numbers)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A join looks for the partner of every row in a second table. If there are two partners, the row appears twice. pandas does not complain.\par
+  \textbf{The one point:} count the rows before and after.\par
+  \textbf{Good to know:} without \texttt{how=} pandas uses an inner join and drops rows without a partner. Here, T-3 would silently disappear. If only the newest contract should count, sort by its date first. Then keep the last row per customer with \texttt{drop\_duplicates(subset="customer", keep="last")}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Shapes: two prices for a whole block of numbers}{NumPy stretches the smaller block, so that it fits the larger one. The word for it is broadcasting.}
+  \app{shapes}{column}
+  \begin{canvas}{2.45}
+    \foreach \x/\w/\c/\h in {0/2.8/cBlue/{tokens, shape (3, 2)},4.0/2.8/cOrange/{prices, shape (2,)},8.0/2.8/cGray/{product, shape (3, 2)},12.0/2.7/cTeal/{cost, shape (3,)}}{
+      \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=\c] at (\x+\w/2,-0.25) {\h};}
+    \foreach \a/\b [count=\i from 0] in {482/121,612/158,430/118}{
+      \foreach \v [count=\k from 0] in {\a,\b}{\node[fill=cBlue!14,rounded corners=2pt,minimum width=1.32cm,minimum height=0.54cm,inner sep=0pt,font=\small] at (0.7+\k*1.4,-0.8-\i*0.62) {\v};}}
+    \foreach \i/\o in {0/1,1/0.38,2/0.38}{\foreach \v [count=\k from 0] in {0.0006,0.0024}{\node[fill=cOrange!16,fill opacity=\o,text opacity=\o,rounded corners=2pt,minimum width=1.32cm,minimum height=0.54cm,inner sep=0pt,font=\small] at (4.7+\k*1.4,-0.8-\i*0.62) {\v};}}
+    \foreach \a/\b/\s [count=\i from 0] in {0.289/0.290/0.58,0.367/0.379/0.75,0.258/0.283/0.54}{
+      \foreach \v [count=\k from 0] in {\a,\b}{\node[fill=cGray!14,rounded corners=2pt,minimum width=1.32cm,minimum height=0.54cm,inner sep=0pt,font=\small] at (8.7+\k*1.4,-0.8-\i*0.62) {\v};}
+      \node[fill=cTeal,text=white,rounded corners=2pt,minimum width=1.6cm,minimum height=0.54cm,inner sep=0pt,font=\small\bfseries] at (13.35,-0.8-\i*0.62) {\s};}
+    \foreach \x/\t in {3.4/$\times$,7.4/$=$}{\node[inner sep=0pt,font=\Large] at (\x,-1.42) {\t};}
+    \draw[barr] (10.95,-1.42) -- node[above,font=\footnotesize,inner sep=2pt] {sum} ++(1.4,0);
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+\begin{lstlisting}[language=Python]
+tokens = np.array([[482, 121], [612, 158],
+                   [430, 118]])
+prices = np.array([0.0006, 0.0024])
+cost = (tokens * prices).sum(axis=1)
+print(cost.round(2))   # [0.58 0.75 0.54]
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{infobox}[\strut The rule]
+        \footnotesize Compare the shapes from the right. Two numbers fit if they are equal or if one of them is 1. (3, 2) and (2,) fit. (3, 2) and (3,) do not.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Idea of Notebook 8, section 6, with three calls of Notebook 7. Cost in dollars for 1{,}000 such calls}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The picture shows three calls to gpt-4o-mini. The two prices exist only once. NumPy behaves as if the row with the prices were there three times.\par
+  \textbf{axis=1} means: add up along the row, one result per call. \texttt{axis=0} would go down the columns and give one result per column.\par
+  \textbf{Question for the room:} ``What is the shape of (3, 1) plus (1, 4)?'' It is (3, 4). This is question 3 of the quiz.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A cleaning log: what happened to the raw file}{193 rows went in, 180 tickets came out. Every decision has a line.}
+  \app{log}{clean}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}L{1.7cm}L{4.35cm}Yr@{}}
+    \toprule
+    \textbf{Column} & \textbf{What we found} & \textbf{What we decided} & \textbf{Rows} \\
+    \midrule
+    channel & 10 spellings of 3 channels & one name each: email, chat, phone & 137 \\
+    customer & \cmd{c-006} next to \cmd{C-006} & capital C everywhere & 3 \\
+    wait\_min & \cmd{1.451}, a dot for thousands & 1451, only in e-mails & 60 \\
+    wait\_min & the code \cmd{9999} & a gap, and a new column ``unanswered'' & 6 \\
+    wait\_min & \minus12 minutes & impossible, so a gap & 1 \\
+    rating & a dash instead of a number & a gap & 8 \\
+    ticket\_id & the same ticket more than once & keep the newest version & 13 removed \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{logbox}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Three rules]
+        \footnotesize Never change the raw file. Put all steps into one function. Stop at a new word instead of guessing.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A large value is not always wrong]
+        \footnotesize One e-mail waited 5{,}760 minutes. That is four days, and it was true. Look at it before you delete it.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook A6, sections 3 to 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} ``I cleaned the data'' is not a description. This table is one. Whoever reads the report can check every decision.\par
+  \textbf{Question for the room:} ``Which of these decisions could you take without asking a colleague?'' The spellings, probably. The meaning of 9999 and of the dot: only the people who run the systems know it.\par
+  \textbf{Good to know:} in the notebook, next month's file contains a new channel, WhatsApp. The function stops and asks, instead of putting it into the wrong group.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faChartBar}{Show the answer}{chart chooser, box plot, dashboard}
+
+% ------------------------------------------------------------------
+\begin{frame}{Six questions, six charts}{Start with the question. Then choose the chart, and check it before you send it.}
+  \app{chooser}{whichchart}
+  \begin{canvas}{5.55}
+    \foreach \x/\t in {1.75/Your question,6.6/The command,11.95/Check}{
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cGray] at (\x,-0.2) {\t};}
+    \foreach \q/\c/\o/\k [count=\i from 0] in {%
+      {How does it change over time?}/line/{monthly.plot()}/{only for values in\\ time order},
+      {Which one is larger?}/sorted bars/{.sort\_values().plot(kind="barh")}/{the axis starts\\ at zero},
+      {How are the values spread?}/histogram/{.plot(kind="hist", bins=30)}/{try more and\\ fewer bars},
+      {Do two numbers go together?}/scatter plot/{sns.scatterplot(...)}/{together does\\ not mean cause},
+      {How do groups differ?}/box plots/{sns.boxplot(...)}/{say how many\\ cases per group},
+      {Where are the high values?}/heatmap/{sns.heatmap(..., annot=True)}/{the numbers are in\\ the cells}}{
+      \fill[cOrange!\ifodd\i 4\else 9\fi,rounded corners=4pt] (0,-0.4-\i*0.86) rectangle ++(14.7,-0.8);
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (1.75,-0.735-\i*0.86) {\q};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cOrange] at (1.75,-1.085-\i*0.86) {\c};
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\footnotesize] at (6.6,-0.8-\i*0.86) {\o};
+      \node[anchor=west,inner sep=0pt,align=left,font=\footnotesize] at (11.95,-0.8-\i*0.86) {\k};}
+    \begin{scope}[shift={(0.3,-1.07)}]
+      \draw[cOrange,line width=1.4pt,line join=round] (0,0.05) -- (0.25,0.18) -- (0.5,0.13) -- (0.75,0.33) -- (1.05,0.52);
+      \draw[axisline] (0,0) -- (1.1,0);
+    \end{scope}
+    \begin{scope}[shift={(0.3,-1.93)}]
+      \foreach \y/\w in {0.38/1.05,0.19/0.7,0/0.35}{\fill[cOrange] (0,\y) rectangle ++(\w,0.14);}
+      \draw[axisline] (0,-0.02) -- (0,0.55);
+    \end{scope}
+    \begin{scope}[shift={(0.3,-2.79)}]
+      \foreach \v [count=\i from 0] in {0.1,0.26,0.46,0.52,0.32,0.18,0.08}{\fill[cOrange] (\i*0.15,0) rectangle ++(0.135,\v);}
+      \draw[axisline] (0,0) -- (1.1,0);
+    \end{scope}
+    \begin{scope}[shift={(0.3,-3.65)}]
+      \foreach \x/\y in {0.12/0.46,0.24/0.36,0.34/0.48,0.44/0.32,0.55/0.36,0.62/0.22,0.74/0.28,0.84/0.14,0.95/0.18}{\fill[cOrange] (\x,\y) circle (1.5pt);}
+      \draw[axisline] (0,0) -- (1.1,0);\draw[axisline] (0,0) -- (0,0.55);
+    \end{scope}
+    \begin{scope}[shift={(0.3,-4.51)}]
+      \foreach \x/\l/\a/\m/\b/\h in {0.2/0.04/0.13/0.2/0.28/0.42,0.7/0.06/0.2/0.3/0.4/0.55}{
+        \draw[cOrange,line width=0.9pt] (\x+0.1,\l) -- (\x+0.1,\h);
+        \fill[cOrange] (\x,\a) rectangle ++(0.2,\b-\a);\draw[white,line width=1pt] (\x,\m) -- ++(0.2,0);}
+      \draw[axisline] (0,0) -- (1.1,0);
+    \end{scope}
+    \begin{scope}[shift={(0.3,-5.37)}]
+      \foreach \x/\y/\o in {0/0.36/20,0.27/0.36/45,0.54/0.36/80,0.81/0.36/100,0/0.18/35,0.27/0.18/90,0.54/0.18/55,0.81/0.18/30,0/0/85,0.27/0/40,0.54/0/25,0.81/0/60}{
+        \fill[cOrange!\o] (\x,\y) rectangle ++(0.25,0.16);}
+    \end{scope}
+  \end{canvas}
+  \takeaway{Leave out pie charts. Shares are hard to compare in a circle. Use sorted bars.}
+  \source{Notebook 9, sections 3 to 8 and 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The question decides, not the taste. If you cannot say the question in one sentence, do not draw the chart yet.\par
+  \textbf{The one point:} every chart needs a title, names on both axes and units. In pandas these are three small arguments: \texttt{title=}, \texttt{xlabel=} and \texttt{ylabel=}.\par
+  \textbf{Good to know:} a line chart may start above zero, because we read its slope and not its length. Say it in the title or on the axis.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% values 2 3 4 5 5 6 7 8 8 9 10 11 19 (figure in Notebook 9, section 7): Q1 = 5, median = 7, Q3 = 9, reach 1.5 x 4 = 6
+\begin{frame}{How to read a box plot}{Thirteen waiting times as dots, and the box plot of the same values}
+  \app{boxplot}{hidden}
+  \begin{canvas}{3.85}
+    \begin{scope}[shift={(1.1,0)}]
+      \foreach \v/\h/\t in {2/-0.72/{2: last value in reach},11/-0.72/{11: last value in reach}}{
+        \node[anchor=base,inner sep=0pt,font=\footnotesize] at (\v*0.62,\h) {\t};
+        \draw[cInk!60,densely dotted,line width=0.7pt] (\v*0.62,\h-0.1) -- (\v*0.62,-1.2);}
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=cOrange] at (4.34,-0.25) {7: the median, the value in the middle};
+      \draw[cOrange,densely dotted,line width=0.7pt] (4.34,-0.35) -- (4.34,-1.05);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cRed] at (11.78,-0.72) {19: outlier};
+      \draw[cRed,densely dotted,line width=0.7pt] (11.78,-0.82) -- (11.78,-1.28);
+      \draw[line width=1.1pt] (1.24,-1.45) -- (3.1,-1.45) (5.58,-1.45) -- (6.82,-1.45) (1.24,-1.25) -- (1.24,-1.65) (6.82,-1.25) -- (6.82,-1.65);
+      \fill[cOrange!15] (3.1,-1.08) rectangle (5.58,-1.82);\draw[cOrange,line width=1.3pt] (3.1,-1.08) rectangle (5.58,-1.82);
+      \draw[cOrange,line width=2.6pt] (4.34,-1.08) -- (4.34,-1.82);
+      \fill[cRed] (11.78,-1.45) circle (3pt);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cOrange] at (4.34,-2.14) {from 5 to 9: the middle half of the values};
+      \foreach \v in {2,3,4,5,6,7,8,9,10,11}{\fill[cGray] (\v*0.62,-2.95) circle (2.6pt);}
+      \foreach \v in {5,8}{\fill[cGray] (\v*0.62,-2.71) circle (2.6pt);}
+      \fill[cRed] (11.78,-2.95) circle (2.6pt);
+      \draw[axisline] (0,-3.1) -- (12.6,-3.1);
+      \foreach \v in {0,5,10,15,20}{\draw[axisline] (\v*0.62,-3.1) -- ++(0,-0.09);\node[tick,anchor=base] at (\v*0.62,-3.43) {\v};}
+      \node[tick,anchor=base] at (6.2,-3.82) {waiting time in minutes};
+    \end{scope}
+  \end{canvas}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{boxpl}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut How far do the lines reach?]
+        \footnotesize At most 1.5 times the length of the box. Here the box is 4 minutes long, so the reach is 6 minutes on each side. Each line stops at the last value inside.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut What to do with an outlier?]
+        \footnotesize Look at the row before you delete it. It can be a typing error, or the most important customer of the month.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 9, section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read it from the inside to the outside. First the thick line, the median. Then the box: half of all values are in it. Then the two lines, and at last the single dots.\par
+  \textbf{Why it is useful:} ten groups fit next to each other in one picture. With ten histograms nobody would see the difference.\par
+  \textbf{Question for the room:} ``What does a long box mean?'' The middle half of the values is spread out. The process is hard to predict.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% picture: the 500 simulated calls of Notebook 9 (25 bins; the first 60 calls as points; quartiles per model)
+\begin{frame}[fragile]{A dashboard is four small charts}{One line makes a grid of two times two. Then every chart gets its own place with \texttt{ax=}.}
+  \app{dashboard}{whichchart}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.595\textwidth}
+\begin{lstlisting}[language=Python]
+fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+
+calls["tokens_in"].plot(kind="hist", bins=25,
+    ax=axes[0, 0], title="Tokens per call")
+sns.scatterplot(data=calls, x="latency_ms", y="cost_usd",
+                hue="model", ax=axes[0, 1])
+calls.groupby("model")["cost_usd"].mean().plot(
+    kind="bar", rot=0, ax=axes[1, 0],
+    title="Mean cost per call")
+sns.boxplot(data=calls, x="model", y="latency_ms",
+            ax=axes[1, 1])
+
+fig.tight_layout()
+fig.savefig("dashboard.png", dpi=200)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.385\textwidth}
+      \begin{tikzpicture}
+        \path (0,0) rectangle (5.65,-4.6);
+        \fill[cGrayL,rounded corners=5pt] (0,0.05) rectangle (5.65,-4.6);
+        \foreach \x/\y/\t in {0/0/Tokens per call,2.85/0/Cost and latency,0/-2.3/Mean cost per call,2.85/-2.3/Latency per model}{
+          \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (\x+0.15,\y-0.32) {\t};}
+        % 25 bins of tokens_in
+        \begin{scope}[shift={(0.88,-1.8)}]
+          \foreach \v [count=\i from 0] in {22,19,21,27,24,17,23,21,19,22,17,19,16,25,19,19,14,14,25,17,15,23,20,23,19}{\fill[cOrange!80] (\i*0.064+0.1,0) rectangle ++(0.056,\v*0.043);}
+          \draw[axisline] (0,1.3) -- (0,0) -- (1.8,0);
+          \foreach \v/\t in {0/0,0.86/20}{\node[tick,anchor=east] at (-0.08,\v) {\t};}
+          \foreach \v/\t in {0.0/0,1.7/2000}{\node[tick,anchor=base] at (\v,-0.32) {\t};}
+        \end{scope}
+        % the first 60 calls: x = (ms - 500) / 3000 * 1.7 cm, y = dollars / 0.0017 * 1.15 cm
+        \begin{scope}[shift={(3.75,-1.8)}]
+          \foreach \x/\y in {0.57/0.45,0.67/0.29,0.71/0.50,0.88/0.75,0.50/0.71,0.99/0.57,0.82/0.09,0.42/0.40,0.67/0.59,0.63/0.19,1.03/0.29,0.91/0.75,0.76/0.12,0.77/0.06,0.92/0.76,0.64/0.07,0.81/0.59,0.65/0.41,0.46/0.48,1.06/0.22,0.36/0.57,0.66/0.70,0.88/0.46,0.81/0.52,0.81/0.40,0.83/0.17,0.26/0.64}{\fill[cGray] (\x,\y) circle (0.9pt);}
+          \foreach \x/\y in {0.62/0.33,0.52/0.30,1.02/0.31,0.97/0.55,0.61/0.40,0.91/0.30,1.50/0.82,1.15/0.40,1.18/0.32,1.05/1.01,1.11/0.56,0.79/0.57,0.63/0.94,0.85/0.22,1.01/0.68,0.84/0.11,0.92/0.21,0.71/0.09,0.86/0.26,0.84/0.90,1.11/0.22,0.96/0.18,0.42/0.70,1.59/0.31,1.06/0.16,1.27/0.67,0.54/0.93,1.08/0.57,0.82/0.07,1.39/0.35,0.97/0.98,1.33/1.08,1.36/0.94}{\fill[cOrange] (\x,\y) circle (0.9pt);}
+          \draw[axisline] (0,1.3) -- (0,0) -- (1.8,0);
+          \foreach \v/\t in {0/0,0.676/0.001}{\node[tick,anchor=east] at (-0.08,\v) {\t};}
+          \foreach \v/\t in {0.283/1000,1.417/3000}{\node[tick,anchor=base] at (\v,-0.32) {\t};}
+        \end{scope}
+        % means 0.000818 and 0.000624, groupby sorts by name
+        \begin{scope}[shift={(0.88,-4.1)}]
+          \fill[cOrange!80] (0.2,0) rectangle ++(0.6,0.941);\fill[cGray!70] (1.05,0) rectangle ++(0.6,0.718);
+          \draw[axisline] (0,1.3) -- (0,0) -- (1.8,0);
+          \foreach \v/\t in {0/0,1.15/0.001}{\node[tick,anchor=east] at (-0.08,\v) {\t};}
+          \foreach \v/\t in {0.5/haiku,1.35/mini}{\node[tick,anchor=base] at (\v,-0.32) {\t};}
+        \end{scope}
+        % quartiles per model, 0.35 cm for 1000 ms, seaborn takes the order of the table
+        \begin{scope}[shift={(3.75,-4.1)}]
+          \foreach \x/\l/\a/\m/\b/\h/\c in {0.2/0.283/0.537/0.63/0.722/0.972/cGray!70,1.05/0.272/0.641/0.779/0.889/1.202/cOrange!80}{
+            \draw[line width=0.7pt,cInk!70] (\x+0.3,\l) -- (\x+0.3,\h) (\x+0.15,\l) -- ++(0.3,0) (\x+0.15,\h) -- ++(0.3,0);
+            \fill[\c] (\x,\a) rectangle ++(0.6,\b-\a);\draw[white,line width=1.2pt] (\x,\m) -- ++(0.6,0);}
+          \draw[axisline] (0,1.3) -- (0,0) -- (1.8,0);
+          \foreach \v/\t in {0/0,0.7/2000}{\node[tick,anchor=east] at (-0.08,\v) {\t};}
+          \foreach \v/\t in {0.5/mini,1.35/haiku}{\node[tick,anchor=base] at (\v,-0.32) {\t};}
+        \end{scope}
+      \end{tikzpicture}\par\vspace{4pt}
+      {\footnotesize\color{cGray} Cost in dollars, latency in milliseconds. Orange is claude-haiku.\par}
+    \end{column}
+  \end{columns}
+  \takeaway{Four charts are enough. Each one answers one question of the reader.}
+  \source{Notebook 9, section 9. 500 simulated calls; for this slide, the scatter plot shows only 60 of them}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{axes[0, 1]} means: first row, second column. Python counts from zero.\par
+  \textbf{The one point:} the grid is one line, and each chart is one more line. The capstone project of the course uses the same form.\par
+  \textbf{Good to know:} in the bar chart claude-haiku costs more, and in the box plot it is slower. That does not make it the worse model. Whether the answers are better is not in this table.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faBalanceScale}{How sure are we?}{test in code, p-value, planning a test}
+
+% ------------------------------------------------------------------
+% run with the 400 latencies of Notebook 10, section 2: 741, 2.88e-26, 619.6 to 863.1, 1.2
+\begin{frame}[fragile]{The comparison in a few lines of code}{\texttt{latency\_a} and \texttt{latency\_b} are the 200 measured times of each model.}
+  \app{abtest}{range}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.585\textwidth}
+\begin{lstlisting}[language=Python]
+import numpy as np
+from scipy import stats
+
+gap = latency_b.mean() - latency_a.mean()
+print(round(gap))                          # 741
+
+result = stats.ttest_ind(latency_b, latency_a,
+                         equal_var=False)
+print(result.pvalue)                       # 2.9e-26
+print(result.confidence_interval(0.95))    # 620 to 863
+
+spread = np.sqrt((latency_a.var(ddof=1)
+                  + latency_b.var(ddof=1)) / 2)
+print(round(gap / spread, 2))              # 1.2
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.385\textwidth}
+      \footnotesize
+      \begin{card}[cTeal]{\faListOl\ \ Read it in this order}
+        \footnotesize
+        \textbf{Is it real?} p is far below 0.05.\\[2pt]
+        \textbf{How big?} 741 ms, and with 95\,\% confidence between 620 and 863 ms.\\[2pt]
+        \textbf{Compared with the spread?} 1.2. From 0.8 it is called large.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cGreen]{\faFile*\ \ For the report}
+        \footnotesize ``On average, model B is 741 ms slower than model A (95\,\% interval: 620 to 863 ms, 200 calls each, p $<$ 0.001).''
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Is 741 ms a problem? No test can tell you. Ask the people who wait.}
+  \source{Notebook 10, sections 5, 6 and 8. Simulated data}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The function is called Welch's t-test. \texttt{equal\_var=False} means: the two models may have a different spread. This is the safe choice.\par
+  \textbf{Good to know:} \texttt{2.9e-26} is a number with 25 zeros behind the point. In a report you write ``p below 0.001''.\par
+  \textbf{Question for the room:} ``Model B has very slow calls. Is the test allowed?'' Yes, with 200 calls per model. It compares the averages, and these behave well when there are many cases.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What a p-value says, and what it does not say}{Imagine a test with p = 0.03. Which of these sentences are right?}
+  \app{pvalue}{luck}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\textwidth}{@{}cL{6.35cm}Y@{}}
+    \toprule
+    & \textbf{Sentence} & \textbf{Why} \\
+    \midrule
+    \yesmark & If both models were equal, we would see such a gap or a larger one in 3 of 100 tests. & This is the definition. \\
+    \nomark & The chance that both models are equal is 3\,\%. & The calculation already assumes that they are equal. \\
+    \nomark & p is small, so the gap is large. & With enough cases, even 2 ms get a small p. \\
+    \nomark & p = 0.049 is a proof, p = 0.051 is nothing. & Both say almost the same. 0.05 is a convention. \\
+    \nomark & p = 0.12, so there is no difference. & Perhaps there were not enough cases. \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{pval}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut And the interval?]
+        \footnotesize 95\,\% means: with many repeated tests, about 95 of 100 such intervals contain the true gap. It is a range for the \textbf{average} gap, not for single calls.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The cure]
+        \footnotesize Never report p alone. Always add the gap in real units and its range. Then the reader can decide if it matters.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 10, sections 4, 5 and 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the sentences aloud and let the room vote with their hands. The second one usually gets the most votes, and it is wrong.\par
+  \textbf{The one point:} a p-value answers one question. How often does luck alone give such a gap?\par
+  \textbf{Good to know:} the shuffle on slide \aidalecno{luck} shows the idea. In our example not one of 5,000 shuffles came near 741 ms.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Plan the number of cases before you start}{Small effects need many cases. And whoever looks too often finds something by luck.}
+  \app{planning}{samplesize}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.32}
+      \begin{tabularx}{\textwidth}{@{}Yrr@{}}
+        \toprule
+        \textbf{Effect size d} & \textbf{Cases per group} & \textbf{16 / d$^2$} \\
+        \midrule
+        0.8 \ (large) & 25 & 25 \\
+        0.5 \ (medium) & 63 & 64 \\
+        0.3 & 175 & 178 \\
+        0.2 \ (small) & 393 & 400 \\
+        0.1 & 1{,}570 & 1{,}600 \\
+        \bottomrule
+      \end{tabularx}
+      \par\vspace{7pt}
+      d: gap divided by the usual spread. 8 of 10 tests find a gap of this size (limit 0.05, power 80\,\%).
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{tikzpicture}
+        \path (0,0) rectangle (7.2,-4.0);
+        \fill[cGrayL,rounded corners=5pt] (0,0.05) rectangle (7.2,-3.95);
+        \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (0.25,-0.4) {Nothing has changed. How often does};
+        \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (0.25,-0.8) {the test raise a false alarm?};
+        \foreach \t/\v/\s/\c [count=\i from 0] in {{1 test, 1 look}/5/{5\,\%}/cTeal,{1 test, 5 looks}/14/{about 14\,\%}/cRed!75,{1 test, 10 looks}/20/{almost 20\,\%}/cRed!75,{20 separate tests}/64/{64\,\%}/cRed!75}{
+          \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (0.25,-1.32-\i*0.5) {\t};
+          \fill[\c] (2.85,-1.42-\i*0.5) rectangle ++(\v*0.045,0.3);
+          \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (2.95+\v*0.045,-1.32-\i*0.5) {\s};}
+        \draw[axisline] (2.85,-1.05) -- (2.85,-3.02) -- (6.9,-3.02);
+        \foreach \v in {0,20,40,60,80}{\draw[axisline] (2.85+\v*0.045,-3.02) -- ++(0,-0.08);\node[tick,anchor=base] at (2.85+\v*0.045,-3.34) {\v};}
+        \node[tick,anchor=base] at (4.87,-3.72) {at least one false alarm, in \%};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{13pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{plan}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Write down before the start]
+        \footnotesize One question, one measure, the number of cases, and the day on which you look at the result.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut You need several measures?]
+        \footnotesize Use a stricter limit: 0.05 divided by the number of tests. With 20 tests it is 0.0025.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 10, sections 7 and 9}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The rule 16 divided by d squared fits on a napkin. Half the effect needs four times as many cases.\par
+  \textbf{Looking too often:} somebody opens the dashboard every morning and stops the test on the first day with p below 0.05. This feels harmless, but every look is a new chance for luck.\par
+  \textbf{Good to know:} the 64 per cent hold for 20 independent tests: 1 minus 0.95 to the power of 20.}
+\end{frame}
+
+% ==================================================================
+\appsection[cPurple]{\faChartLine}{Look ahead}{forecast in code, error measures, order in time}
+
+% ------------------------------------------------------------------
+% run with the series of Notebook 11, section 2: 0.0291 and 0.0284 (last value 0.0454, mean of the last 30 days 0.0441)
+\begin{frame}[fragile]{The simplest forecast and a model, side by side}{\texttt{rate} is the daily share of chats that the support bot solves, for 730 days.}
+  \app{baseline}{backtest}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.585\textwidth}
+\begin{lstlisting}[language=Python]
+from statsmodels.tsa.holtwinters import (
+    ExponentialSmoothing)
+
+train, test = rate.iloc[:700], rate.iloc[700:]
+
+# simplest forecast: repeat the last week
+simple = np.resize(train.iloc[-7:], 30)
+
+# Holt-Winters: trend and weekly pattern
+model = ExponentialSmoothing(
+    train, trend="add", seasonal="add",
+    seasonal_periods=7).fit()
+clever = model.forecast(30)
+print((test - simple).abs().mean())        # 0.0291
+print((test - clever).abs().mean())        # 0.0284
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.385\textwidth}
+      \footnotesize
+      \begin{card}[cPurple]{\faRuler\ \ December 2024}
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabularx}{\linewidth}{@{}Yr@{}}
+          \textbf{Forecast} & \textbf{Wrong by} \\
+          the last value & 4.5 points \\
+          mean of 30 days & 4.4 points \\
+          the last week again & 2.9 points \\
+          Holt-Winters & 2.8 points
+        \end{tabularx}
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faGift\ \ Why so close?}
+        \footnotesize Eight of the 30 days are the Christmas dip, and no forecast here knows it. Without them: 1.8 and 1.1 points.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{One test month is one case. So repeat the test at several points in time.}
+  \source{Notebook 11, sections 8 to 10. ``Wrong by'' is the MAE in percentage points}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{iloc[:700]} are the first 700 days, \texttt{iloc[700:]} the last 30. The order in time stays as it is.\par
+  \textbf{The one point:} the simple forecast needs one line. Every model has to show that it is better than this line.\par
+  \textbf{Good to know:} the lecture slide shows other numbers, 1.95 and 1.60. They are averages over nine tests. The single month here contains Christmas, so both forecasts look worse.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% small example: true 100 200 300 400, forecast 110 190 330 380 -> MAE 17.5, RMSE 19.36, MAPE 7.5 %
+\begin{frame}{Three ways to say how wrong a forecast is}{Four days. True values: 100, 200, 300, 400. Forecast: 110, 190, 330, 380. So the errors are 10, 10, 30 and 20.}
+  \app{errors}{fan}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}L{1.2cm}L{5.95cm}L{2.95cm}Y@{}}
+    \toprule
+    \textbf{Name} & \textbf{How} & \textbf{Example} & \textbf{Good for} \\
+    \midrule
+    MAE & average of the errors, without their sign & 70 / 4 = 17.5 & every report \\
+    RMSE & square the errors, average, square root & $\sqrt{1500/4}$ = 19.4 & when large errors hurt \\
+    MAPE & errors as a share of the true value, average & 30\,\% / 4 = 7.5\,\% & series of different size \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{errs}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut They can disagree]
+        \footnotesize December 2024: Holt-Winters has the smaller MAE (2.8 against 2.9 points), the last week again has the smaller RMSE (3.9 against 4.3). The Christmas days are few, but the errors are large.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Careful with per cent]
+        \footnotesize If a true value is close to zero, the MAPE explodes. And it prefers forecasts that are too low: these can never be wrong by more than 100\,\%.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{An error is small or large only next to the error of the simplest forecast.}
+  \source{Notebook 11, section 10. The four days are an example}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Start with the MAE. Everybody understands ``on average, we are wrong by 17.5''.\par
+  \textbf{The one point:} choose the measure before you compare the models. If one big mistake is expensive, for example an empty shelf at Christmas, take the RMSE.\par
+  \textbf{Question for the room:} ``Two forecasts have the errors 10, 10, 10, 10 and 0, 0, 0, 40. Which one is better?'' The MAE is 10 for both. The RMSE is 10 and 20.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 20-day demo of Notebook 11, section 8 (seed 0): random split 0.0394, split in time 0.1492 (calc6.py)
+\begin{frame}{Never shuffle days}{20 days with a clear upward trend. Four of them are the test. The forecast copies the closest training day.}
+  \app{shuffleleak}{backtest}
+  \begin{canvas}{3.75}
+    \foreach \x/\c/\t/\e in {0/cRed/{Shuffled: test days between known days}/{wrong by 0.04 on average, but not honest},7.5/cGreen/{In order: the test days come last}/{wrong by 0.15 on average, and honest}}{
+      \fill[\c!7,rounded corners=6pt] (\x,0) rectangle ++(7.2,-3.7);
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (\x+0.3,-0.42) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=\c] at (\x+0.3,-3.5) {\e};
+      \begin{scope}[shift={(\x+0.85,-2.62)}]
+        \draw[axisline] (0,1.9) -- (0,0) -- (6.1,0);
+        \foreach \v/\u in {0/0,0.85/0.5,1.7/1}{\draw[axisline] (0,\v) -- ++(-0.08,0);\node[tick,anchor=east] at (-0.15,\v) {\u};}
+        \foreach \d in {1,5,10,15,20}{\draw[axisline] (\d*0.29,0) -- ++(0,-0.08);\node[tick,anchor=base] at (\d*0.29,-0.37) {\d};}
+        \node[tick,anchor=base west] at (3.15,-0.37) {\phantom{0}};
+      \end{scope}}
+    \begin{scope}[shift={(0.85,-2.62)}]
+      \foreach \d/\v in {2/0.05,3/0.118,5/0.2,6/0.27,7/0.342,8/0.387,9/0.407,10/0.448,11/0.514,12/0.58,14/0.68,15/0.712,17/0.831,18/0.888,19/0.956,20/1.021}{\fill[cGray!75] (\d*0.29,\v*1.7) circle (2pt);}
+      \foreach \d/\v/\w in {1/0.003/0.05,4/0.16/0.118,13/0.585/0.58,16/0.775/0.712}{\draw[cRed,line width=1.6pt] (\d*0.29,\v*1.7) -- (\d*0.29,\w*1.7);\fill[cPurple] (\d*0.29,\v*1.7) circle (2.6pt);}
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cPurple] at (0.3,1.35) {test days};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cGray] at (0.3,0.98) {training days};
+    \end{scope}
+    \begin{scope}[shift={(8.35,-2.62)}]
+      \foreach \d/\v in {1/0.003,2/0.05,3/0.118,4/0.16,5/0.2,6/0.27,7/0.342,8/0.387,9/0.407,10/0.448,11/0.514,12/0.58,13/0.585,14/0.68,15/0.712,16/0.775}{\fill[cGray!75] (\d*0.29,\v*1.7) circle (2pt);}
+      \draw[cGray,densely dashed,line width=0.8pt] (4.64,1.3175) -- (5.95,1.3175);
+      \foreach \d/\v in {17/0.831,18/0.888,19/0.956,20/1.021}{\draw[cRed,line width=1.6pt] (\d*0.29,\v*1.7) -- (\d*0.29,1.3175);\fill[cPurple] (\d*0.29,\v*1.7) circle (2.6pt);}
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cPurple] at (0.3,1.35) {test days};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cGray] at (0.3,0.98) {training days};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (3.2,0.45) {the forecast stays};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (3.2,0.12) {at the last known day};
+    \end{scope}
+  \end{canvas}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{shuf}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The default shuffles]
+        \footnotesize \cmd{train\_test\_split} mixes the rows. For days, cut once: \cmd{df.iloc[:k]} and \cmd{df.iloc[k:]}.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The same rule for columns]
+        \footnotesize Use only what you know on the day of the forecast. \cmd{.shift(-1)} takes the value of tomorrow. A mean around today also looks ahead.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 11, section 8. Simulated example}
+  \note{\textbf{About 2 minutes, only if somebody asks.} On the left, the test day 13 lies between day 12 and day 14, and both are known. This is an easy task, and it will never exist in real life. Nobody knows the day after tomorrow.\par
+  \textbf{The one point:} the error on the right is almost four times as large, and it is the one you will see in practice.\par
+  \textbf{Good to know:} for a forecast of tomorrow, the mean of the last seven days is fine if it ends today. For day 30 you do not have it yet.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{optional notebooks, glossary, eight questions}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to go from here}{Eight optional notebooks of this module, and the modules that use it next}
+  \app{further}{notebooks}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{1.75cm}L{3.6cm}Yr@{}}
+    \toprule
+    \textbf{Where} & \textbf{Topic} & \textbf{What it adds} & \textbf{Time} \\
+    \midrule
+    A6 & Cleaning a messy file & the steps of slide \aidalecno{clean}, with a log & 75 to 90 min \\
+    A7 & Exploring a new table & seven steps, 731 real days of bike rentals & 75 to 90 min \\
+    A5 & Regression & explain a number with several columns & 60 to 75 min \\
+    A1 to A4 & More forecasting & classical models, neural networks & 45 to 90 min each \\
+    A8 & Mixed review & 22 tasks, and you decide which tool fits & about 2 h \\
+    \midrule
+    Module 3 & Real-world data & web services and databases & Notebooks 12 and 13 \\
+    Module 5 & Machine learning & predict a number or a category & Notebooks 17 to 19 \\
+    Module 15 & Capstone projects & a complete analysis for a manager & Notebook 47 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Do you want to work with your own files? Then take A6 right after Notebook 7.}
+  \source{README of Module 2 and of the course}
+  \note{\textbf{About 1 minute, only if somebody asks.} The tables in the lessons are tidy, and files from work often are not. That is why A6 is the first recommendation.\par
+  \textbf{A1 to A5} are written for reading: they show a method, with fewer exercises. \textbf{A6 and A7} are full lessons with exercises. \textbf{A8} is a collection of tasks without headings that tell you the tool. It is the best preparation for the exam.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Backtest}{Testing a forecast on past days that it has not seen.}{\applink{baseline}}}
+          {\term{MAE}{The average error of a forecast, without its sign.}{\applink{errors}}}
+  \vfill
+  \pairrow{\term{Baseline}{The simplest forecast. Every model must beat it.}{\applink{baseline}}}
+          {\term{Median}{The value in the middle of the sorted list.}{\applink{boxplot}}}
+  \vfill
+  \pairrow{\term{Confidence interval}{A range of plausible values for the true gap.}{\applink{abtest}}}
+          {\term{Merge}{Joining two tables by a common column.}{\applink{merge}}}
+  \vfill
+  \pairrow{\term{DataFrame}{A table in pandas, with rows and named columns.}{\applink{commands}}}
+          {\term{Missing value}{An empty cell. pandas shows NaN.}{\applink{missing}}}
+  \vfill
+  \pairrow{\term{Effect size}{The gap, compared with the usual spread.}{\applink{planning}}}
+          {\term{p-value}{How often luck alone would give such a gap.}{\applink{pvalue}}}
+  \vfill
+  \pairrow{\term{Group by}{Split the table, calculate per group, combine.}{\applink{commands}}}
+          {\term{Shape}{How many rows and columns a block of numbers has.}{\applink{shapes}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} p-value and effect size. The p-value is about luck, the effect size is about how large the gap is.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{``What does one call cost, per model?'' Which three steps does pandas do?}}
+          {\question{5}{Five customers waited 2, 3, 3, 4 and 88 minutes. Mean and median? Which one is typical?}}
+  \pairline
+  \pairrow{\question{2}{Some customers gave no rating. Why is it a mistake to fill the gaps with 0?}}
+          {\question{6}{A test says p = 0.03. Is there a chance of 3 per cent that both models are equal?}}
+  \pairline
+  \pairrow{\question{3}{After a join, your table has 183 rows instead of 180. What has happened?}}
+          {\question{7}{A test with 60 people per group found nothing. Does the change have no effect?}}
+  \pairline
+  \pairrow{\question{4}{The axis of a bar chart starts at 93 per cent. Why is this misleading?}}
+          {\question{8}{A forecast is wrong by 1.6 points on average. What do you ask next?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason and an example. ``Misleading, because the bar is three times as high for a gap of 2 points'' is better than ``misleading''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{Split the table by model, calculate the mean in each group, combine the results.}{\applink{commands}}}
+          {\answer{5}{Mean 20, median 3. The median is typical. One extreme value moves the mean.}{\applink{boxplot}}}
+  \pairline
+  \pairrow{\answer{2}{0 means: a very bad rating. In our example the average falls from 3.77 to 2.28.}{\applink{missing}}}
+          {\answer{6}{No. If they were equal, 3 of 100 tests would show such a gap or a larger one.}{\applink{pvalue}}}
+  \pairline
+  \pairrow{\answer{3}{A key appears twice in the second table, so some rows were doubled.}{\applink{merge}}}
+          {\answer{7}{We do not know. To find a small effect, you need about 400 people per group.}{\applink{planning}}}
+  \pairline
+  \pairrow{\answer{4}{We compare the lengths of the bars. Cut off, a small gap looks huge.}{\applink{chooser}}}
+          {\answer{8}{How wrong is the simplest forecast? And was it tested on later days?}{\applink{baseline}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 6 is the best one for a discussion.} Most people get it wrong, also people with experience. Slide \aidaid{pvalue} has the correct sentence.\par
+  \textbf{A follow-up to question 7:} ``What would you tell your boss?'' We found no effect, but a test of this size misses a small one in about 8 of 10 cases.}
+\end{frame}
+
+\end{document}

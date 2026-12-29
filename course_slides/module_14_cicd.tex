@@ -1,0 +1,1305 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% CI/CD and Deployment -- lecture deck for Module 14 (folder 14_cicd)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-E): the details, same order.
+% Running example: the example app of the module (a page, a program, a database, one front door).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% browser window: \browser{x}{y}{w}{h}{colour}{address}{y of the first line, below y}{content}
+\newcommand{\browser}[8]{%
+  \begin{scope}\clip[rounded corners=5pt] (#1,#2) rectangle ++(#3,-#4);
+    \fill[white] (#1,#2) rectangle ++(#3,-#4);\fill[#5!20] (#1,#2) rectangle ++(#3,-0.58);\end{scope}
+  \draw[#5!60,line width=1.2pt,rounded corners=5pt] (#1,#2) rectangle ++(#3,-#4);
+  \foreach \i in {0,1,2}{\fill[#5!75] (#1+0.28+\i*0.22,#2-0.29) circle (0.06);}
+  \node[anchor=west,inner xsep=5pt,inner ysep=0pt,fill=white,rounded corners=2pt,font=\footnotesize,text=cGray,minimum height=0.37cm,one] at (#1+0.95,#2-0.29) {#6};
+  \node[anchor=base west,inner sep=0pt,align=left] at (#1+0.35,#2-#7) {#8};}
+% the server as a house with one open door, used on two slides: \house, \room{x}{y}{w}{icon}{name}{name in the app}
+\newcommand{\house}{%
+  \fill[cBlue!6,rounded corners=7pt] (4.8,0) rectangle (14.7,-4.65);
+  \draw[cBlue!55,line width=1.4pt,rounded corners=7pt] (4.8,0) rectangle (14.7,-4.65);
+  \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (5.1,-0.52) {{\small\faServer}\ \ Server};
+  \fill[cBlue!16,rounded corners=5pt] (8.52,-0.8) rectangle (14.46,-4.4);
+  \node[anchor=base east,inner sep=0pt,font=\small,text=cBlue!75!black] at (14.15,-1.3) {{\footnotesize\faLock}\ \ private network};
+  \fill[cBlue,rounded corners=5pt] (5.1,-0.8) rectangle (7.4,-4.4);
+  \room{8.7}{-1.0}{2.5}{\faFile*[regular]}{Page}{frontend}
+  \room{8.7}{-2.9}{2.5}{\faCogs}{Program}{backend}
+  \room{11.64}{-2.9}{2.68}{\faDatabase}{Database}{db}}
+\newcommand{\room}[6]{%
+  \fill[white,rounded corners=4pt] (#1,#2) rectangle ++(#3,-1.3);
+  \node[inner sep=0pt,text=cBlue,font=\fontsize{14}{14}\selectfont] at (#1+0.45,#2-0.65) {#4};
+  \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (#1+0.88,#2-0.6) {#5};
+  \node[anchor=base west,inner sep=0pt,font=\ttfamily\small,text=cGray] at (#1+0.88,#2-1.02) {#6};}
+% numbered circle on a line: \stepdot{x}{y}{colour}{number}
+\newcommand{\stepdot}[4]{\node[circle,fill=#3,text=white,font=\small\bfseries,inner sep=0pt,minimum size=0.52cm] at (#1,#2) {#4};}
+
+\title[CI/CD and Deployment]{CI/CD\\ and Deployment}
+\subtitle{How one changed word travels from your desk to every visitor, and back if something breaks}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{14}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={CI/CD and Deployment (Module 14)},pdfsubject={Lecture slides for Module 14 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={DNS, reverse proxy, Docker, image, container, Compose, registry, GitHub Actions, CI/CD, HTTPS, health check, rollback},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Lab 3 in Colab in a second window and run the cells up to section 5. At the end you can show the outage live.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} they have used a browser and they know from Module 13 what a test is. Nobody needs a server, and nobody has to know the command line.\par
+\textbf{What this lecture does:} it follows one click and then one change through all stations. The students learn the names of the stations and one good question for each. The commands are in the chapters, the labs and the appendix.\par
+\textbf{The two abbreviations in the title} are explained on slide \aidalecno{button}. Do not explain them now.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+% about 200 seconds: github-actions.md, section 4. The text of the page: example-app/backend/app/main.py
+\begin{frame}{You change one word. Minutes later, everybody sees it.}{The example app is one page. The command \texttt{git push} sends your change to GitHub.}
+  \slide{hook}
+  \begin{canvas}{4.7}
+    \browser{0}{0}{5.2}{2.85}{cGray}{example.com}{1.15}{{\large\bfseries Example App}}
+    \browser{9.5}{0}{5.2}{2.85}{cGreen}{example.com}{1.15}{{\large\bfseries Example App}}
+    \foreach \x/\c/\w in {0/cGray/Hello,9.5/cGreen/Greetings}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (\x+0.35,-1.72) {{\bfseries\color{\c!90!black}\w} from FastAPI};
+      \node[anchor=west,draw=cLine,fill=cGrayL,rounded corners=2pt,inner xsep=6pt,inner ysep=0pt,minimum height=0.48cm,font=\small,one] at (\x+0.35,-2.3) {Refresh};}
+    \node[fill=cDeep,text=white,rounded corners=4pt,inner xsep=10pt,inner ysep=0pt,minimum height=0.72cm,font=\ttfamily\normalsize,one] at (7.35,-0.55) {git push};
+    \draw[barr,line width=2.4pt] (5.5,-1.38) -- (9.2,-1.38);
+    \node[inner sep=0pt,font=\small,text=cGray] at (7.35,-1.88) {\strut about};
+    \node[inner sep=0pt,font=\Large\bfseries] at (7.35,-2.4) {\strut 200 seconds};
+    \fill[cGrayL,rounded corners=6pt] (0,-3.4) rectangle (14.7,-4.55);
+    \foreach \x/\i/\t in {2.55/\faCopy/{Nobody copied a file.},7.35/\faPlay/{Nobody restarted the app.},12.15/\faPhoneSlash/{Nobody made a call.}}{
+      \node[inner sep=0pt,font=\normalsize] at (\x,-3.975) {\strut{\color{cGray}\i}\ \ \t};}
+  \end{canvas}
+  \punch{So who did the work \textbf{in between}? That is the story of this lecture.}
+  \source{example app of the module; github-actions.md, section 4 (about 200 seconds)}
+  \note{\textbf{About 3 minutes.} Marketing wants a new word on the page: ``Greetings'' instead of ``Hello''. You change it in one file, save the change in Git (a \emph{commit}) and type \texttt{git push}. This command sends it to the main version on GitHub, the place where the team keeps its code. A good three minutes later every visitor sees the new word.\par
+  \textbf{The point:} between the two pictures there are tests, a packing station, a warehouse and a delivery. All of it runs automatically.\par
+  \textbf{Question for the room:} ``How long does it take in a company that you know until one word on the website is changed?'' Expect days, emails and forms.\par
+  \textbf{Good to know:} FastAPI is only the name of the tool that the program is built with. Read the line as ``Hello from our program''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: first one click, then one change}
+  \slide{roadmap}\details{checklist}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{3.5}{1}{\faMousePointer}{One click}{from the browser\\ to the server}
+    \partcard[cOrange]{3.733}{3.5}{2}{\faBox}{Pack it once}{so that it runs\\ everywhere}
+    \partcard[cTeal]{7.467}{3.5}{3}{\faIndustry}{Assembly line}{CI/CD: test,\\ build and deploy}
+    \partcard[cPurple]{11.2}{3.5}{4}{\faHeartbeat}{Live and healthy}{a lock, an alarm\\ and a way back}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} three labs, at no cost and without a server}
+  \end{canvas}
+  \punch{Most websites have stations like these. \textbf{One good question for each} is enough today.}
+  \note{\textbf{About 1 minute.} Part~1 follows one click of a visitor: which machines answer, and in which order? Parts~2 and~3 follow one change of a developer: how is it packed, tested and delivered? Part~4 begins when everything is online: is it safe, is it alive, and what do we do when it breaks?\par
+  \textbf{How the deck works:} the ``Details'' label at the bottom right names the appendix slides with the background. You can click it. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C, Part~4 to D. A checklist, a glossary and a self-test are in E.}
+\end{frame}
+
+% ==================================================================
+\section{The journey of a click}
+\partnote{\textbf{This part: about 10 minutes.} We take the view of a visitor. She types an address and sees a page. Three slides build one picture: the phone book, the front door, the rooms behind it.\par
+\textbf{Why this part comes first:} later we want to deliver something to this house and find mistakes in it. So everybody must know its rooms.\par
+\textbf{The picture comes back} on slide \aidalecno{far}, when an error message tells us how far a click got.\par
+\textbf{If time is short:} leave out slide \aidalecno{trips}.}
+\partslide[cBlue]{\faMousePointer}{What happens between your click and the page?}{%
+  \goal{Follow a click from the name to the machine}%
+  \goal{Explain why visitors find only one open door}%
+  \goal{Tell the page, the program and the database apart}}
+
+% ------------------------------------------------------------------
+\begin{frame}{People remember names, machines need numbers}
+  \slide{dns}\details{records}
+  \begin{canvas}{4.7}
+    \fill[cBlue!9,rounded corners=7pt] (0,0) rectangle (4.0,-4.65);
+    \node[inner sep=0pt,text=cBlue,font=\fontsize{30}{30}\selectfont] at (2.0,-1.15) {\faLaptop};
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (2.0,-2.45) {You type};
+    \node[fill=white,draw=cBlue!50,line width=0.8pt,rounded corners=3pt,minimum width=3.2cm,minimum height=0.7cm,inner sep=0pt,font=\normalsize\bfseries,one] at (2.0,-3.1) {example.com};
+    \fill[cBlue!9,rounded corners=7pt] (7.5,0) rectangle (14.7,-2.75);
+    \begin{scope}\clip[rounded corners=7pt] (7.5,0) rectangle (14.7,-2.75);\fill[cBlue] (7.5,0) rectangle (14.7,-0.8);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (7.8,-0.4) {\strut\faAddressBook\ \ The phone book of the internet};
+    \foreach \y/\n/\v in {-1.25/example.com/203.0.113.10,-1.8/app.example.com/203.0.113.10,-2.35/www.example.com/{like example.com}}{
+      \node[anchor=base west,inner sep=0pt,font=\small] (n) at (7.8,\y) {\n};
+      \node[anchor=base east,inner sep=0pt,font=\small\bfseries] (v) at (14.4,\y) {\v};
+      \draw[cBlue!55,line width=0.8pt,dotted] ([xshift=4pt,yshift=1pt]n.base east) -- ([xshift=-4pt,yshift=1pt]v.base west);}
+    \crow[cBlue]{7.5}{-3.05}{7.2}{1.6}{\faServer}{203.0.113.10}{a rented computer, always on}
+    \foreach \y/\l/\k/\a/\b in {-0.95/the name/1/4.2/7.3,-2.05/the number/2/7.3/4.2,-3.95/the click/3/4.2/7.3}{
+      \draw[barr] (\a,\y) -- (\b,\y);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (5.1,\y+0.24) {\l};
+      \stepdot{4.68}{\y+0.38}{cBlue}{\k}}
+  \end{canvas}
+  \punch{The phone book is called \textbf{DNS}. The server may change, but the \textbf{name} stays.}
+  \source{Lab 3, section 2; dns.md. The number is reserved for examples}
+  \note{\textbf{About 3 minutes.} You type a name. Machines find each other only by numbers, the IP addresses. So your computer first asks a phone book: which number belongs to this name? With the number it goes to the right machine. The phone book is called DNS, the domain name system.\par
+  \textbf{The point:} the name is a promise to the customers. The number behind it may change.\par
+  \textbf{Question for the room:} ``Why not simply print the number on the business card?'' Nobody remembers it, and after a move all cards would be wrong.\par
+  \textbf{Good to know:} your computer keeps the answer for a while, in our example one hour for \texttt{example.com}. That is why some visitors still go to the old machine after a move. Kinds of entries: appendix slide \aidaid{records}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every visitor comes through one front door}{The address decides the way: \texttt{example.com/} leads to the page, \texttt{example.com/api/} to the program.}
+  \slide{door}\details{doorrule}
+  \begin{canvas}{4.7}
+    \house
+    \node[inner sep=0pt,text=white,font=\fontsize{26}{26}\selectfont] at (6.25,-1.85) {\faConciergeBell};
+    \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (6.25,-2.95) {Front door};
+    \node[anchor=base,inner sep=0pt,text=white!80!cBlue,font=\ttfamily\small] at (6.25,-3.4) {nginx};
+    \foreach \y/\l in {-1.65/{/},-3.55/{/api/}}{
+      \draw[barr,cBlue] (7.48,\y) -- (8.64,\y);
+      \node[anchor=base,inner sep=0pt,font=\ttfamily\small] at (7.95,\y+0.2) {\l};}
+    \draw[barr,cBlue] (11.23,-3.55) -- (11.62,-3.55);
+    \node[inner sep=0pt,text=cGray,font=\fontsize{24}{24}\selectfont] at (0.95,-1.55) {\faUsers};
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (0.95,-2.35) {visitors};
+    \draw[barr] (1.85,-1.65) -- (5.0,-1.65);
+    \node[anchor=base,inner sep=0pt,font=\small] at (3.35,-1.42) {example.com};
+    \node[inner sep=0pt,text=cRed,font=\fontsize{24}{24}\selectfont] at (0.95,-3.45) {\faUserSecret};
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (0.95,-4.3) {an attacker};
+    \draw[cRed,line width=1.8pt,dashed] (1.85,-3.55) -- (4.5,-3.55);
+    \node[anchor=base,inner sep=0pt,font=\small,text=cRed!90!black] at (3.2,-3.32) {to the database?};
+    \node[circle,fill=cRed,text=white,minimum size=0.62cm,inner sep=0pt,font=\small] at (4.8,-3.55) {\faTimes};
+  \end{canvas}
+  \punch{The front door is called a \textbf{reverse proxy}. The database has \textbf{no door to the street}.}
+  \source{architecture.md; docker-compose.yml and nginx/default.conf of the example app}
+  \note{\textbf{About 3 minutes.} The number leads to a house, our server. It has one open door for visitors. Behind it sits a receptionist. He looks at the address: everything that begins with \texttt{/api/} goes to the program, everything else goes to the page. The visitors never see the rooms.\par
+  \textbf{The point:} program and database live in a private network. From outside there is no way to them, only through the front door.\par
+  \textbf{Question for the room:} ``Why not give every room its own door?'' Every door must be locked, watched and repaired. One door is easier to guard.\par
+  \textbf{Misconception:} ``Then nothing can happen.'' The program itself can still have mistakes. But an attacker cannot talk to the database directly. Nginx is pronounced ``engine x''. Its rule is on appendix slide \aidaid{doorrule}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One visit means two round trips}
+  \slide{trips}\details{stations}
+  \begin{canvas}{4.7}
+    \house
+    \browser{0}{-0.55}{3.6}{1.95}{cNavy}{example.com}{1.02}{{\normalsize\bfseries Example App}}
+    \browser{0}{-2.7}{3.6}{1.95}{cOrange}{example.com}{1.02}{{\normalsize\bfseries Example App}}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (0.35,-2.12) {Loading\,\dots};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.35,-4.27) {Hello from FastAPI};
+    \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (6.25,-2.68) {Front door};
+    \foreach \y/\c/\k/\l in {-1.65/cNavy/1/{/},-3.55/cOrange/2/{/api/message}}{
+      \node[fill=white,rounded corners=3pt,inner sep=0pt,minimum width=2.14cm,minimum height=0.52cm,font=\ttfamily\footnotesize,one] at (6.25,\y) {\l};
+      \foreach \a/\b in {4.0/5.0,7.5/8.62}{
+        \draw[barr,\c!85] (\a,\y+0.15) -- (\b,\y+0.15); \draw[barr,\c!85] (\b,\y-0.15) -- (\a,\y-0.15);}
+      \stepdot{3.6}{\y}{\c}{\k}}
+    \draw[barr,cGray!60] (11.23,-3.55) -- (11.62,-3.55);
+    \node[anchor=base,align=center,inner sep=0pt,font=\small,text=cGray] at (12.86,-2.42) {not needed\\ for this visit};
+  \end{canvas}
+  \punch{First the \textbf{page}, then the \textbf{text}. Both come through the same door.}
+  \source{architecture.md; frontend/index.html and backend/app/main.py of the example app}
+  \note{\textbf{About 3 minutes.} You know this from every shop: first you see an empty frame, a moment later the prices appear. Our small app does the same. Trip one fetches the page. It says ``Loading''. Then the page itself makes a second trip and asks the program for the text.\par
+  \textbf{The point:} page, program and data are three separate things. They can be changed, repaired and blamed separately.\par
+  \textbf{Question for the room:} ``You see the frame, but no text. Where do you look first?'' At the program. The page has arrived, but its second trip brought nothing back.\par
+  \textbf{Good to know:} there is a third address, \texttt{/api/visits}. It counts visits. Only there the program goes one room further and asks the database. All names and addresses are on appendix slide \aidaid{stations}.}
+\end{frame}
+
+% ==================================================================
+\section{Pack it once, run it everywhere}
+\partnote{\textbf{This part: about 13 minutes.} We change the view. Until now we were the visitor, now we are the developer. We want to bring a program from one computer to another one, without surprises.\par
+\textbf{Start with a question:} ``Who has ever sent a PowerPoint file, and on the other computer the fonts were wrong?'' It is the same problem: the file travels, its surroundings do not.\par
+\textbf{The slide that must stay} is \aidalecno{image}. It explains the two words image and container.\par
+\textbf{If time is short:} leave out slide \aidalecno{compose}.}
+\partslide[cOrange]{\faBox}{Why does it run on my computer, but not on yours?}{%
+  \goal{Explain the words image and container}%
+  \goal{Say which container waits for which}%
+  \goal{Tell a label that moves from a label that stays}}
+
+% ------------------------------------------------------------------
+\begin{frame}{``But it works on my computer''}{The same program, started on two computers}
+  \slide{machine}\details{dockerfile}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\t/\i/\s in {0/cGreen/Your laptop/\faCheck/it runs,9.5/cRed/A colleague's laptop/\faTimes/it can crash}{
+      \fill[\c!7,rounded corners=6pt] (\x,0) rectangle ++(5.2,-4.2);
+      \draw[\c!60,line width=1.6pt,rounded corners=6pt] (\x,0) rectangle ++(5.2,-4.2);
+      \fill[\c!60,rounded corners=2pt] (\x-0.0,-4.36) rectangle ++(5.2,-0.2);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x+2.6,-0.62) {\t};
+      \node[anchor=base,inner sep=0pt,font=\normalsize,text=\c!90!black] at (\x+2.6,-1.14) {{\small\i}\ \ \s};}
+    \foreach \y/\l/\a/\b in {-1.85/Python/3.12.4/3.10.9,-2.48/operating system/macOS 15/Ubuntu 22.04,-3.11/database library/installed/missing,-3.74/address of the database/set/missing}{
+      \fill[cGrayL,rounded corners=3pt] (5.4,\y+0.34) rectangle (9.3,\y-0.18);
+      \node[anchor=base,inner sep=0pt,font=\small] at (7.35,\y) {\l};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (2.6,\y) {\a};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cRed!90!black] at (12.1,\y) {\b};}
+  \end{canvas}
+  \punch{The program is the same. But \textbf{four things around it} are different.}
+  \source{Lab 1, section 1}
+  \note{\textbf{About 3 minutes.} You send your program to a colleague. She starts it, and it stops with an error. Both of you are right. The file is the same, but a program needs surroundings: a certain Python, an operating system, helper programs, settings. Go through the four lines.\par
+  \textbf{The point:} software does not run in empty space. Each of the four differences can stop it.\par
+  \textbf{Question for the room:} ``What if we write a long manual with all settings?'' It helps, until somebody skips a line or a version changes.\par
+  \textbf{Good to know:} a \emph{library} is a helper program made by others. Here it lets Python talk to the database. The address of the database is different on every computer on purpose.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Pack the program together with its surroundings}{Docker is the tool that packs the box and starts it.}
+  \slide{image}\details{dockerfile}
+  \begin{canvas}{4.7}
+    \fill[cOrange,rounded corners=7pt] (0,0) rectangle (5.0,-3.75);
+    \fill[cOrange!70!black] (2.15,0) rectangle (2.85,-0.24);
+    \node[anchor=base west,inner sep=0pt,text=white,font=\large\bfseries] at (0.35,-0.75) {{\normalsize\faBox}\ \ Image};
+    \foreach \y/\t in {-1.05/your program,-1.7/{Python 3.12},-2.35/libraries,-3.0/{system files}}{
+      \fill[white,rounded corners=3pt] (0.3,\y) rectangle (4.7,\y-0.55);
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (0.55,\y-0.275) {\strut\t};}
+    \node[anchor=west,inner sep=0pt,font=\small] at (0,-4.28) {\strut{\color{cGray}\faKey}\ \ Address and password: given at the start};
+    \foreach \y/\i/\t in {-0.72/\faLaptop/Your laptop,-2.325/\faLaptop/A colleague's laptop,-3.93/\faServer/The server}{
+      \draw[barr,cOrange!80] (5.2,-1.875) -- (6.0,-1.875) -- (6.0,\y) -- (7.0,\y);
+      \fill[cOrange!10,rounded corners=6pt] (7.2,\y+0.72) rectangle ++(7.5,-1.44);
+      \node[inner sep=0pt,text=cGray,font=\fontsize{20}{20}\selectfont] at (7.95,\y) {\i};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (8.75,\y+0.1) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (8.75,\y-0.38) {a running copy};
+      \fill[cOrange,rounded corners=3pt] (12.55,\y+0.5) rectangle ++(1.8,-1.0);
+      \foreach \k in {0,1,2,3}{\fill[white,rounded corners=0.6pt] (12.72,\y+0.37-\k*0.2) rectangle ++(0.75,-0.13);}
+      \node[inner sep=0pt,text=white,font=\normalsize] at (13.93,\y) {\faPlay};}
+  \end{canvas}
+  \punch{The packed box is an \textbf{image}. Every running copy of it is a \textbf{container}.}
+  \source{Lab 1, sections 1 to 3; docker.md}
+  \note{\textbf{About 3 minutes. This slide must stay.} We no longer send only the program. We send a sealed box with everything it needs: the program, the right Python, the libraries, even files of the operating system. The box is called an image. If you start it, you get a container, a running copy. The tool for this is called Docker.\par
+  \textbf{The point:} three computers, three containers, one image. What is in the box is the same everywhere. Each computer only needs Docker and a suitable type of processor.\par
+  \textbf{Question for the room:} ``Why must a password not be in the box?'' Everybody who gets the box could read it. You hand it over at the start.\par
+  \textbf{Good to know:} the labs use another comparison: the image is the recipe, the container is the cooked meal. Module 19 opens the box.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% start and healthy steps: printed in Lab 1, section 7 (db 0/3, frontend 0/1, backend 3/5, nginx 3/4)
+\begin{frame}{Four containers, one command}
+  \slide{compose}\details{composefile}
+  \begin{canvas}{4.7}
+    \fill[cDeep,rounded corners=5pt] (0,0) rectangle (14.7,-0.85);
+    \node[anchor=west,inner sep=0pt,font=\ttfamily\large,text=white] at (0.4,-0.425) {\strut{\color{white!50!cDeep}>}\ docker compose up};
+    \node[anchor=east,inner sep=0pt,font=\normalsize,text=white!72!cDeep] at (14.3,-0.425) {\strut start everything on the list (the Compose file)};
+    \foreach \i/\n/\a/\b in {0/Database/0/3,1/Page/0/1,2/Program/3/5,3/Front door/3/4}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0,-1.5-\i*0.66) {\strut\n};
+      \fill[cOrange!28,rounded corners=2pt] (2.6+\a*1.95,-1.25-\i*0.66) rectangle (2.6+\b*1.95,-1.75-\i*0.66);
+      \fill[cOrange,rounded corners=2pt] (2.6+\b*1.95,-1.25-\i*0.66) rectangle (14.3,-1.75-\i*0.66);
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=white] at (2.75+\b*1.95,-1.5-\i*0.66) {\strut ready};}
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (2.75,-1.5) {\strut gets ready};
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (2.75+3*1.95,-2.82) {\strut gets ready};
+    \foreach \i/\t in {2/{waits for the database},3/{waits for page and program}}{\node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (2.75,-1.5-\i*0.66) {\strut\t};}
+    \draw[cGray!70,line width=0.8pt,-{Stealth[length=5pt]}] (2.6,-3.95) -- (14.6,-3.95);
+    \foreach \k in {0,...,5}{\draw[cGray!70,line width=0.8pt] (2.6+\k*1.95,-3.9) -- ++(0,-0.12); \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (2.6+\k*1.95,-4.28) {\k};}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (8.45,-4.64) {time steps (simulated in Lab 1)};
+    \draw[cNavy,line width=1.5pt,dashed] (2.6+3*1.95,-1.12) -- (2.6+3*1.95,-3.9);
+  \end{canvas}
+  \punch{The program waits until the database is \textbf{ready}. The list takes care of the order.}
+  \source{Lab 1, sections 6 and 7}
+  \note{\textbf{About 3 minutes.} Our app has four containers, the four rooms of Part~1. Nobody starts them one by one. You write one list, the \emph{Compose file}, and type one command.\par
+  \textbf{Read the chart:} light means ``it gets ready'', dark means ``it is ready''. The program starts at step 3, exactly when the database is ready. If it started earlier, it would find nobody to talk to.\par
+  \textbf{The point:} the knowledge about the order is in a file, no longer in the head of one colleague.\par
+  \textbf{Question for the room:} ``Who in a company knows how to start all systems after a power cut?'' Often one person.\par
+  \textbf{Good to know:} the front door waits only until the program has \emph{started}. The time steps are invented for the lab. The file is on appendix slide \aidaid{composefile}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Finished images wait on a shelf}{The shelf is on the internet and is called a registry. Here it holds two versions of our program.}
+  \slide{shelf}\details{names}
+  \begin{canvas}{4.7}
+    \fill[cOrange!10,rounded corners=6pt] (0,-0.75) rectangle (3.1,-3.9);
+    \fill[cOrange!10,rounded corners=6pt] (11.6,-0.75) rectangle (14.7,-3.9);
+    \foreach \x/\i/\t/\u in {1.55/\faIndustry/built once/for each change,13.15/\faServer/the server/{fetches \texttt{latest}}}{
+      \node[inner sep=0pt,text=cOrange,font=\fontsize{24}{24}\selectfont] at (\x,-1.6) {\i};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x,-2.72) {\t};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x,-3.26) {\u};}
+    \draw[barr] (3.25,-2.32) -- (4.05,-2.32);
+    \fill[cOrange!10,rounded corners=6pt] (4.2,0) rectangle (10.6,-4.65);
+    \fill[cOrange!55!black!70] (4.45,-3.42) rectangle (10.35,-3.58);
+    \foreach \x/\d/\n in {4.75/Monday/e83c5f2,7.65/Thursday/9f3a1c7}{
+      \fill[cOrange,rounded corners=4pt] (\x,-1.6) rectangle ++(2.4,-1.82);
+      \fill[cOrange!70!black] (\x+0.95,-1.6) rectangle ++(0.5,-0.2);
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x+1.2,-2.72) {\d};
+      \node[fill=white,draw=cOrange!60,line width=0.8pt,rounded corners=2pt,inner sep=0pt,minimum width=1.7cm,minimum height=0.55cm,font=\ttfamily\normalsize,one] at (\x+1.2,-4.1) {\n};}
+    \node[draw=cNavy!55,dashed,line width=0.9pt,rounded corners=2pt,inner sep=0pt,minimum width=1.5cm,minimum height=0.55cm,font=\ttfamily\normalsize,text=cNavy!60,one] (o) at (5.95,-0.85) {latest};
+    \node[fill=cNavy,text=white,rounded corners=2pt,inner sep=0pt,minimum width=1.5cm,minimum height=0.55cm,font=\ttfamily\normalsize\bfseries,one] (n) at (8.85,-0.85) {latest};
+    \draw[barr,cNavy!70] ([xshift=2pt]o.east) -- ([xshift=-2pt]n.west);
+    \draw[barr] (10.75,-2.32) -- (11.45,-2.32);
+  \end{canvas}
+  \punch{The label \textbf{latest} moves on. The \textbf{number} stays with its image.}
+  \source{Lab 2, section 7; registries.md}
+  \note{\textbf{About 3 minutes.} Where does the finished box wait until the server needs it? On a shelf on the internet. It is called a \emph{registry}. Every image gets two labels. One is the number of the change it was built from, for example \texttt{e83c5f2}. The other one is \texttt{latest}.\par
+  \textbf{Read the picture:} on Monday \texttt{latest} hangs on Monday's image. On Thursday a new image arrives, and the label moves. Monday's image is still there.\par
+  \textbf{The point:} built once, tested once, fetched many times. Nobody builds it again on the server.\par
+  \textbf{Question for the room:} ``Why keep Monday's image?'' In case Thursday's version is broken. We need it on slide \aidalecno{back}.\par
+  \textbf{Misconception:} \texttt{latest} does not mean ``best''. It only means ``the last one that got this label''. And the number stays only because everybody agrees on it. The one label that nobody can move is on appendix slide \aidaid{names}.}
+\end{frame}
+
+% ==================================================================
+\section{The assembly line}
+\partnote{\textbf{This part: about 10 minutes.} Now the packed box has to reach the server. By hand these are six steps: run the tests, build the app, copy the files, install Python and the libraries on the server, restart, and hope.\par
+\textbf{Ask the room:} ``Which of the six steps would you forget on a Friday evening?'' Most people say: the tests.\par
+\textbf{The point of this part:} one push starts a machine that does these steps, always in the same way.\par
+\textbf{The slide that must stay} is \aidalecno{red}. It shows that the machine also says no.}
+\partslide[cTeal]{\faIndustry}{Who brings your change to the server?}{%
+  \goal{Name the three stations: test, build, deploy}%
+  \goal{Explain why a red test stops everything}%
+  \goal{Decide where a person should press the button}}
+
+% ------------------------------------------------------------------
+% times: github-actions.md, section 4 (approximate): tests run from 10 s, build from 60 s, deploy from 180 s, live at 200 s
+\begin{frame}{Three stations, about 200 seconds}{After a push, the service GitHub Actions starts the line.}
+  \slide{line}\details{workflow}
+  \begin{canvas}{4.7}
+    \foreach \x/\i/\t/\s in {0/\faClipboardCheck/Test/{Does it still work?\\ Two tests run.},5.0/\faBox/Build/{Page, program, door:\\ three new images.},10.0/\faTruck/Deploy/{The server fetches\\ and starts them.}}{
+      \ccard[cTeal]{\x}{0}{4.7}{2.15}{\i}{\t}{\s}}
+    \foreach \x/\b in {2.35/2.70,7.35/8.52,12.35/13.31}{\draw[cTeal!70,line width=1.2pt] (\x,-2.15) -- (\b,-2.72);}
+    \fill[cGray!35,rounded corners=2pt] (0.3,-2.72) rectangle (0.985,-3.52);
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.64,-2.58) {start};
+    \foreach \a/\b/\c/\t in {0.985/4.41/{cTeal!75}/Test,4.41/12.63/{cTeal}/Build,12.63/14.0/{cTeal!75!black}/Deploy}{
+      \fill[\c] (\a,-2.72) rectangle (\b,-3.52);
+      \node[inner sep=0pt,text=white,font=\normalsize\bfseries] at ($(\a,-3.12)!0.5!(\b,-3.12)$) {\strut\t};}
+    \draw[cGray!70,line width=0.8pt,-{Stealth[length=5pt]}] (0.3,-3.68) -- (14.65,-3.68);
+    \foreach \v in {0,60,120,180,200}{\draw[cGray!70,line width=0.8pt] (0.3+\v*0.0685,-3.62) -- ++(0,-0.13);}
+    \foreach \v in {0,60,120,180}{\node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.3+\v*0.0685,-4.05) {\v};}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cGreen] at (14.0,-4.05) {200: live};
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (7.35,-4.55) {seconds after \texttt{git push}, rough values};
+  \end{canvas}
+  \punch{Always the same steps, in the same order. \textbf{Nobody can forget one.}}
+  \source{github-actions.md, section 4; workflow file of the example app}
+  \note{\textbf{About 3 minutes.} This is the answer to our first slide. You push, and an assembly line starts. Station one tests the program. Station two packs three images and puts them on the shelf. Station three tells the server: fetch the new images and start them. The small grey piece is the time until GitHub has found a free computer.\par
+  \textbf{The point:} the plan of the line is a file in the project (appendix slide \aidaid{workflow}). Everybody can read it, and nobody has to remember it.\par
+  \textbf{Question for the room:} ``Which station takes longest?'' The build, about two minutes.\par
+  \textbf{Good to know:} every station gets a fresh, empty computer and gives it back afterwards. So nothing old can disturb the work. The service is called GitHub Actions.\par
+  \textbf{Careful:} green means that the new images were started. It does not mean that the page is right. Look at it yourself after each delivery.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% own run with a copy of example-app/backend: "Hello" -> "Greetings" only in app/main.py, then pytest: .F, 1 failed, 1 passed;
+% after the same change in tests/test_main.py: 2 passed. "Does not start": rule needs: (Lab 2, section 4, prints skipped)
+\begin{frame}{The first try is red, and the line stops}{You changed the word in the program, but not in the test.}
+  \slide{red}\details{runs}
+  \begin{canvas}{4.7}
+    \fill[cRed,rounded corners=6pt] (0,0) rectangle (4.5,-1.4);
+    \node[anchor=base west,inner sep=0pt,text=white,font=\large\bfseries] at (0.35,-0.6) {{\normalsize\faTimes}\ \ Test};
+    \node[anchor=base west,inner sep=0pt,text=white,font=\normalsize] at (0.35,-1.1) {1 failed, 1 passed};
+    \foreach \x/\t in {5.4/Build,10.2/Deploy}{
+      \fill[cGrayL,rounded corners=6pt] (\x,0) rectangle ++(4.5,-1.4);
+      \draw[cGray!50,line width=1pt,dashed,rounded corners=6pt] (\x,0) rectangle ++(4.5,-1.4);
+      \node[anchor=base west,inner sep=0pt,text=cGray,font=\large\bfseries] at (\x+0.35,-0.6) {\t};
+      \node[anchor=base west,inner sep=0pt,text=cGray,font=\normalsize] at (\x+0.35,-1.1) {does not start};}
+    \draw[cRed,line width=3pt] (4.95,0.0) -- (4.95,-1.4);
+    \fill[cRed!7,rounded corners=6pt] (0,-1.85) rectangle (8.9,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-2.45) {What the test compares};
+    \foreach \y/\l/\w/\c in {-3.2/expected/Hello/cGreen,-4.0/received/Greetings/cRed}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (0.35,\y) {\l};
+      \node[anchor=base west,inner sep=0pt,font=\large] at (2.5,\y) {{\bfseries\color{\c!90!black}\w} from FastAPI};}
+    \browser{9.5}{-1.85}{5.2}{2.8}{cGray}{example.com}{1.15}{{\large\bfseries Example App}}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.85,-3.55) {Hello from FastAPI};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGreen!90!black] at (9.85,-4.2) {{\footnotesize\faCheck}\ \ the old version stays online};
+  \end{canvas}
+  \punch{Only you know what you \textbf{meant}. Correct the word or the test, then push again.}
+  \source{Own run with the two tests of the example app; Lab 2, section 4}
+  \note{\textbf{About 3 minutes. This slide must stay.} We promised that one word goes live in 200 seconds. The first try does not. The test still knows the old word. It expects ``Hello'' and receives ``Greetings''. One red test is enough: nothing is packed, nothing is delivered. The visitors notice nothing.\par
+  \textbf{The point:} you correct the test as well and push again. Both tests are green, and the new word goes live. The machine asked: did you really want this?\par
+  \textbf{Question for the room:} ``Is this annoying or useful?'' Both. It costs you a few minutes and protects every visitor.\par
+  \textbf{Misconception:} ``Green means correct.'' The two tests know two answers of the program. A wrong price or an ugly page would pass. We see that in Part~4.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How far may a change go on its own?}{CI tests every change. CD brings it to the users, with or without a person at the button.}
+  \slide{button}\details{keys}
+  \begin{canvas}{4.7}
+    \foreach \a/\b in {5.5/7.2,7.7/14.35}{\draw[cTeal,line width=1.4pt] (\a,-0.62) -- (\a,-0.48) -- (\b,-0.48) -- (\b,-0.62);}
+    \node[anchor=base east,inner sep=0pt,font=\normalsize,text=cTeal!90!black] at (7.2,-0.28) {\textbf{CI}: continuous integration};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cTeal!90!black] at (11.025,-0.28) {\textbf{CD}: continuous delivery or deployment};
+    \foreach \y/\t/\s in {-0.75/A proposal/{a pull request, only tested},-2.1/Continuous delivery/a person decides,-3.45/Continuous deployment/our example app}{
+      \fill[cTeal!8,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.2);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,\y-0.54) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,\y-0.98) {\s};}
+    \tikzset{st/.style={rounded corners=4pt,minimum width=1.7cm,minimum height=0.72cm,inner sep=0pt,font=\normalsize\bfseries}}
+    \foreach \y in {-1.35,-2.7,-4.05}{\node[st,fill=cTeal,text=white] at (6.35,\y) {\strut test};}
+    \foreach \x/\t in {8.55/build,13.5/live}{\node[st,draw=cGray!45,dashed,line width=0.9pt,text=cGray!60] at (\x,-1.35) {\strut\t};}
+    \foreach \y in {-2.7,-4.05}{
+      \node[st,fill=cTeal,text=white] at (8.55,\y) {\strut build}; \node[st,fill=cGreen,text=white] at (13.5,\y) {\strut live};
+      \draw[barr,line width=1.5pt] (7.25,\y) -- (7.66,\y);}
+    \draw[barr] (9.5,-2.7) -- (10.2,-2.7); \draw[barr] (11.9,-2.7) -- (12.6,-2.7); \draw[barr] (9.5,-4.05) -- (12.6,-4.05);
+    \node[circle,fill=cOrange,text=white,minimum size=1.02cm,inner sep=0pt,font=\fontsize{15}{15}\selectfont] at (11.05,-2.7) {\faHandPointer};
+  \end{canvas}
+  \punch{Great harm, or hard to undo? Then you want a \textbf{person} at the button.}
+  \source{README.md of the module; github-actions.md; Lab 2, section 4}
+  \note{\textbf{About 3 minutes.} The two abbreviations of the title. CI is \emph{continuous integration}: everybody adds small changes to the common code often, and each one is tested at once. CD has two meanings. \emph{Continuous delivery}: the new version is ready, and a person presses the button. \emph{Continuous deployment}: it goes live without a person.\par
+  \textbf{The point:} the technique is almost the same. The difference is one button, and this is a decision of the company, not of the machine. Two questions help: how much harm can a mistake do, and how quickly can we undo it?\par
+  \textbf{Question for the room:} ``A banner in the shop, a new tax rate, the software of an insulin pump. Which lane?'' The banner may go alone. The other two need a person, the last one many.\par
+  \textbf{Good to know:} a proposal is called \emph{pull request}. A colleague reads it before it joins the main version.}
+\end{frame}
+
+% ==================================================================
+\section{Live and healthy}
+\partnote{\textbf{This part: about 13 minutes.} The new version is online. Now the longest phase begins: it has to stay healthy, day and night.\par
+\textbf{The story of this part:} suppose Thursday's version has a mistake that the two tests did not see. The program crashes. An alarm rings, the error message shows where to look, and we go back to Monday's version. Slides \aidalecno{alarm}, \aidalecno{far} and \aidalecno{back} belong together.\par
+\textbf{Before the story} comes the lock in the browser, because everybody knows it and many people misunderstand it.\par
+\textbf{If time is short:} leave out slide \aidalecno{far}.}
+\partslide[cPurple]{\faHeartbeat}{It is online. How does it stay healthy?}{%
+  \goal{Say what the lock promises, and what it does not}%
+  \goal{Explain when an alarm should ring}%
+  \goal{Describe the way back after a bad change}}
+
+% ------------------------------------------------------------------
+\begin{frame}{The lock in the browser makes two promises}{HTTPS is the sealed envelope, the certificate is the ID card.}
+  \slide{lock}\details{certificate}
+  \begin{canvas}{4.7}
+    \fill[cGray!18,rounded corners=5pt] (0,0) rectangle (14.7,-0.9);
+    \fill[white,rounded corners=4pt] (1.5,-0.16) rectangle (14.4,-0.74);
+    \foreach \i in {0,1,2}{\fill[cGray!60] (0.45+\i*0.32,-0.45) circle (0.09);}
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (1.8,-0.45) {\strut{\color{cPurple}\faLock}\ \ {\color{cGray}https://}\textbf{example.com}};
+    \foreach \x/\i/\t/\s in {0/\faEnvelope/Sealed/{Nobody on the way can\\ read or change it.},5.0/\faIdCard/Checked/{The server really belongs\\ to this name.}}{
+      \fill[cPurple!10,rounded corners=6pt] (\x,-1.2) rectangle ++(4.7,-3.45);
+      \node[inner sep=0pt,text=cPurple,font=\fontsize{27}{27}\selectfont] at (\x+0.95,-2.05) {\i};
+      \node[circle,fill=cGreen,text=white,minimum size=0.75cm,inner sep=0pt,font=\normalsize] at (\x+4.05,-1.9) {\faCheck};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (\x+0.35,-3.25) {\t};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize,text=cGray] at (\x+0.35,-3.5) {\strut\s};}
+    \draw[cGray!55,dashed,line width=1.1pt,rounded corners=6pt] (10.0,-1.2) rectangle ++(4.7,-3.45);
+    \node[inner sep=0pt,text=cGray,font=\fontsize{27}{27}\selectfont] at (10.95,-2.05) {\faStore};
+    \node[circle,fill=cRed,text=white,minimum size=0.75cm,inner sep=0pt,font=\normalsize] at (14.05,-1.9) {\faTimes};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (10.35,-3.25) {Honest?};
+    \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize,text=cGray] at (10.35,-3.5) {\strut The lock does not\\ promise this.};
+  \end{canvas}
+  \punch{A fake shop can have a lock, too. Read the \textbf{name} in the address bar.}
+  \source{https.md, sections 1 to 4; Lab 3, section 5}
+  \note{\textbf{About 3 minutes.} Without the lock, a page travels like a postcard. Everybody on the way can read and even change it, for example in the wifi of a café. With the lock it travels in a sealed envelope. This is HTTPS.\par
+  \textbf{The second promise:} the server shows an ID card, the \emph{certificate}. A trusted authority has checked that this server belongs to this name.\par
+  \textbf{The point:} the ID card proves a name, not a character.\par
+  \textbf{Question for the room:} ``A shop that you have never heard of has a lock. Are you safe?'' The line is sealed. The shop may still take your money.\par
+  \textbf{Good to know:} Chrome shows another small sign, not a lock. The ID card runs out after 90 days or less, and a program renews it (appendix slide \aidaid{certificate}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 17 checks: printed in Lab 3, section 6 (6 fine, 5 times 502, 6 fine = 71 per cent). Rule "3 in a row, one page, one recovered": exercise C.
+% The lab counts from 0 (failures 6 to 10), the slide counts from 1 (failures 7 to 11)
+\begin{frame}{Somebody has to ask: are you still there?}{Tests do not find everything: Thursday's version crashes. A health check asks the app again and again.}
+  \slide{alarm}\details{watching}
+  \begin{canvas}{4.7}
+    \fill[cRed!7] (6.3,-1.0) rectangle (9.95,-3.65);
+    \draw[cGray!70,line width=0.8pt] (1.9,-1.0) -- (1.9,-3.65);
+    \draw[cGray!70,line width=0.8pt,-{Stealth[length=5pt]}] (1.9,-3.65) -- (14.65,-3.65);
+    \node[anchor=east,inner sep=0pt,font=\normalsize,text=cGreen!90!black] at (1.7,-1.5) {\strut healthy};
+    \node[anchor=east,inner sep=0pt,font=\normalsize,text=cRed!90!black] at (1.7,-3.0) {\strut error 502};
+    \draw[cGray!55,line width=1.6pt] (2.285,-1.5) -- (5.935,-1.5) -- (6.665,-3.0) -- (9.585,-3.0) -- (10.315,-1.5) -- (13.965,-1.5);
+    \foreach \k in {1,...,17}{
+      \draw[cGray!70,line width=0.8pt] (1.555+\k*0.73,-3.59) -- ++(0,-0.12);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (1.555+\k*0.73,-4.02) {\k};}
+    \foreach \k in {1,...,6,12,13,...,17}{\node[circle,fill=cGreen,text=white,minimum size=0.5cm,inner sep=0pt,font=\footnotesize] at (1.555+\k*0.73,-1.5) {\faCheck};}
+    \foreach \k in {7,...,11}{\node[circle,fill=cRed,text=white,minimum size=0.5cm,inner sep=0pt,font=\footnotesize] at (1.555+\k*0.73,-3.0) {\faTimes};}
+    \draw[cRed,line width=1.2pt] (8.125,-0.8) -- (8.125,-2.72);
+    \node[fill=cRed,text=white,rounded corners=4pt,inner xsep=8pt,inner ysep=0pt,minimum height=0.68cm,font=\normalsize\bfseries,anchor=east] at (8.6,-0.46) {\strut\faBell\ \ 3 in a row: alarm};
+    \draw[cGreen,line width=1.2pt] (10.315,-0.8) -- (10.315,-1.23);
+    \node[fill=cGreen,text=white,rounded corners=4pt,inner xsep=8pt,inner ysep=0pt,minimum height=0.68cm,font=\normalsize\bfseries,anchor=west] at (9.85,-0.46) {\strut all clear};
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (8.1,-4.5) {check number};
+  \end{canvas}
+  \punch{One fault, \textbf{one alarm}. With too many alarms, people stop looking.}
+  \source{Lab 3, section 6 and stretch exercise C: 17 checks, the outage was made on purpose}
+  \note{\textbf{About 3 minutes.} A program does not say ``I feel ill''. Somebody has to ask. A second small program asks: are you still there? This is a \emph{health check}. In the real app it runs every 30 seconds. Read the chart from left to right: six good answers, five times the error 502 from the front door, then the app is back.\par
+  \textbf{The point:} the alarm does not ring at the first error. That may be a hiccup. It rings after three in a row, and only once.\par
+  \textbf{Question for the room:} ``Why not send a message for every red point?'' At 30 seconds that is 120 messages an hour. Nobody reads them.\par
+  \textbf{Good to know:} the check tells us \emph{that} something is wrong. The \emph{log}, the diary of the program, tells us \emph{why} (appendix slide \aidaid{watching}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The error message tells you how far the click got}{The marked line is our Thursday: the front door (gateway) answers, but the program has crashed.}
+  \slide{far}\details{errors}
+  \begin{canvas}{4.7}
+    \fill[cPurple!11,rounded corners=5pt] (0,-2.86) rectangle (14.7,-3.72);
+    \foreach \x/\i/\t in {6.0/\faAddressBook/Phone book,8.9/\faConciergeBell/Front door,11.8/\faCogs/Program}{
+      \node[inner sep=0pt,text=cPurple,font=\fontsize{17}{17}\selectfont] at (\x,-0.28) {\i};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x,-0.98) {\t};
+      \draw[cLine,line width=0.9pt] (\x,-1.2) -- (\x,-4.62);}
+    \foreach \y/\m/\e/\s/\f in {-1.61/Server not found/6.0/{unknown name}/white,-2.45/Connection refused/8.9/{closed}/white,-3.29/502 Bad Gateway/11.8/{no answer}/cPurple!11,-4.13/504 Gateway Timeout/11.8/{too slow}/white}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.3,\y) {\strut\m};
+      \draw[cGray!60,line width=2pt] (4.75,\y) -- (\e,\y);
+      \node[circle,fill=cRed,text=white,minimum size=0.56cm,inner sep=0pt,font=\small] at (\e,\y) {\faTimes};
+      \node[anchor=west,fill=\f,inner xsep=2pt,inner ysep=1pt,font=\normalsize,text=cRed!90!black] at (\e+0.42,\y) {\strut\s};}
+    \foreach \x/\y in {6.0/-2.45,6.0/-3.29,8.9/-3.29,6.0/-4.13,8.9/-4.13}{
+      \node[circle,fill=cGreen,text=white,minimum size=0.5cm,inner sep=0pt,font=\footnotesize] at (\x,\y) {\faCheck};}
+  \end{canvas}
+  \punch{Look for the \textbf{first station} that does not answer. There you begin.}
+  \source{Lab 3, section 7: four outages made on purpose; troubleshooting.md}
+  \note{\textbf{About 3 minutes.} The stations of Part~1 come back. For the visitor all four cases are the same: ``It does not work''. For us they are different places. Read each line from left to right. A green point means: the click passed this station.\par
+  \textbf{The point:} in the marked line the name is right and the front door answers, but the program is gone. So nobody has to look at the phone book.\par
+  \textbf{Question for the room:} ``You call the support and say: the website is down. What helps them more?'' The exact message and the time.\par
+  \textbf{Good to know:} the numbers 502 and 504 mean the same on every website. Another one is 500: the program answers, but with an error of its own. The message is a first hint, not a proof: a wrong address in the rule of the front door also gives 502. What to look at first is on appendix slide \aidaid{errors}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% rollback: deployment.md, section 9; the two numbers are the ones of Lab 2, section 7
+\begin{frame}{The last good version is still on the shelf}{Thursday's version has a mistake. The way back to Monday is called a rollback.}
+  \slide{back}\details{rollback,server}
+  \begin{canvas}{4.7}
+    \fill[cOrange!10,rounded corners=6pt] (0,0) rectangle (6.4,-4.65);
+    \fill[cOrange!55!black!70] (0.25,-3.02) rectangle (6.15,-3.18);
+    \foreach \x/\d/\n/\c/\i in {0.55/Monday/e83c5f2/cGreen/\faCheck,3.45/Thursday/9f3a1c7/cRed/\faTimes}{
+      \fill[cOrange,rounded corners=4pt] (\x,-1.0) rectangle ++(2.4,-2.02);
+      \fill[cOrange!70!black] (\x+0.95,-1.0) rectangle ++(0.5,-0.2);
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x+1.2,-2.2) {\d};
+      \node[circle,fill=\c,text=white,draw=white,line width=1.2pt,minimum size=0.78cm,inner sep=0pt,font=\normalsize] at (\x+2.3,-1.08) {\i};
+      \node[fill=white,draw=cOrange!60,line width=0.8pt,rounded corners=2pt,inner sep=0pt,minimum width=1.7cm,minimum height=0.55cm,font=\ttfamily\normalsize,one] at (\x+1.2,-3.8) {\n};}
+    \draw[barr,cGreen!85!black,line width=2.4pt] (1.75,-0.85) -- (1.75,-0.42) -- (8.4,-0.42);
+    \node[fill=cDeep,text=white,rounded corners=3pt,inner sep=0pt,minimum width=2.1cm,minimum height=0.6cm,font=\ttfamily\footnotesize,one] at (7.5,-1.05) {{\sffamily fetch} e83c5f2};
+    \crow[cGreen]{8.7}{0}{6.0}{1.4}{\faUndo}{The program}{goes back to Monday}
+    \crow[cGray]{8.7}{-1.62}{6.0}{1.4}{\faDatabase}{The database}{does not go back}
+    \crow[cPurple]{8.7}{-3.25}{6.0}{1.4}{\faBug}{The mistake}{is repaired later}
+  \end{canvas}
+  \punch{Go back \textbf{first}, look for the mistake \textbf{second}. Nothing has to be built again.}
+  \source{deployment.md, section 9; the two image numbers are from Lab 2, section 7}
+  \note{\textbf{About 3 minutes.} The alarm rings, the program is gone. What now? The slow way: read code at night and hope for an idea. The fast way: Monday's image is still on the shelf. We tell the server its number, it fetches the image and starts it. This is called a \emph{rollback}.\par
+  \textbf{The point:} the way back must be ready before you need it. That is why old images are kept, for example for 30 days.\par
+  \textbf{Question for the room:} ``Thursday's version has deleted orders. Does the rollback bring them back?'' No. The program goes back, the data do not. For this you need a backup.\par
+  \textbf{One exception:} if the new version has changed the tables of the database, the old program may no longer fit. Ask this question before such a change goes live, not at night.\par
+  \textbf{Good to know:} the next push would bring the mistake back. So it must also leave the code (appendix slide \aidaid{rollback}).}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{One front door}{Program and database\\ stay behind it.}
+    \remembercard{1}{0}{2}{cOrange}{Pack it once}{One image brings its\\ surroundings with it.}
+    \remembercard{2}{0}{3}{cTeal}{Red stops the line}{What fails a test does\\ not go live.}
+    \remembercard{0}{1}{4}{cPurple}{Sealed, checked}{The lock proves a name,\\ not an honest shop.}
+    \remembercard{1}{1}{5}{cPurple}{Ask, then ring}{Three errors in a row,\\ one alarm.}
+    \remembercard{2}{1}{6}{cPurple}{A way back}{Keep the last good\\ version on the shelf.}
+  \end{canvas}
+  \punch{Going live is easy. \textbf{Staying live} needs tests, an alarm and a way back.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Everybody chooses one card and explains it to the person next to them with an example from daily life: a shop, a bank, the website of the university.\par
+  \textbf{For the exam:} draw the journey of a click from the browser to the database. Explain image and container in one sentence each. Name the three stations of the assembly line. Explain the difference between continuous delivery and continuous deployment. Say what the lock does not promise. Describe a rollback and its limits.\par
+  \textbf{For self-study:} a checklist, a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: three labs}{They run in the browser, without a server and without Docker. Python plays all the parts.}
+  \slide{notebooks}
+  \begin{canvas}{4.8}
+    \nbrow[cOrange]{0}{Lab 1}{\colab{14_cicd/lab01_docker_and_compose.ipynb}}{Docker and Compose}{read the packing list and watch four containers start}{about 60 min}
+    \nbrow[cTeal]{-1.23}{Lab 2}{\colab{14_cicd/lab02_ci_pipeline_github_actions.ipynb}}{Your own assembly line}{break a test on purpose and watch the line stop}{about 60 min}
+    \nbrow[cPurple]{-2.46}{Lab 3}{\colab{14_cicd/lab03_deploy_dns_https_monitoring.ipynb}}{Going live}{phone book, front door, certificate, and an outage on purpose}{about 60 min}
+    \nbrow[cGray]{-3.69}{Quiz}{\colab{quizzes/quiz_14_cicd.ipynb}}{Check yourself}{five questions, best a few days later}{about 10 min}
+  \end{canvas}
+  \punch{\textbf{Start today} with Lab 1. It needs only functions and dictionaries.}
+  \note{\textbf{About 2 minutes.} Open Lab 3 and show section 6. The cells above it must have run before, because they start the small servers. The backend is stopped, and the check answers 502. The students know this picture from slides \aidalecno{alarm} and \aidalecno{far}.\par
+  \textbf{Which lab first?} None of them needs another one. Lab 1 goes with Part~2 and is a good start. Lab 2 goes with Part~3. Lab 3 is closest to daily life, but it is also the most difficult one.\par
+  \textbf{Homework until next time:} one lab of your choice, with the four short exercises marked by a hand.\par
+  \textbf{For those who want the real thing:} the chapter \texttt{tutorial.md} leads step by step to a live website. It needs a small server and a domain. The costs are on appendix slide \aidaid{server}.\par
+  \textbf{Outlook:} Module 19 opens the box and shows what is inside a container.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Lab 1 and watch four containers start.}{14_cicd}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2, C to Part~3 and D to Part~4.\par
+  \textbf{If nobody asks anything:} ``Think of the last website that did not work for you. Which station was it? And who, do you think, got an alarm?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \renewcommand{\aidacardh}{1.5}%
+  \appcard{cBlue}{0}{0}{A}{\faMousePointer}{The journey of a click}{phone book, front door, four rooms}
+  \appcard{cOrange}{7.5}{0}{B}{\faBox}{Pack it once, run it everywhere}{packing list, Compose file, image names}
+  \appcard{cTeal}{0}{-1.75}{C}{\faIndustry}{The assembly line}{the plan, reading a run, keys}
+  \appcard{cPurple}{7.5}{-1.75}{D}{\faHeartbeat}{Live and healthy}{certificate, watching, errors, way back}
+  \appcard{cNavy}{0}{-3.5}{E}{\faFlag}{Look up and test yourself}{checklist, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Good to know:} all files are shortened versions of the files in the folder \texttt{example-app}. The checklist at the beginning of section E is made for students who will order a website and not build it.}
+
+% ==================================================================
+\appsection[cBlue]{\faMousePointer}{The journey of a click}{phone book, front door, four rooms}
+
+% ------------------------------------------------------------------
+\begin{frame}{The phone book has several kinds of entries}{All of them belong to one name, and the owner of the name writes them}
+  \app{records}{dns}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}L{1.4cm}L{2.7cm}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Kind} & \textbf{Name} & \textbf{Points to} & \textbf{What it is for} \\
+    \midrule
+    \cmd{A} & example.com & 203.0.113.10 & the address of the server \\
+    \cmd{AAAA} & example.com & 2001:db8::10 & the same, in the newer and longer form (IPv6) \\
+    \cmd{CNAME} & www.example.com & example.com & a second name for the same place \\
+    \cmd{MX} & example.com & mail.example.com & the place where emails arrive \\
+    \cmd{TXT} & example.com & a short text & proof of ownership, rules against false emails \\
+    \cmd{NS} & example.com & ns1.example-dns.com & the machine that keeps these entries \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rec}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut How long is an answer kept?]
+        \footnotesize Every entry has a time to live (TTL). 3600 seconds means: others may remember it for one hour.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Before you move to a new server]
+        \footnotesize Lower this time to 300 seconds, a day or two before. Then change the number and check it.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Website and emails have separate entries. A new web server does not move the emails.}
+  \source{dns.md, sections 3 and 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first line is the most important one: name, kind, number. The others are additions.\par
+  \textbf{Question for the room:} ``Why does \texttt{www} point to a name and not to a number?'' After a move you have to change only one number.\par
+  \textbf{Try it yourself:} type \texttt{nslookup example.com} in a terminal. The number in the answer is a different one, because our slides use a number that is reserved for examples.\par
+  \textbf{Good to know:} the bare name needs an A entry. A CNAME is only allowed for names such as \texttt{www}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% the shortened file was not started (no nginx on the computer), only compared line by line with example-app/nginx/default.conf
+\begin{frame}[fragile]{The rule at the front door}{The file \texttt{nginx/default.conf} of the example app, shortened}
+  \app{doorrule}{door}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.565\textwidth}
+\begin{lstlisting}[morecomment={[l]\#}]
+upstream frontend_upstream { server frontend:80; }
+upstream backend_upstream  { server backend:8000; }
+
+server {
+    listen 80;
+
+    # to the program
+    location /api/ {
+        proxy_pass http://backend_upstream;
+        proxy_set_header Host      $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+    # everything else: to the page
+    location / {
+        proxy_pass http://frontend_upstream;
+    }
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.405\textwidth}
+      \begin{keybox}[\strut The best fit wins]
+        \footnotesize \cmd{/api/message} fits both rules. Nginx takes the longer one, \cmd{/api/}.
+      \end{keybox}
+      \begin{infobox}[\strut Who is asking?]
+        \footnotesize The program learns which name was typed, and the address of the visitor.
+      \end{infobox}
+      \begin{warnbox}[\strut One slash too many]
+        \footnotesize \cmd{http://backend\_upstream/;} cuts off \cmd{/api/}. Answer: 404, not found.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{A new room needs one more rule. It does not need one more door.}
+  \source{example-app/nginx/default.conf; reverse-proxies.md, section 3}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The chapter calls Nginx the receptionist. So read the file like a note at the reception desk. The first two lines say where the rooms are. The two blocks with \texttt{location} say who is sent where.\par
+  \textbf{The one point:} \texttt{frontend} and \texttt{backend} are names inside the private network. From outside they mean nothing.\par
+  \textbf{Question for the room:} ``Why must we not write \texttt{localhost} instead of \texttt{backend}?'' Inside a container, \texttt{localhost} means this container itself. The receptionist would call his own desk.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four rooms, one open door}{The four containers of the example app, and the addresses of the program}
+  \app{stations}{trips}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}L{1.9cm}L{1.6cm}L{0.9cm}YL{4.1cm}@{}}
+    \toprule
+    \textbf{Room} & \textbf{In the app} & \textbf{Port} & \textbf{What it does} & \textbf{Open to the street?} \\
+    \midrule
+    Front door & \cmd{nginx} & 80 & sends each request to its room & yes, the only open door \\
+    Page & \cmd{frontend} & 80 & hands out \file{index.html} & only through the front door \\
+    Program & \cmd{backend} & 8000 & answers everything in \cmd{/api/} & only through the front door \\
+    Database & \cmd{db} & 5432 & keeps the data & no, only the program asks it \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.555\textwidth}
+      {\small\bfseries\color{cNavy}Three addresses of the program\par}\vspace{4pt}
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabularx}{\textwidth}{@{}L{2.0cm}Y@{}}
+        \toprule
+        \cmd{/api/message} & \cmd{\{"message": "Hello from FastAPI"\}} \\
+        \cmd{/api/visits} & \cmd{\{"visits": 3\}} and one more with each call \\
+        \cmd{/api/health} & \cmd{\{"status": "ok"\}} for the health check \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.405\textwidth}
+      \begin{infobox}[\strut What is a port?]
+        \footnotesize The number of a door. Browsers use door 80, and with the lock door 443.
+      \end{infobox}
+      \begin{warnbox}[\strut The data live in a volume]
+        \footnotesize A new container finds them again. But \cmd{docker compose down -v} deletes them.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{architecture.md; docker-compose.yml and backend/app/main.py of the example app; tutorial.md}
+  \note{\textbf{About 2 minutes, only if somebody asks.} This table translates the pictures of the lecture into the words of the app. Students need it when they open the chapters and the labs.\par
+  \textbf{Question for the room:} ``The database is broken. What does the visitor still see?'' The page and the greeting. Only the visit counter has no number. The program was written like this on purpose.\par
+  \textbf{Good to know:} page and front door both use port 80. That is no conflict, because each container has its own doors. Only the door of \texttt{nginx} is connected to the street.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faBox}{Pack it once, run it everywhere}{packing list, Compose file, image names}
+
+% ------------------------------------------------------------------
+% 6 of 11 and 8 of 11 steps: Lab 1, section 4 (COPY app is instruction 6, COPY requirements.txt is instruction 4)
+\begin{frame}{The packing list, line by line}{The most important lines in the \texttt{Dockerfile} of the program, slightly shortened}
+  \app{dockerfile}{image}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabularx}{\textwidth}{@{}L{6.0cm}Y@{}}
+    \toprule
+    \textbf{Line} & \textbf{What it does} \\
+    \midrule
+    \cmd{FROM python:3.12-slim} & Begins with a box that has system files and Python in it \\
+    \cmd{WORKDIR /app} & Chooses the folder inside the box \\
+    \cmd{COPY requirements.txt .} & Puts in the list of the libraries \\
+    \cmd{RUN pip install -r requirements.txt} & Installs these libraries. This is the slow step \\
+    \cmd{COPY app ./app} & Puts in your program \\
+    \cmd{USER appuser} & Works as a normal user, not as the administrator \\
+    \cmd{EXPOSE 8000} & Tells others that the program listens at port 8000 \\
+    \cmd{HEALTHCHECK --interval=30s ...} & Asks every 30 seconds whether the program answers \\
+    \cmd{CMD ["uvicorn", "app.main:app", ...]} & Starts the program, in every new container \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{5pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{doc}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Why the list comes before the program]
+        \footnotesize Docker keeps finished steps. If only the program changes, the slow step is not repeated.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut \texttt{RUN} or \texttt{CMD}?]
+        \footnotesize \cmd{RUN} works once, while the box is packed. \cmd{CMD} works each time a container starts.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{example-app/backend/Dockerfile; Lab 1, sections 2 to 4}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Go back to the picture of the box and find its four contents in the list: system files and Python in line 1, the libraries in line 4, the program in line 5.\par
+  \textbf{Good to know:} the complete file has 11 steps. In Lab 1, a change in the program repeats 6 of them. A change in the list of libraries repeats 8, among them the slow one.\par
+  \textbf{One limit:} our images are built for Intel and AMD processors. On a Mac with an Apple chip you need an extra option.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% read with yaml.safe_load and compared with example-app/docker-compose.yml (same services, order, port, volume); not started, no Docker here
+\begin{frame}[fragile]{The list for four containers}{The file \texttt{docker-compose.yml} of the example app, shortened}
+  \app{composefile}{compose}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.615\textwidth}
+\begin{lstlisting}[morecomment={[l]\#}]
+services:
+  nginx:                        # the front door
+    build: ./nginx
+    ports: ["80:80"]            # the only open door
+    depends_on: [frontend, backend]
+  frontend: {build: ./frontend} # the page
+  backend:                      # the program
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://app:app@db:5432/app
+    depends_on: {db: {condition: service_healthy}}
+  db:                           # the database
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: app}
+    volumes: ["db_data:/var/lib/postgresql/data"]
+    healthcheck: {test: "pg_isready -U app", interval: 10s}
+volumes: {db_data: {}}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{infobox}[\strut Names, not numbers]
+        \footnotesize The program finds the database under its name: \cmd{db}.
+      \end{infobox}
+      \begin{keybox}[\strut The data stay]
+        \footnotesize \cmd{db\_data} is a volume. It outlives every container.
+      \end{keybox}
+      \begin{warnbox}[\strut A password for practice]
+        \footnotesize A real one is not \cmd{app}, and it is not in this file.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{\cmd{service\_healthy} is the dashed line in the chart: wait until the database is ready.}
+  \source{example-app/docker-compose.yml; Lab 1, sections 6 and 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Four blocks, four containers. Every block says where the image comes from and what the container needs.\par
+  \textbf{Question for the room:} ``Which line decides that visitors can reach the front door, but not the database?'' Only \texttt{nginx} has a line \texttt{ports}.\par
+  \textbf{Good to know:} \texttt{depends\_on} alone waits only until the other container has started. A started database is not yet a ready database. That is why the word \texttt{service\_healthy} is there.\par
+  \textbf{On the server,} \texttt{image} lines replace the lines with \texttt{build}. The server fetches, it never builds.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% the long number is the example in registries.md, section 3: 40 characters, begins with e83c5f2
+\begin{frame}{How to read the name of an image}
+  \app{names}{shelf}
+  \begin{canvas}{2.04}
+    \foreach \x/\w/\t/\a/\b in {0/2.5/{ghcr.io}/registry/the shelf,3.0/2.5/{<owner>}/owner/{who it belongs to},6.0/4.9/{example-app-backend}/name/{which image},11.4/3.3/{latest}/tag/{the label}}{
+      \fill[cOrange,rounded corners=4pt] (\x,0) rectangle ++(\w,-0.85);
+      \node[inner sep=0pt,text=white,font=\ttfamily\normalsize\bfseries] at (\x+0.5*\w,-0.425) {\strut\t};
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries] at (\x+0.5*\w,-1.35) {\a};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+0.5*\w,-1.8) {\b};}
+    \foreach \x/\t in {2.75/{/},5.75/{/},11.15/{:}}{\node[inner sep=0pt,font=\ttfamily\large\bfseries,text=cGray] at (\x,-0.425) {\strut\t};}
+  \end{canvas}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}L{2.3cm}L{5.4cm}Y@{}}
+    \toprule
+    \textbf{Label} & \textbf{Does it move?} & \textbf{Good for} \\
+    \midrule
+    \cmd{latest} & yes, with every new build & the normal delivery: nobody edits a file \\
+    \cmd{1.4.2} & no, by agreement & programs that other people install \\
+    \cmd{e83c5f2...} & no, by agreement & finding the exact change, and the way back \\
+    \cmd{@sha256:...} & never. It is calculated from the content & being completely sure what you get \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{nam}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut \texttt{latest} does not mean the best]
+        \footnotesize It means: the last image that got this label. It can be the broken one.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Every change makes six labels]
+        \footnotesize Three images are built: page, program, front door. Each gets \cmd{latest} and its number.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{registries.md, sections 2 and 3; Lab 2, section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the name from left to right like an address: which shelf, which owner, which image, which label.\par
+  \textbf{Where the number comes from:} Git gives a number to every change, and the assembly line uses it as a label. In reality it has 40 characters. The short form is only for people.\par
+  \textbf{Question for the room:} ``Two servers fetch \texttt{latest}, one on Monday, one on Friday. Do they run the same program?'' Perhaps not. That is why important servers use a number.\par
+  \textbf{Good to know:} the fourth kind is called \emph{digest}.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faIndustry}{The assembly line}{the plan, reading a run, keys}
+
+% ------------------------------------------------------------------
+% read with yaml.safe_load; the job "test" has the same steps as example-app/.github/workflows/ci-cd.yml. It was not run on GitHub
+\begin{frame}[fragile]{The plan of the assembly line}{The file \texttt{ci-cd.yml} of the example app, shortened: the first job, and the other two as a comment}
+  \app{workflow}{line}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.565\textwidth}
+\begin{lstlisting}[morecomment={[l]\#}]
+name: CI/CD
+on:
+  push: {branches: [main]}
+  pull_request: {branches: [main]}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: pytest -q      # both in folder backend
+  # build-and-push:  needs: test
+  #   builds three images, puts them on the shelf
+  # deploy:          needs: build-and-push
+  #   on the server: docker compose pull, up -d
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.405\textwidth}
+      \begin{infobox}[\strut \texttt{on}: what starts the line?]
+        \footnotesize A push to \cmd{main}, or a proposal for it (a pull request).
+      \end{infobox}
+      \begin{keybox}[\strut \texttt{needs}: who waits for whom?]
+        \footnotesize Without this word all jobs start at once, also the delivery.
+      \end{keybox}
+      \begin{graybox}[\strut \texttt{uses} or \texttt{run}?]
+        \footnotesize \cmd{uses} takes a finished tool. \cmd{run} is a command of your own.
+      \end{graybox}
+    \end{column}
+  \end{columns}
+  \takeaway{GitHub reads this file only in the folder \file{.github/workflows/} at the top of the project.}
+  \source{example-app/.github/workflows/ci-cd.yml; github-actions.md, sections 5 and 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the job \texttt{test} aloud. Take a fresh computer. Fetch the project. Install Python 3.12. Install the libraries. Run the tests.\par
+  \textbf{Question for the room:} ``Which line would you change to test with a newer Python?'' The one with \texttt{python-version}.\par
+  \textbf{Good to know:} the two jobs at the bottom run only for the branch \texttt{main}. So a proposal is tested, but never delivered. In the course folder the file lies one level too deep on purpose. It starts only after you copy it to the top.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Green, red, skipped: how to read a run}{Three runs of the small assembly line in Lab 2}
+  \app{runs}{red}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabularx}{\textwidth}{@{}L{5.2cm}L{1.6cm}L{1.6cm}L{1.6cm}Y@{}}
+    \toprule
+    \textbf{What happened} & \textbf{Test} & \textbf{Build} & \textbf{Deploy} & \textbf{The whole run} \\
+    \midrule
+    Push to \cmd{main}, all tests pass & \textcolor{cGreen}{\faCheck} & \textcolor{cGreen}{\faCheck} & \textcolor{cGreen}{\faCheck} & green: delivered \\
+    Push to \cmd{main}, one test fails & \textcolor{cRed}{\faTimes} & skipped & skipped & red: nothing changes \\
+    Pull request, all tests pass & \textcolor{cGreen}{\faCheck} & skipped & skipped & green: only tested \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{6pt}
+
+  {\small\bfseries\color{cNavy}Six words that you see on the screen\par}\vspace{3pt}
+  \begin{tabularx}{\textwidth}{@{}L{1.5cm}L{5.6cm}L{1.2cm}Y@{}}
+    \toprule
+    \textbf{workflow} & the whole line, written in one file & \textbf{step} & one task at a station \\
+    \textbf{event} & the bell that starts it, such as a push & \textbf{action} & a finished tool that others made \\
+    \textbf{job} & one station & \textbf{runner} & the computer that does the work \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{run}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Skipped is not failed]
+        \footnotesize The third run is green, but nothing went live. Look at the stations, not only at the colour.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Red? Read the last lines]
+        \footnotesize They name the test, what it expected and what it received. Often this is enough.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Lab 2, section 4; github-actions.md, section 1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Cover the last column and let the students say what the visitors see after each run.\par
+  \textbf{The one point:} in the second row the visitors notice nothing. In the third row this is wanted, because a colleague has to read the proposal first.\par
+  \textbf{Question for the room:} ``Why is an \emph{event} like a bell?'' The line sleeps until somebody rings: a push, a proposal, the clock or a person.\par
+  \textbf{Good to know:} the small assembly line of Lab 2 has three tests of its own. Our example app has two. In the lab nothing really goes live, the delivery is only simulated.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every key opens only one door}{The assembly line works without people, so it needs keys of its own}
+  \app{keys}{button}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{2.7cm}L{3.8cm}Y@{}}
+    \toprule
+    \textbf{Key} & \textbf{Who uses it} & \textbf{What it opens} & \textbf{Where it is kept} \\
+    \midrule
+    \cmd{GITHUB\_TOKEN} & the station Build & the shelf, to put images in & GitHub, for one run only \\
+    \cmd{SERVER\_SSH\_KEY} & the station Deploy & the whole server & GitHub Secrets \\
+    token \cmd{read:packages} & the server & the shelf, only to fetch & on the server \\
+    database password & program, database & the database & file \file{.env} on the server \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{key}%
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut Places where a key never belongs]
+        \footnotesize The code, Git, an image, a log. Is a key out? Replace it at once. Deleting the line does not help, because Git remembers old versions.
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut How do you get the person at the button?]
+        \footnotesize Write \cmd{environment: production} into the job \cmd{deploy} and name a reviewer in GitHub. Then the line waits for a click on ``Approve''.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Suppose one key is stolen. The smaller its door, the smaller the damage.}
+  \source{github-actions.md, sections 5 to 7; deployment.md, sections 6 to 8 and 11}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The table is a good exercise. Take away one key in your mind and ask what stops working. Without the third key, for example, everything is green until the server tries to fetch the image.\par
+  \textbf{The one point:} Build may write to the shelf, the server may only read. Whoever breaks into the server cannot put a false image on the shelf with this key.\par
+  \textbf{The most dangerous key} is the second one. Its user may use Docker, and this is almost as much power as the administrator has.\par
+  \textbf{Good to know:} \texttt{SERVER\_HOST} and \texttt{SERVER\_USER} lie next to the second key in GitHub Secrets. They are an address and a name, not a key.}
+\end{frame}
+
+% ==================================================================
+\appsection[cPurple]{\faHeartbeat}{Live and healthy}{certificate, watching, errors, way back}
+
+% ------------------------------------------------------------------
+% renewal points calculated: two thirds of 90, 64 and 45 days = 60, 42.7 and 30
+\begin{frame}{The ID card of a website}{The certificate: who issues it, what the browser checks, and how long it is valid}
+  \app{certificate}{lock}
+  \begin{canvas}{5.75}
+    \foreach \i/\ic/\t/\s in {0/\faHandPaper/Ask/{The server wants\\ a card for its name.},1/\faKey/Task/{The authority sends\\ a random word.},2/\faBullhorn/Show/{The server shows it\\ on its website.},3/\faSearch/Check/{The authority visits it,\\ finds the word, signs.}}{
+      \fill[cPurple!9,rounded corners=6pt] (\i*3.8,0) rectangle ++(3.3,-1.8);
+      \node[circle,fill=cPurple,text=white,minimum size=0.62cm,inner sep=0pt,font=\footnotesize] at (\i*3.8+0.5,-0.47) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (\i*3.8+0.95,-0.47) {\strut\the\numexpr\i+1\relax\ \ \t};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\footnotesize] at (\i*3.8+0.2,-0.92) {\strut\s};}
+    \foreach \i in {0,1,2}{\draw[arr,line width=1.4pt] (\i*3.8+3.36,-0.9) -- ++(0.38,0);}
+    % left: three checks
+    \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cNavy] at (0,-2.4) {The browser checks one card on two websites};
+    \draw[cInk,line width=0.8pt] (0,-2.6) -- (7.25,-2.6);
+    \foreach \x/\t in {4.2/app,6.25/evil}{
+      \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries] at (\x,-2.97) {\t};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize] at (\x,-3.34) {.example.com};}
+    \draw[cInk,line width=0.4pt] (0,-3.52) -- (7.25,-3.52);
+    \foreach \y/\t/\a/\ca/\b/\cb in {-3.9/Is it the right name?/\faCheck/cGreen/\faTimes/cRed,-4.33/Is the card still valid?/\faCheck/cGreen/\faCheck/cGreen,-4.76/Is the authority trusted?/\faCheck/cGreen/\faCheck/cGreen}{
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize] at (0,\y) {\t};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=\ca] at (4.2,\y) {\a}; \node[anchor=base,inner sep=0pt,font=\footnotesize,text=\cb] at (6.25,\y) {\b};}
+    \draw[cInk,line width=0.4pt] (0,-4.94) -- (7.25,-4.94);
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (0,-5.3) {Result};
+    \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cGreen!90!black] at (4.2,-5.3) {lock}; \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cRed!90!black] at (6.25,-5.3) {warning};
+    \draw[cInk,line width=0.8pt] (0,-5.48) -- (7.25,-5.48);
+    % right: lifetimes
+    \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cNavy] at (7.7,-2.4) {How long a card is valid (as of December 2026)};
+    \foreach \y/\t/\d/\r/\l in {-2.95/today/90/60/{day 60},-3.6/from February 2027/64/42.667/{day 43},-4.25/from 2028/45/30/{day 30}}{
+      \node[anchor=west,inner sep=0pt,font=\footnotesize] at (7.7,\y) {\strut\t};
+      \fill[cPurple!75] (10.4,\y+0.22) rectangle (10.4+\r*0.045,\y-0.22);
+      \fill[cPurple!30] (10.4+\r*0.045,\y+0.22) rectangle (10.4+\d*0.045,\y-0.22);
+      \node[anchor=east,inner sep=0pt,font=\footnotesize,text=white] at (10.4+\r*0.045-0.1,\y) {\strut\l};}
+    \draw[cGray!70,line width=0.8pt] (10.4,-4.62) -- (14.7,-4.62);
+    \foreach \k in {0,30,60,90}{\draw[cGray!70,line width=0.8pt] (10.4+\k*0.045,-4.62) -- ++(0,-0.1); \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (10.4+\k*0.045,-5.0) {\k};}
+    \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (10.1,-5.0) {day};
+    \node[anchor=base west,align=left,inner sep=0pt,font=\footnotesize,text=cGray] at (7.7,-5.4) {Light part: time for the program to fetch a new card};
+  \end{canvas}
+  \takeaway{Let's Encrypt gives the card for free. A program must renew it. Test this before you need it.}
+  \source{https.md, sections 4, 7 and 8; Lab 3, section 5. The days in the bars were calculated: two thirds of the lifetime}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The four steps need no person. The authority only wants to know: do you control the website with this name? If you can put this word there, you do. That is why the phone book must be right first.\par
+  \textbf{Good to know:} the test command is \texttt{sudo certbot renew -{}-dry-run}. Let's Encrypt stopped its reminder emails in June 2025, so watch the date yourself.\par
+  \textbf{What the envelope does not hide:} somebody on the way still sees which website you visit, but not which page and not what you type.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% Certificate lifetimes on the slide above: letsencrypt.org, 64 days from 10 February 2027, 45 days from 16 February 2028 (read on 29 December 2026)
+% 25 log lines of Lab 3, section 6. 24 of 25 requests took at most 1.204 s: sorted column request_time, calculated from the lines printed there
+\begin{frame}{What should you watch?}{The numbers come from a practice log in Lab 3: 25 requests in three minutes, with an incident}
+  \app{watching}{alarm}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{2.5cm}L{4.5cm}L{3.65cm}Y@{}}
+    \toprule
+    \textbf{Watch} & \textbf{Question} & \textbf{In the practice log} & \textbf{Alarm if} \\
+    \midrule
+    Requests & How many per minute? & 10, 8 and 7 & suddenly zero \\
+    Errors & How many end with a server error? & 5 of 25, that is 20\,\% & more than usual \\
+    Waiting time & How long do visitors wait? & 24 up to 1.2 s, one 5.0 s & many wait too long \\
+    Processor, memory & Does the use grow every day? & not in this log & always at the limit \\
+    Disk & How much space is left? & not in this log & nearly full \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{wat}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Numbers and diary]
+        \footnotesize The numbers tell you \emph{that} something is wrong. The log, line by line, tells you \emph{why}.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The diary can fill the disk]
+        \footnotesize Without a limit it grows for ever. The chapter keeps three files of 10 MB for each container.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Let the alarm ring for things that visitors feel: errors, long waiting, no answer.}
+  \source{Lab 3, section 6; monitoring.md, sections 3, 4 and 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The first three rows are about the visitors, the last two about the machine. Begin with the first three.\par
+  \textbf{Why not the average waiting time?} One request of five seconds pulls the average up, although nearly everybody was fast.\par
+  \textbf{Good to know:} the health check of the example app asks every 30 seconds and waits at most 3 seconds. After three failures in a row Docker calls the container \texttt{unhealthy}. That is only a mark. For a message on your phone you need an extra service.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Eight messages, and where to look first}{From outside to inside: phone book, front door, program, machine}
+  \app{errors}{far}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}L{3.8cm}L{5.3cm}Y@{}}
+    \toprule
+    \textbf{Message} & \textbf{What it means} & \textbf{First look} \\
+    \midrule
+    Server not found & The name is not in the phone book & \cmd{dig +short example.com} \\
+    Connection refused & Nobody listens at this door & \cmd{docker compose ps} \\
+    Connection timed out & No answer at all, often a firewall & \cmd{sudo ufw status} \\
+    Certificate warning & The card is too old or for another name & \cmd{sudo certbot renew -{}-dry-run} \\
+    502 Bad Gateway & The room behind the door is silent & \cmd{docker compose logs backend} \\
+    504 Gateway Timeout & The program is too slow & \cmd{docker compose logs backend} \\
+    Port is already allocated & Another program uses this door & \cmd{docker ps} \\
+    No space left on device & The disk is full & \cmd{df -h} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{err}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The method]
+        \footnotesize Read the exact message. Find the first station that is ill. Change one thing, then look again.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut The panic button]
+        \footnotesize Never type \cmd{docker compose down -v} to ``clean up''. It deletes the database, too.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \source{Lab 3, section 7; troubleshooting.md}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Six of the messages are seen by visitors, the last two by the person who starts the containers.\par
+  \textbf{Question for the room:} ``Refused or timed out: what is the difference?'' Refused is a short, clear no: the machine is there, but nobody listens at this door. Timed out is silence. Often a firewall swallows the request.\par
+  \textbf{Good to know:} the commands in the last column only look. They change nothing, so you may try them without fear. The option \texttt{-{}-dry-run} plays the renewal through without changing anything.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% "git revert" was tried in an empty practice repository; the docker commands were not run (no Docker on the computer)
+\begin{frame}[fragile]{The way back, step by step}{Thursday's change is \texttt{9f3a1c7}, Monday's is \texttt{e83c5f2}}
+  \app{rollback}{back}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+\begin{lstlisting}[morecomment={[l]\#}]
+# prepared long before, for all three images:
+# image: ghcr.io/<owner>/example-app-backend:${TAG:-latest}
+
+# 1. on the server: Monday's images
+cd /opt/example-app
+export TAG=e83c5f2...      # all 40 characters
+docker compose pull
+docker compose up -d
+docker compose exec nginx nginx -s reload  # new addresses
+
+# 2. on your computer: take the mistake out of the code
+git revert --no-edit 9f3a1c7
+git push                   # tests, build, new latest
+
+# 3. on the server: back to the normal case
+unset TAG
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.375\textwidth}
+      \begin{infobox}[\strut \texttt{:-latest} is the normal case]
+        \footnotesize If nobody sets \cmd{TAG}, the server uses \cmd{latest}.
+      \end{infobox}
+      \begin{warnbox}[\strut Without step 2]
+        \footnotesize The next push would bring the mistake back.
+      \end{warnbox}
+      \begin{badbox}[\strut Not reversed: the data]
+        \footnotesize Deleted orders stay deleted. You need a backup.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Practise it once on a quiet day. Keep the old images, for example for 30 days.}
+  \source{deployment.md, section 9; the numbers are from Lab 2, section 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Step 1 helps the visitors, and nothing is built. Step 2 repairs the history: \texttt{git revert} makes a new change that takes the bad one back.\par
+  \textbf{Question for the room:} ``Why does it not help to fetch \texttt{latest} again?'' Because \texttt{latest} hangs on the broken image.\par
+  \textbf{Good to know:} all three images must read the variable \texttt{TAG}, not only the program. The chapter uses other numbers for the two changes.\par
+  \textbf{A difficult case:} Thursday's version has changed the tables of the database. Then Monday's program may no longer fit them.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% costs per year calculated: 12 x 5 + 10 = 70 and 12 x 6 + 15 = 87 dollars
+\begin{frame}{A small server of your own: steps and costs}{What it takes to put the example app on the internet}
+  \app{server}{back}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.555\textwidth}
+      {\small\bfseries\color{cNavy}Once, by hand\par}\vspace{4pt}
+      \renewcommand{\arraystretch}{1.42}
+      \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}Y@{}}
+        \numdot[cPurple]{1} & Rent the server. Let the name point to it. \\
+        \numdot[cPurple]{2} & Make a user \cmd{deploy} who enters with a key. \\
+        \numdot[cPurple]{3} & Open three ports only: 22, 80 and 443. \\
+        \numdot[cPurple]{4} & Install Docker. \\
+        \numdot[cPurple]{5} & Put the Compose file into \file{/opt/example-app}. \\
+        \numdot[cPurple]{6} & Build once. Log in to the shelf, \cmd{pull}, \cmd{up -d}. \\
+        \numdot[cPurple]{7} & Give GitHub address, user and key of the server. \\
+        \numdot[cPurple]{8} & Get the certificate, set up Nginx, test the renewal. \\
+        \numdot[cPurple]{9} & Set up a regular backup on another machine. \\
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.405\textwidth}
+      {\small\bfseries\color{cNavy}Costs in US dollars\par}\vspace{4pt}
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabularx}{\textwidth}{@{}Yrr@{}}
+        \toprule
+         & \textbf{month} & \textbf{year} \\
+        \midrule
+        Server & 5 to 6 & 60 to 72 \\
+        Name & & 10 to 15 \\
+        Certificate & free & 0 \\
+        \midrule
+        \textbf{Together} & & \textbf{70 to 87} \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{8pt}
+      \begin{warnbox}[\strut A backup is not enough]
+        \footnotesize It counts only after you have restored it once and it worked.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Each delivery takes the app away for a second or two. For a small app this is acceptable.}
+  \source{README.md (rough prices, read in December 2026); deployment.md, sections 4 to 11. The sum was calculated}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Steps 1 to 8 are done once. After that a \texttt{git push} is enough. In step 6, the assembly line must have run once before. Otherwise the shelf is still empty. All commands are in \texttt{deployment.md} and in \texttt{tutorial.md}.\par
+  \textbf{The one point:} the machine is cheap. The expensive part is the time of the person who looks after it: updates, backups, alarms.\par
+  \textbf{Question for the room:} ``Should a small company do this itself?'' For a small internal tool perhaps. For a shop you usually pay somebody who watches it day and night.\par
+  \textbf{Good to know:} port 22 is the entrance for the person who looks after the server.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{checklist, glossary, eight questions}
+
+% ------------------------------------------------------------------
+\begin{frame}{Before a website goes live: eight questions}{For everybody who orders, checks or pays for a website or an app}
+  \app{checklist}{roadmap}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{5.6cm}Yr@{}}
+    \toprule
+     & \textbf{Ask} & \textbf{A good answer} & \textbf{Details} \\
+    \midrule
+    \numdot[cNavy]{1} & Who can reach the database? & Nobody from outside. It has no door to the street & \applink{stations} \\
+    \numdot[cNavy]{2} & What happens after each change? & Tests run by themselves, and red stops the line & \applink{workflow} \\
+    \numdot[cNavy]{3} & Who decides that a change goes live? & We have agreed on it: the line alone, or a person & \applink{keys} \\
+    \numdot[cNavy]{4} & Where are the passwords? & Not in the code, not in Git, not in an image & \applink{keys} \\
+    \numdot[cNavy]{5} & Who renews the certificate? & A program, and somebody has tested it & \applink{certificate} \\
+    \numdot[cNavy]{6} & Who notices when it breaks at night? & An alarm that reaches a person, not the customers & \applink{watching} \\
+    \numdot[cNavy]{7} & How do we get back to yesterday? & The old image is kept, and we have practised it & \applink{rollback} \\
+    \numdot[cNavy]{8} & Where is the backup of the data? & On another machine, and restoring it was tested & \applink{server} \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{You do not have to build a website to ask these questions.}
+  \source{collected from the chapters and labs of the module}
+  \note{\textbf{About 4 minutes, a good exercise for the end.} Many students will order a website later and not build it. This page is for them.\par
+  \textbf{How to use it:} two students play a small company and an agency. The company asks the eight questions, the agency answers, and the class says which answers are good enough.\par
+  \textbf{The one point:} questions 6 to 8 are the ones that people forget. Everybody asks when the website is ready. Few ask what happens when it breaks.\par
+  \textbf{Good to know:} the answers belong in the offer, before the work starts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Twelve words you should know}{The number shows the slide with the details}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{CI/CD}{Every change is tested and made ready to go live.}{\applink{workflow}}}
+          {\term{Image}{A packed box: program and surroundings.}{\applink{dockerfile}}}
+  \vfill
+  \pairrow{\term{Compose file}{A list that starts several containers.}{\applink{composefile}}}
+          {\term{Pull request}{A proposal that others read and test first.}{\applink{runs}}}
+  \vfill
+  \pairrow{\term{Container}{A running copy of an image.}{\applink{dockerfile}}}
+          {\term{Registry}{The shelf on the internet for images.}{\applink{names}}}
+  \vfill
+  \pairrow{\term{DNS}{The phone book from names to numbers.}{\applink{records}}}
+          {\term{Reverse proxy}{The front door that all visitors use.}{\applink{doorrule}}}
+  \vfill
+  \pairrow{\term{Health check}{A regular question: are you still there?}{\applink{watching}}}
+          {\term{Rollback}{The way back to the last good version.}{\applink{rollback}}}
+  \vfill
+  \pairrow{\term{HTTPS}{Web pages in a sealed envelope.}{\applink{certificate}}}
+          {\term{Tag}{The label of an image, such as \texttt{latest}.}{\applink{names}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it with the picture of the lecture: the phone book, the front door, the box, the shelf, the envelope. The others guess the word.\par
+  \textbf{Words that are often mixed up:} the \emph{image} is the packed box. The \emph{container} is a running copy of it. And CD has two meanings: with a person at the button (delivery) or without (deployment).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{questions}{remember}
+  \footnotesize
+  \pairrow{\question{1}{You type \texttt{example.com}. What does your computer need first, and who knows it?}}
+          {\question{5}{One of two tests is red. What does the assembly line do, and what do the visitors see?}}
+  \pairline
+  \pairrow{\question{2}{Why does the database have no door to the street?}}
+          {\question{6}{What is the difference between continuous delivery and continuous deployment?}}
+  \pairline
+  \pairrow{\question{3}{What is the difference between an image and a container?}}
+          {\question{7}{An online shop has a lock in the address bar. What do you know now, and what not?}}
+  \pairline
+  \pairrow{\question{4}{Every image gets the label \texttt{latest} and a number. Why is one label not enough?}}
+          {\question{8}{Thursday's version has deleted orders. You go back to Monday's version. Is everything repaired?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``Because \texttt{latest} moves on, and then nobody can find Monday's image'' is better than ``because it is safer''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{The number of the server. The phone book of the internet (DNS) knows it.}{\applink{records}}}
+          {\answer{5}{It stops. Nothing is packed or delivered. The visitors still see the old version.}{\applink{runs}}}
+  \pairline
+  \pairrow{\answer{2}{Only the program needs it. One open door is easier to guard than four.}{\applink{stations}}}
+          {\answer{6}{Delivery: a person presses the button. Deployment: it goes live without a person.}{\applink{keys}}}
+  \pairline
+  \pairrow{\answer{3}{The image is the packed box. A container is a running copy. One image can have many.}{\applink{dockerfile}}}
+          {\answer{7}{The line is sealed, and the name is checked. You do not know whether the shop is honest.}{\applink{certificate}}}
+  \pairline
+  \pairrow{\answer{4}{\texttt{latest} moves on. The number shows which version it is, and it is the way back.}{\applink{names}}}
+          {\answer{8}{No. The program goes back, the orders do not. For them you need a backup.}{\applink{rollback}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 8 is the best one for a discussion.} Many people think that a rollback turns back the time. It only changes the program. The data live in another place, for good reasons: otherwise every new version would delete them.\par
+  \textbf{A follow-up to question 5:} ``And if all tests are green, but the page shows a wrong price?'' Then the mistake goes live. Write a test for it first, then repair it.}
+\end{frame}
+
+\end{document}

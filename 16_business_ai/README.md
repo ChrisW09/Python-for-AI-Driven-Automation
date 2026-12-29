@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Capstones](../15_capstones/)  ·  [🏠 Course home](../README.md)  ·  [Django ▶](../17_django/)
 
+> 🎓  **Lecture slides:** [AI in the Company](../course_slides/module_16_business_ai.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Bridge the gap between *knowing how to build* AI systems (Modules 1–15) and *knowing how to land them inside a real organisation*. By the end of this module you will be able to walk a stakeholder through the architecture choices, the governance model, and the POC → MVP → Production path for any AI-automation initiative.
 
 **Estimated time:** about 7.5 hours.

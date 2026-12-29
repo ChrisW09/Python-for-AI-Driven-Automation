@@ -64,7 +64,7 @@ These are the lecture decks for **AI-Driven Automation** (Bielefeld School of Bu
 
 The bookmarks of each PDF list every slide with its number, so a single slide is quick to find.
 
-Each deck has a PDF and its LaTeX source. The source carries speaker notes for every slide, with the time it takes and questions for the room: uncomment `\def\WITHNOTES{}` at the top of the `.tex` to build the presenter version. Both decks take their look from [`aida_style.sty`](./course_slides/aida_style.sty), so keep that file next to the `.tex` files, and compile three times so that the links and slide numbers are right. → [`course_slides/`](./course_slides/)
+Each deck has a PDF and its LaTeX source. The source carries speaker notes for every slide, with the time it takes and questions for the room: uncomment `\def\WITHNOTES{}` at the top of the `.tex` to build the presenter version. All decks take their look from [`aida_style.sty`](./course_slides/aida_style.sty), so keep that file next to the `.tex` files, and compile three times so that the links and slide numbers are right. → [`course_slides/`](./course_slides/)
 
 <table>
 <tr>
@@ -86,6 +86,39 @@ From next-token prediction to working agents: how LLMs work, using them well, ri
 </td>
 </tr>
 </table>
+
+### One deck for every module
+
+Each of the modules 1–20 also has a shorter deck of its own. It introduces the topic in class in about an hour: the question, the main ideas and the typical mistakes. Afterwards the students go deeper with the notebooks, and the last slides say where to start. The numbers on the slides come from the material of the module, so they can be found, checked and changed there.
+
+<!-- module decks: start -->
+
+| Module | Deck | It opens with | Files |
+|---|---|---|---|
+| [1](./01_foundations/) | **Python Foundations** | After one notebook, you understand every line of this report | [PDF](./course_slides/module_01_foundations.pdf) · [LaTeX](./course_slides/module_01_foundations.tex) |
+| [2](./02_data_science/) | **Data Science with Python** | What is driving our AI bill? | [PDF](./course_slides/module_02_data_science.pdf) · [LaTeX](./course_slides/module_02_data_science.tex) |
+| [3](./03_real_world_io/) | **Real-World Data: APIs and Databases** | What will the weather do this week in our four cities? | [PDF](./course_slides/module_03_real_world_io.pdf) · [LaTeX](./course_slides/module_03_real_world_io.tex) |
+| [4](./04_webscraping/) | **Web Scraping** | The prices are on the website. Do we copy them by hand? | [PDF](./course_slides/module_04_webscraping.pdf) · [LaTeX](./course_slides/module_04_webscraping.tex) |
+| [5](./05_machine_learning/) | **Machine Learning** | Which customer will leave us next? | [PDF](./course_slides/module_05_machine_learning.pdf) · [LaTeX](./course_slides/module_05_machine_learning.tex) |
+| [6](./06_pytorch/) | **Deep Learning with PyTorch** | What happens when you press fit? | [PDF](./course_slides/module_06_pytorch.pdf) · [LaTeX](./course_slides/module_06_pytorch.tex) |
+| [7](./07_industry_applications/) | **Machine Learning in Industry** | The model is right in 90% of the cases. So what? | [PDF](./course_slides/module_07_industry_applications.pdf) · [LaTeX](./course_slides/module_07_industry_applications.tex) |
+| [8](./08_ai_engineering/) | **AI Engineering** | Helpa answers politely, fluently and wrongly | [PDF](./course_slides/module_08_ai_engineering.pdf) · [LaTeX](./course_slides/module_08_ai_engineering.tex) |
+| [9](./09_building_ai_pocs/) | **Building AI Prototypes** | On Monday a question, on Wednesday an app | [PDF](./course_slides/module_09_building_ai_pocs.pdf) · [LaTeX](./course_slides/module_09_building_ai_pocs.tex) |
+| [10](./10_agents_tools_mcp/) | **Agents, Tools and MCP** | One question, and no single look-up answers it | [PDF](./course_slides/module_10_agents_tools_mcp.pdf) · [LaTeX](./course_slides/module_10_agents_tools_mcp.tex) |
+| [11](./11_nlp/) | **Language as Data: Topics and Sentiment** | 50,000 customers have written. Who reads it all? | [PDF](./course_slides/module_11_nlp.pdf) · [LaTeX](./course_slides/module_11_nlp.tex) |
+| [12](./12_deeptab/) | **Deep Learning for Tables** | Does this table need a neural network? | [PDF](./course_slides/module_12_deeptab.pdf) · [LaTeX](./course_slides/module_12_deeptab.tex) |
+| [13](./13_production/) | **From Notebook to Production** | The report works. But somebody has to click. | [PDF](./course_slides/module_13_production.pdf) · [LaTeX](./course_slides/module_13_production.tex) |
+| [14](./14_cicd/) | **CI/CD and Deployment** | You change one word. Minutes later, everybody sees it. | [PDF](./course_slides/module_14_cicd.pdf) · [LaTeX](./course_slides/module_14_cicd.tex) |
+| [15](./15_capstones/) | **Capstone Projects** | Two assignments on your desk | [PDF](./course_slides/module_15_capstones.pdf) · [LaTeX](./course_slides/module_15_capstones.tex) |
+| [16](./16_business_ai/) | **AI in the Company** | Customers wait four and a half hours. Can AI help? | [PDF](./course_slides/module_16_business_ai.pdf) · [LaTeX](./course_slides/module_16_business_ai.tex) |
+| [17](./17_django/) | **Web Apps with Django** | “Nice model. Where do I click?” | [PDF](./course_slides/module_17_django.pdf) · [LaTeX](./course_slides/module_17_django.tex) |
+| [18](./18_compound_ai_evaluation/) | **Which Change Did It? Evaluating AI Systems** | The bot is better. Which of three changes did it? | [PDF](./course_slides/module_18_compound_ai_evaluation.pdf) · [LaTeX](./course_slides/module_18_compound_ai_evaluation.tex) |
+| [19](./19_containers_docker/) | **Containers and Docker** | “It works on my machine” | [PDF](./course_slides/module_19_containers_docker.pdf) · [LaTeX](./course_slides/module_19_containers_docker.tex) |
+| [20](./20_typed_decision_models/) | **Typed Decision Models** | Which team should handle this ticket? | [PDF](./course_slides/module_20_typed_decision_models.pdf) · [LaTeX](./course_slides/module_20_typed_decision_models.tex) |
+
+<!-- module decks: end -->
+
+`make -C course_slides` builds these decks, and `make -C course_slides notes` builds the presenter versions (slide on the left, speaker notes on the right).
 
 ---
 
@@ -225,7 +258,7 @@ New here? [`00c_see_it_work.ipynb`](./00_onboarding/00c_see_it_work.ipynb) is a 
 | `fast_track/` | The fast track — 22 trimmed notebooks (~26.5 h): 14 core essentials + 8 breadth extensions |
 | `quizzes/` | 18 short multiple-choice quizzes — one per content module |
 | `data/` | Sample CSVs (support_ops, api_log, customer_feedback) for `read_csv` practice, two small real datasets and the recorded answers of 15 AI judges; see [Datasets](#-datasets) |
-| `course_slides/` | **The lecture decks:** AI-Assisted Coding, and LLMs, RAG &amp; Agentic AI (lecture part + linked appendix; slides PDF + LaTeX source with speaker notes); see [Course slides](#-course-slides) |
+| `course_slides/` | **The lecture decks:** AI-Assisted Coding, LLMs, RAG &amp; Agentic AI, and one introductory deck for each of the modules 1–20 (lecture part + linked appendix; slides PDF + LaTeX source with speaker notes); see [Course slides](#-course-slides) |
 | `slides/` | Course-overview deck + short companion decks for individual notebooks (NB 27, 49–52) (PDF + LaTeX source) |
 | `scripts/` | Helpers — validate/execute every checkpoint (`test_checkpoints.py`), run every notebook end-to-end, regenerate the hero banner, check NB-number references and relative links |
 | `docs/` | Course-design notes (pedagogical review, module-descriptor coverage) |
