@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Data Science](../02_data_science/)  ·  [🏠 Course home](../README.md)  ·  [Web Scraping ▶](../04_webscraping/)
 
+> 🎓  **Lecture slides:** [Real-World Data: APIs and Databases](../course_slides/module_03_real_world_io.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Move beyond toy data. Make polite, retry-aware HTTP calls against live APIs and query a SQL database from Python — the two ways real business data reaches your code (with an optional appendix for the API-less web: scraping).
 
 **Estimated time:** 4–6 hours of focused study.

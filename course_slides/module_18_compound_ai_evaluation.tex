@@ -1,0 +1,1356 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Which Change Did It? -- lecture deck for Module 18 (folder 18_compound_ai_evaluation)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from Notebook 53 and Lab 01, or were calculated with their code (marked in a comment).
+% The support bot is simulated (mock pipeline). A credit is an invented unit of cost.
+% Colours of the three changes in the whole deck: search = cTeal, big model = cPurple, new prompt = cOrange.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% \stamp{x}{y}{angle}{text}: red stamp on top of a picture
+\newcommand{\stamp}[4]{\node[rotate=#3,draw=cRed,fill=white,text=cRed,line width=1.3pt,rounded corners=3pt,inner xsep=7pt,inner ysep=4pt,font=\normalsize\bfseries] at (#1,#2) {\strut#4};}
+% \face{x}{y}{colour}{icon}: round picture of a person or a machine
+\newcommand{\face}[4]{\node[circle,fill=#3,text=white,minimum size=0.95cm,inner sep=0pt,font=\fontsize{13}{13}\selectfont] at (#1,#2) {#4};}
+% the three changes always have the same icon
+\newcommand{\icsearch}{\faSearch}\newcommand{\icmodel}{\faBrain}\newcommand{\icprompt}{\faPencil*}
+% centred table column of a fixed width
+\newcolumntype{M}[1]{>{\centering\arraybackslash}p{#1}}
+
+\title[Which Change Did It?]{Which Change\\ Did It?}
+\subtitle{Evaluating AI systems: from a better number to a good decision}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{18}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Which Change Did It? Evaluating AI Systems (Module 18)},pdfsubject={Lecture slides for Module 18 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={evaluation, compound AI systems, design of experiments, factorial design, interaction, p-value, Pareto frontier, CAFE},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 53 in a second window and run all cells. It needs no key and no internet, and it takes a few seconds.\par
+\textbf{Time:} just under 60 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} they should know what an AI model and a prompt are (Module 8). No statistics are assumed. Averages are enough.\par
+\textbf{What this lecture does:} it follows one question from the head of finance to a clear answer. Say early and openly that the bot in this lecture is simulated: a small program answers like a real bot, sometimes right and sometimes wrong. The method is the same for a real one.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{The bot is better. Which of three changes did it?}{Meridian, a fictional software company, has a new version of its support bot. All results are simulated.}
+  \slide{question}
+  \begin{canvas}{4.7}
+    \fill[cGray!14,rounded corners=7pt] (0,0) rectangle (3.0,-2.72);
+    \fill[cNavy,rounded corners=7pt] (11.7,0) rectangle (14.7,-2.72);
+    \foreach \x/\c/\n/\t in {1.5/cGray/0.8/old bot,13.2/white/2.8/new bot}{
+      \node[inner sep=0pt,text=\c,font=\normalsize\bfseries] at (\x,-0.45) {\strut\faRobot\ \ \t};
+      \node[anchor=base,inner sep=0pt,text=\c,font=\fontsize{34}{34}\selectfont\bfseries] at (\x,-1.72) {\n};
+      \node[anchor=base,inner sep=0pt,text=\c,font=\small] at (\x,-2.32) {of 3 points};}
+    \foreach \y/\c/\ic/\t in {%
+      0/cTeal/\icsearch/{a search in the documentation},
+      -0.96/cPurple/\icmodel/{a bigger AI model, 5 times the price},
+      -1.92/cOrange/\icprompt/{a new prompt}}{
+      \fill[\c!10,rounded corners=5pt] (3.75,\y) rectangle (10.95,\y-0.8);
+      \fill[\c,rounded corners=5pt] (3.75,\y) rectangle ++(0.95,-0.8);
+      \node[text=white,inner sep=0pt,font=\fontsize{14}{14}\selectfont] at (4.225,\y-0.4) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (4.95,\y-0.4) {\strut\t};}
+    \draw[barr] (3.1,-1.36) -- (3.66,-1.36);
+    \draw[barr] (11.04,-1.36) -- (11.6,-1.36);
+    \face{0.55}{-3.98}{cRed}{\faUserTie}
+    \fill[cRed!9,rounded corners=7pt] (1.45,-3.32) rectangle (14.7,-4.64);
+    \fill[cRed!9] (1.5,-3.78) -- (1.17,-3.98) -- (1.5,-4.18) -- cycle;
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.8,-3.76) {The head of finance (CFO) asks};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.8,-4.3) {``The big model costs five times as much. Did it contribute anything?''};
+  \end{canvas}
+  \punch{Three changes, \textbf{one number}. Nobody at Meridian can answer the question.}
+  \source{Notebook 53, section 1. Points: 3 is a correct answer, 0 a wrong one}
+  \note{\textbf{About 3 minutes.} You may know Meridian from Module 16. The company sells the software Meridian Flow, and a bot answers the questions of the customers. The team put three changes into one release. Every answer gets between 0 and 3 points. Before the release the average was 0.8, now it is 2.8.\par
+  \textbf{The point:} everybody is happy, but nobody knows why the bot is better. The monthly bill for the big model arrives anyway.\par
+  \textbf{Question for the room:} ``Which change would you bet on?'' Count the hands for each of the three and write the numbers on the board. You come back to this bet on slide \aidalecno{effects}.\par
+  \textbf{Good to know:} a small program plays the bot. It is sometimes right and sometimes wrong, like a real one, but it needs no key and no internet.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from a better number to a good decision}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faQuestionCircle}{Why nobody knows}{three changes at once,\\ and eight possible bots}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faBalanceScale}{Measure fairly}{a fixed scale, many runs,\\ and average effects}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faCoins}{Read and decide}{luck or real, and is it\\ worth the money?}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} one notebook, one lab, one quiz}
+  \end{canvas}
+  \punch{One question from the head of finance, and a \textbf{fair experiment} to answer it.}
+  \note{\textbf{About 1 minute.} Part~1 shows why the question is hard and which plan solves it. Part~2 runs the experiment. Part~3 reads the result and gives the head of finance an answer.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.\par
+  \textbf{Good to know:} the method is about a hundred years old. The statistician R.~A.~Fisher developed it in the 1920s for field trials: which fertiliser, which seed, which soil? Today the field is an AI system.}
+\end{frame}
+
+% ==================================================================
+\section{Why nobody knows}
+\partnote{\textbf{This part: about 13 minutes.} No statistics yet, only logic.\par
+\textbf{Start with a question:} ``You sleep badly. You buy a new mattress, stop drinking coffee and go to bed earlier, all in the same week. Now you sleep well. What helped?'' Nobody can know. If the mattress did nothing, you wasted a lot of money. That is exactly the situation of Meridian.\par
+\textbf{If time is short:} tell slide \aidalecno{stories} in one minute.}
+\partslide[cBlue]{\faQuestionCircle}{A better number does not tell you what made it better.}{%
+  \goal{Explain why three changes at once hide the cause}%
+  \goal{Say why testing one change at a time is not enough}%
+  \goal{Plan an experiment with all combinations}}
+
+% ------------------------------------------------------------------
+\begin{frame}{From question to answer: a chain with three links}{Experts call such a chain a compound AI system.}
+  \slide{chain}
+  \begin{canvas}{4.7}
+    \node[big=cGray,anchor=north west,minimum width=3.3cm,minimum height=1.75cm,inner sep=2pt] at (0,0) {``How do I export\\ a dashboard\\ as a PDF?''};
+    \node[big=cNavy,anchor=north west,minimum width=2.65cm,minimum height=1.75cm,inner sep=2pt] at (12.05,0) {``Settings,\\ Share, Export\\ as PDF''};
+    \foreach \x/\c/\ic/\t/\s in {3.75/cTeal/\icsearch/Search/finds a page,6.5/cOrange/\icprompt/Prompt/sets the rules,9.25/cPurple/\icmodel/Model/writes text}{
+      \fill[\c,rounded corners=6pt] (\x,0) rectangle ++(2.35,-1.75);
+      \node[inner sep=0pt,text=white] at (\x+1.175,-0.45) {\tileicon[16]{\ic}};
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x+1.175,-1.05) {\t};
+      \node[anchor=base,inner sep=0pt,text=white,font=\small] at (\x+1.175,-1.48) {\s};}
+    \foreach \a/\b in {3.35/3.71,6.14/6.46,8.89/9.21,11.64/12.01} \draw[barr,line width=1.5pt] (\a,-0.875) -- (\b,-0.875);
+    \fill[cGray!12,rounded corners=5pt] (0,-2.15) rectangle (14.7,-2.97);
+    \fill[cNavy!12,rounded corners=5pt] (0,-3.09) rectangle (14.7,-3.91);
+    \foreach \y/\n/\a/\b/\c/\p in {-2.56/old bot/none/{question only}/small/0.8 points,-3.5/new bot/{by keywords}/{clear rules}/big/2.8 points}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.3,\y) {\strut\n};
+      \node[inner sep=0pt,font=\normalsize] at (4.925,\y) {\strut\a};
+      \node[inner sep=0pt,font=\normalsize] at (7.675,\y) {\strut\b};
+      \node[inner sep=0pt,font=\normalsize] at (10.425,\y) {\strut\c};
+      \node[inner sep=0pt,font=\normalsize\bfseries] at (13.375,\y) {\strut\p};}
+    \node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (0.3,-4.36) {\strut in the notebook};
+    \foreach \x/\t in {4.925/retrieval,7.675/prompt\_style,10.425/model\_size} \node[inner sep=0pt,font=\small\ttfamily,text=cGray] at (\x,-4.36) {\strut\t};
+  \end{canvas}
+  \punch{Every link can make the answer better or worse. Meridian changed \textbf{all three at once}.}
+  \source{Notebook 53, section 3}
+  \note{\textbf{About 3 minutes.} Follow one question from left to right. The search looks for the right page in the documentation of the product. The prompt is the instruction for the model: here is the page, answer only from it, quote the exact setting. The model writes the answer.\par
+  \textbf{The two lines below} show the old and the new bot. The old one had no search at all: the model had to know the answer by heart.\par
+  \textbf{Question for the room:} ``The bot gives a wrong answer. Which link is broken?'' You cannot see it from the answer. Perhaps the search found the wrong page, perhaps the model did not read it properly.\par
+  \textbf{Good to know:} the search compares words. For 8 of the 10 test questions it finds the right page. A question with ``currencies'' does not find the page about ``invoices in EUR, USD or GBP''. The notebook builds in such failures on purpose.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One number, three explanations, three decisions}{An example with two of the three changes}
+  \slide{stories}\details{fair}
+  \begin{canvas}{4.85}
+    \fill[cNavy,rounded corners=7pt] (0,-0.75) rectangle (2.4,-4.75);
+    \node[anchor=base,inner sep=0pt,text=white,font=\fontsize{30}{30}\selectfont\bfseries] at (1.2,-1.85) {2.8};
+    \draw[white,line width=2.4pt,-{Stealth[length=9pt,width=9pt]}] (1.2,-3.3) -- (1.2,-2.15);
+    \node[anchor=base,inner sep=0pt,text=white!75!cNavy,font=\fontsize{30}{30}\selectfont\bfseries] at (1.2,-4.2) {0.8};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (3.6,-0.35) {What may have happened};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (9.6,-0.35) {What Meridian should do};
+    \foreach \y/\c/\ic/\t/\d/\e in {%
+      -1.35/cTeal/\icsearch/{It was the search}/{Go back to the small model}/{and save the higher price},
+      -2.75/cPurple/\icmodel/{It was the big model}/{Switch the search off}/{and save the work of running it},
+      -4.15/cNavy/\faLink/{They only work together}/{Keep both}/{and pay for both}}{
+      \draw[barr,line width=1.5pt] (2.5,-2.75) to[out=0,in=180] (3.48,\y);
+      \fill[\c!10,rounded corners=5pt] (3.6,\y+0.6) rectangle (8.75,\y-0.6);
+      \node[inner sep=0pt,text=\c,font=\fontsize{16}{16}\selectfont] at (4.15,\y) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (4.7,\y) {\strut\t};
+      \draw[barr,line width=1.5pt] (8.85,\y) -- (9.42,\y);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (9.6,\y+0.08) {\d};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.6,\y-0.4) {\e};}
+  \end{canvas}
+  \punch{The number fits \textbf{all three}. A wrong guess costs money with every answer.}
+  \source{Notebook 53, section 1}
+  \note{\textbf{About 3 minutes.} Go through the rows. In the first story the big model is a waste of money. In the second one the search is a waste of work: somebody must keep it running and up to date. In the third story you need both, and removing one of them destroys the success.\par
+  \textbf{The point:} before and after cannot tell these stories apart. More discussions in the meeting do not help either. The information is simply not in the number.\par
+  \textbf{Question for the room:} ``Do you know such a case from marketing?'' New price, new packaging and a new advert in the same month. Sales go up. What do you repeat next year?\par
+  \textbf{Good to know:} statisticians say the changes are confounded: mixed together so that nobody can separate them afterwards. A checklist for fair comparisons is on appendix slide \aidaid{fair}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% single tests from the table in Notebook 53, section 5: 0.8333 (old bot), 1.55 (big model only), 2.2833 (search only), 0.9333 (new prompt only)
+% sum = 0.8333 + 0.7167 + 1.45 + 0.10 = 3.10; all three together measured 2.8167
+\begin{frame}{One change at a time? The sum is impossible}{Suppose the team tests each change alone in the old bot, with 60 answers per test.}
+  \slide{single}\details{runs}
+  \begin{canvas}{4.7}
+    \foreach \v in {0,1,2,3}{
+      \draw[cLine,line width=0.5pt] (0.7,-4.05+\v*1.13) -- (10.9,-4.05+\v*1.13);
+      \node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (0.55,-4.05+\v*1.13) {\v};}
+    \node[rotate=90,inner sep=0pt,font=\footnotesize,text=cGray] at (0.22,-2.36) {average points};
+    \foreach \x/\a/\b/\c/\t/\n in {%
+      0.95/0/0.83/cGray/0.83/old bot,
+      2.95/0.83/1.55/cPurple/+0.72/big model,
+      4.95/1.55/3.0/cTeal/+1.45/search,
+      6.95/3.0/3.1/cOrange/+0.10/new prompt,
+      9.1/0/2.82/cNavy/2.82/all three}{
+      \fill[\c] (\x,-4.05+\a*1.13) rectangle (\x+1.55,-4.05+\b*1.13);
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (\x+0.775,-4.5) {\n};}
+    \foreach \x/\y in {2.5/0.83,4.5/1.55,6.5/3.0} \draw[cGray,line width=0.6pt] (\x,-4.05+\y*1.13) -- ++(0.45,0);
+    \foreach \x/\y/\t in {1.725/0.415/0.83,3.725/1.19/+0.72,5.725/2.275/+1.45,9.875/1.41/2.82}
+      \node[inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x,-4.05+\y*1.13) {\t};
+    \node[anchor=base,inner sep=0pt,text=cOrange,font=\normalsize\bfseries] at (7.725,-1.08) {+0.10};
+    \draw[cRed,line width=1.4pt,dashed] (0.7,-0.66) -- (10.9,-0.66);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (0.7,-0.45) {3 points: more is not possible};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (7.725,-0.35) {3.10};
+    \fill[cBlue!9,rounded corners=6pt] (11.35,-0.3) rectangle (14.7,-4.55);
+    \node[anchor=base west,inner sep=0pt,text=cBlue,font=\normalsize\bfseries] at (11.62,-0.92) {Why?};
+    \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (11.62,-1.12) {\strut Search and big\\ model often repair\\ the \textbf{same wrong}\\ \textbf{answers}. The\\ single tests count\\ them twice.};
+  \end{canvas}
+  \punch{Alone, each change looks good. How they work \textbf{together}, single tests never show.}
+  \source{Own calculation from the table in Notebook 53, section 5}
+  \note{\textbf{About 4 minutes.} The obvious idea is: test every change alone. Start with the old bot at 0.83 points. Only the big model: 0.72 points more. Only the search: 1.45 more. Only the new prompt: 0.10 more. Add everything up and you expect 3.10 points. But 3 is the maximum. The bot with all three changes really reached 2.82.\par
+  \textbf{The point:} an answer that the search has already repaired cannot be repaired a second time by the big model. And the scale ends at 3 points.\par
+  \textbf{Question for the room:} ``Do you know two measures that are each good, but not twice as good together?'' For example two discounts for the same customers, or two alarm clocks.\par
+  \textbf{Good to know:} the opposite also exists, two changes that only help as a pair. Single tests miss that as well. And they need more runs for the same precision, see appendix slide \aidaid{runs}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Eight versions are possible. The team has compared two}
+  \slide{cube}\details{versions,growth}
+  \begin{canvas}{4.85}
+    % front face (1.75,-4.2) to (5.15,-1.6), depth (2.5,0.7)
+    \begin{scope}[line width=1.3pt,draw=cGray!55]
+      \draw (1.75,-4.2) -- (5.15,-4.2) -- (5.15,-1.6) -- (1.75,-1.6) -- cycle;
+      \draw (5.15,-4.2) -- (7.65,-3.5) -- (7.65,-0.9) -- (4.25,-0.9) -- (1.75,-1.6);
+      \draw (5.15,-1.6) -- (7.65,-0.9);
+      \draw[dashed] (1.75,-4.2) -- (4.25,-3.5) -- (7.65,-3.5) (4.25,-3.5) -- (4.25,-0.9);
+    \end{scope}
+    \draw[cRed,line width=2.2pt,-{Stealth[length=10pt,width=9pt]}] (2.2,-3.95) -- (7.18,-1.17);
+    \node[rotate=29.2,fill=white,inner xsep=4pt,inner ysep=1.5pt,font=\normalsize\bfseries,text=cRed] at (4.62,-2.6) {the release};
+    \foreach \x/\y in {5.15/-4.2,1.75/-1.6,5.15/-1.6,4.25/-3.5,7.65/-3.5,4.25/-0.9}
+      \node[circle,draw=cGray!80,fill=white,dashed,line width=1pt,minimum size=0.8cm,inner sep=0pt,text=cGray,font=\normalsize\bfseries] at (\x,\y) {?};
+    \node[circle,fill=cGray,text=white,minimum size=0.92cm,inner sep=0pt,font=\normalsize\bfseries] at (1.75,-4.2) {0.8};
+    \node[circle,fill=cNavy,text=white,minimum size=0.92cm,inner sep=0pt,font=\normalsize\bfseries] at (7.65,-0.9) {2.8};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (3.45,-4.72) {search\, \faLongArrowAltRight};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (0.62,-2.95) {big};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (0.62,-3.4) {model};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cPurple] at (0.62,-2.4) {\faLongArrowAltUp};
+    \node[anchor=north west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (6.3,-4.02) {new prompt \rotatebox{16}{\faLongArrowAltRight}};
+    \foreach \y/\n/\t/\s in {%
+      -1.0/3/{changes}/{also called factors},
+      -2.45/2/{settings for each}/{also called levels},
+      -3.9/8/{versions, 2 x 2 x 2}/{also called configurations}}{
+      \node[anchor=base,inner sep=0pt,font=\fontsize{28}{28}\selectfont\bfseries,text=cBlue] at (9.45,\y-0.12) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.1,\y+0.12) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.1,\y-0.36) {\s};}
+    \draw[cLine,line width=0.6pt] (8.9,-1.75) -- (14.7,-1.75) (8.9,-3.2) -- (14.7,-3.2);
+  \end{canvas}
+  \punch{The way out: run \textbf{all eight}. Then every change is tested in every situation.}
+  \source{Notebook 53, section 2}
+  \note{\textbf{About 3 minutes.} Every corner of the cube is one version of the bot. One step to the right switches the search on, one step up takes the big model, one step to the back takes the new prompt. The release jumped from one corner to the opposite one. Nobody ever saw the other six versions.\par
+  \textbf{The point:} with all eight corners you can compare the whole right side with the whole left side. That is a fair test of the search: four pairs of versions that differ in nothing but the search.\par
+  \textbf{Question for the room:} ``A fourth change comes along. How many versions now?'' Sixteen. Every new change doubles the number. What you can do about it is on appendix slide \aidaid{growth}.\par
+  \textbf{Good to know:} this plan is called a full factorial design.}
+\end{frame}
+
+% ==================================================================
+\section{Measure fairly}
+\partnote{\textbf{This part: about 15 minutes.} Now the experiment runs. Three ideas make it fair: a fixed scale, many runs, and averages over all situations.\par
+\textbf{Start with a question:} ``Your friend throws a coin once. It shows heads. He says: this coin always shows heads. What do you answer?'' One throw says almost nothing. Slide \aidalecno{repeat} shows that one answer of an AI system also says almost nothing.\par
+\textbf{If time is short:} leave out slide \aidalecno{winner}.}
+\partslide[cOrange]{\faBalanceScale}{Same questions, same scale, and enough runs.}{%
+  \goal{Score the answers of an AI system in a fair way}%
+  \goal{Explain why one run is not enough}%
+  \goal{See when two changes influence each other}}
+
+% ------------------------------------------------------------------
+% real answers of the old bot to the first test question (random stream of section 5, seed 0)
+\begin{frame}{Every answer gets a score from 0 to 3}{``How do I export a dashboard as a PDF?'' Real answers of the old bot}
+  \slide{judge}\details{rubric,ordinal}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\k/\n/\t in {%
+      0/cGreen/3/correct/{``\dots\ Settings $\rightarrow$ Share $\rightarrow$ Export as PDF.''},
+      -0.97/cGreen!65!cGray/2/{correct, incomplete}/{\color{cGray}(this simple judge never gives a 2)},
+      -1.94/cGray/1/vague/{``\dots\ check the relevant settings page.''},
+      -2.91/cRed/0/wrong/{``Invoices can be issued in EUR, USD, or GBP.''}}{
+      \fill[\c!10,rounded corners=5pt] (0,\y) rectangle (14.7,\y-0.85);
+      \fill[\c,rounded corners=5pt] (0,\y) rectangle (1.1,\y-0.85);
+      \node[inner sep=0pt,text=white,font=\Large\bfseries] at (0.55,\y-0.425) {\k};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (1.4,\y-0.425) {\strut\n};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (5.6,\y-0.425) {\strut\t};}
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (0,-4.28) {\strut{\color{cOrange}\faGavel}\ \ \textbf{The judge} is a simple rule. Right path: 3. ``Check the relevant \dots'': 1. All else: 0.};
+  \end{canvas}
+  \punch{The \textbf{same questions}, the \textbf{same judge} and the \textbf{same scale} for all eight versions.}
+  \source{Notebook 53, section 4 and the answers of section 5}
+  \note{\textbf{About 3 minutes.} Without a number nobody can compare eight bots. So every answer gets a score on a fixed scale. It is written down before the experiment starts. Read the wrong answer aloud: the customer asks about a PDF, and the bot talks about invoices. It sounds just as confident as the correct one.\par
+  \textbf{The judge} in the notebook is a small rule that looks for two phrases. It misses a right answer in other words. In real projects a second AI model often does this job, because it can also judge free text.\par
+  \textbf{Question for the room:} ``Would you trust an AI model as a judge?'' Expected: not blindly. People score a sample of the same answers, and you compare both. See appendix slide \aidaid{rubric}.\par
+  \textbf{Good to know:} the average score of the first slide is the average of these points: 0.8 means that most answers of the old bot were wrong.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Same bot, same question, six runs: three different scores}{The old bot answers ``How do I export a dashboard as a PDF?'' six times.}
+  \slide{repeat}\details{loop,replicas}
+  \begin{canvas}{4.7}
+    \foreach \i/\c/\s/\t in {%
+      1/cRed/0/{``one free\\ sandbox''},
+      2/cGreen/3/{``Settings,\\ Share, \dots''},
+      3/cRed/0/{``invoices in\\ EUR, USD''},
+      4/cGray/1/{``check the\\ settings''},
+      5/cRed/0/{``audit logs\\ for a year''},
+      6/cRed/0/{``webhooks\\ retry 5 times''}}{
+      \fill[\c!10,rounded corners=6pt] (\i*2.484-2.484,0) rectangle ++(2.28,-2.7);
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\i*2.484-1.344,-0.42) {run \i};
+      \node[anchor=base,inner sep=0pt,font=\fontsize{30}{30}\selectfont\bfseries,text=\c] at (\i*2.484-1.344,-1.45) {\s};
+      \node[anchor=north,align=center,inner sep=0pt,font=\small] at (\i*2.484-1.344,-1.68) {\strut\t};}
+    \foreach \x/\n/\t in {1.35/8/versions,4.75/10/questions,8.15/6/runs each,12.55/480/scored answers}{
+      \node[anchor=base,inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=cOrange] at (\x,-3.9) {\n};
+      \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (\x,-4.5) {\t};}
+    \foreach \x/\t in {3.05/$\times$,6.45/$\times$,10.2/$=$} \node[inner sep=0pt,font=\LARGE,text=cGray] at (\x,-3.68) {\t};
+  \end{canvas}
+  \punch{AI models \textbf{roll dice} a little. So Meridian asks every version every question \textbf{six times}.}
+  \source{Notebook 53, section 5, first six runs. The answers are shortened}
+  \note{\textbf{About 2 minutes.} Nothing was changed between these six runs. An AI model chooses its words partly by chance. Other causes in real life: the provider changes the model, or two pages in the search are equally good.\par
+  \textbf{The point:} after run~1 you would call this bot useless, after run~2 perfect. Both would be wrong. It is right in 18 of 100 answers.\par
+  \textbf{Then the calculation below:} eight versions, ten questions, six runs. That makes 480 answers with a score. All numbers on the next slides come from them.\par
+  \textbf{Question for the room:} ``Why ten questions and not only one?'' Because questions differ. One is easy, another one asks for a page that the search never finds. Six runs of one question are still only one question (\aidaid{mixed}).\par
+  \textbf{Good to know:} experts call the repeated runs replication. How many you need is on appendix slide \aidaid{replicas}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Run it only once, and luck chooses the winner}{Six small studies. In each one, every version answers every question once.}
+  \slide{winner}\details{versions,replicas}
+  \begin{canvas}{4.7}
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (8.9,-0.3) {winner of study};
+    \foreach \k in {1,...,6} \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (5.575+\k*0.95,-0.85) {\k};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (13.25,-0.3) {average of};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (13.25,-0.8) {all six};
+    \foreach \y/\cm/\cp/\m/\p/\a in {-1.1/cPurple/cOrange/big model/new prompt/2.82,-2.3/cPurple/cGray!50/big model/old prompt/2.70,-3.5/cGray!50/cGray!50/small model/old prompt/2.28}{
+      \fill[cGrayL,rounded corners=5pt] (0,\y) rectangle (14.7,\y-1.08);
+      \foreach \x/\c/\ic in {0.55/cTeal/\icsearch,1.2/\cm/\icmodel,1.85/\cp/\icprompt} \node[inner sep=0pt,text=\c,font=\fontsize{14}{14}\selectfont] at (\x,\y-0.54) {\ic};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (2.5,\y-0.46) {search, \m};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (2.5,\y-0.88) {\p};
+      \node[anchor=base,inner sep=0pt,font=\Large\bfseries] at (13.25,\y-0.66) {\a};}
+    \foreach \k/\y in {1/-2.3,2/-1.1,3/-1.1,4/-2.3,6/-2.3} \node[inner sep=0pt,text=cOrange,font=\fontsize{20}{20}\selectfont] at (5.575+\k*0.95,\y-0.54) {\faTrophy};
+    \node[inner sep=0pt,text=cRed,font=\fontsize{20}{20}\selectfont] at (10.325,-4.04) {\faTrophy};
+    \node[anchor=east,inner sep=0pt,text=cRed,font=\normalsize\bfseries] at (9.8,-4.04) {\strut weaker, but lucky};
+  \end{canvas}
+  \punch{Six small studies, \textbf{three different winners}. Only many runs give a stable picture.}
+  \source{Notebook 53, section 5 (output ``Winner if you had run only one replication'')}
+  \note{\textbf{About 3 minutes.} Imagine the team has no patience and runs everything only once. That is one small study with 80 answers. The notebook has six of them. Each time another version may win, although nothing has changed.\par
+  \textbf{Look at study 5:} here a version wins that is clearly weaker on average, 2.28 instead of 2.82 points. The team would write in its slides ``we do not need the big model'', and it would have a number as a proof.\par
+  \textbf{Question for the room:} ``Is the first row really better than the second one?'' Nobody can say yet. The difference is 0.12 points. With 60 answers for each version this is too close to call.\par
+  \textbf{Good to know:} the average of six studies is much steadier than one study. But it is an estimate as well. Part~3 shows how to deal with that.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{On average, the search helps most}{Average points of 240 answers without the change (grey) and 240 answers with it (colour)}
+  \slide{effects}\details{anova}
+  \begin{canvas}{4.7}
+    \foreach \v in {0,1,2,3}{
+      \draw[cLine,line width=0.5pt] (3.5+\v*2.75,-0.1) -- (3.5+\v*2.75,-3.85);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (3.5+\v*2.75,-4.2) {\v};}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (7.625,-4.58) {average points};
+    \foreach \y/\c/\ic/\n/\a/\b/\d in {%
+      -0.7/cTeal/\icsearch/search/1.35/2.58/+1.23,
+      -1.95/cPurple/\icmodel/big model/1.64/2.29/+0.65,
+      -3.2/cOrange/\icprompt/new prompt/1.84/2.09/+0.25}{
+      \node[inner sep=0pt,text=\c,font=\fontsize{17}{17}\selectfont] at (0.35,\y) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.85,\y) {\strut\n};
+      \draw[\c,line width=5pt] (3.5+\a*2.75,\y) -- (3.5+\b*2.75,\y);
+      \fill[cGray!75] (3.5+\a*2.75,\y) circle (0.19);
+      \fill[\c] (3.5+\b*2.75,\y) circle (0.19);
+      \node[anchor=east,inner sep=0pt,fill=white,font=\normalsize,text=cGray] at (3.5+\a*2.75-0.3,\y) {\strut\a};
+      \node[anchor=west,inner sep=0pt,fill=white,font=\normalsize,text=\c] at (3.5+\b*2.75+0.3,\y) {\strut\b};
+      \node[anchor=east,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=\c] at (14.7,\y) {\d};}
+  \end{canvas}
+  \punch{On average, the search brings \textbf{almost twice as much} as the big model.}
+  \source{Notebook 53, section 6}
+  \note{\textbf{About 3 minutes.} Now go back to the cube. For the search, compare the right side with the left side: 240 answers of the four versions with the search, 240 answers of the four versions without it. The big model and the new prompt appear equally often on both sides. So only the search can explain the difference, apart from chance.\par
+  \textbf{The nice trick:} the same 480 answers are used three times, once for each change. Nobody has to run three experiments.\par
+  \textbf{Back to the bet of the first slide:} compare it with the numbers on the board. Who was right?\par
+  \textbf{Question for the room:} ``Is 0.25 points for the new prompt a real improvement?'' Leave the question open. Part~3 answers it, and the answer is a surprise.\par
+  \textbf{Good to know:} the notebook calls this number a main effect. The table behind it is on appendix slide \aidaid{anova}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% cell means of Notebook 53, section 6: 0.8833, 1.8167, 2.4000, 2.7583; differences 0.93 and 0.36
+\begin{frame}{With the search on, the big model adds less}
+  \slide{lines}\details{ordinal,anova}
+  \begin{canvas}{4.85}
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0,-0.2) {average points, both prompts};
+    \foreach \v in {0,1,2,3}{
+      \draw[cLine,line width=0.5pt] (0.6,-4.15+\v*1.17) -- (8.0,-4.15+\v*1.17);
+      \node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (0.42,-4.15+\v*1.17) {\v};}
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (2.2,-4.62) {small model};
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (6.4,-4.62) {big model};
+    \draw[cGray!80,line width=2.6pt] (2.2,-4.15+0.88*1.17) -- (6.4,-4.15+1.82*1.17);
+    \draw[cTeal,line width=2.6pt] (2.2,-4.15+2.40*1.17) -- (6.4,-4.15+2.76*1.17);
+    \foreach \x/\v/\c in {2.2/0.88/cGray!80,6.4/1.82/cGray!80,2.2/2.40/cTeal,6.4/2.76/cTeal} \fill[\c] (\x,-4.15+\v*1.17) circle (0.14);
+    \foreach \x/\v/\c/\a in {1.95/0.88/cGray/east,6.65/1.82/cGray/west,1.95/2.40/cTeal/east,6.65/2.76/cTeal/west}
+      \node[anchor=\a,inner sep=0pt,fill=white,font=\normalsize\bfseries,text=\c] at (\x,-4.15+\v*1.17) {\strut\v};
+    \node[inner sep=1pt,fill=white,rotate=5.7,font=\normalsize\bfseries,text=cTeal] at (4.3,-4.15+2.58*1.17+0.33) {with the search};
+    \node[inner sep=0pt,rotate=14.7,font=\normalsize\bfseries,text=cGray] at (4.3,-4.15+1.35*1.17+0.33) {without the search};
+    \foreach \y/\c/\d/\t/\s in {%
+      -0.35/cGray/+0.9/{without the search}/{Many answers are wrong.\\ The big model repairs some.},
+      -2.6/cTeal/+0.4/{with the search}/{Most answers are right already.\\ Little is left to repair.}}{
+      \fill[\c!10,rounded corners=6pt] (8.7,\y) rectangle (14.7,\y-2.05);
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=\c] at (9.0,\y-0.72) {\d};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (10.6,\y-0.72) {\t};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (9.0,\y-0.95) {\strut\s};}
+  \end{canvas}
+  \punch{The lines are not parallel: the changes \textbf{influence each other}. That is an \textbf{interaction}.}
+  \source{Notebook 53, section 6 (cell means)}
+  \note{\textbf{About 4 minutes. This is the most important picture of the lecture.} Read the lines from left to right. The step to the right means: take the big model. The grey line climbs steeply, the green one hardly at all.\par
+  \textbf{What it means:} without the search the bot must know the answer by heart, like a student in an exam without books. A bigger model knows more. With the search the book is open, and then the small model is good enough for most questions.\par
+  \textbf{Question for the room:} ``Does the big model help? Yes or no?'' The right answer is: it depends on the search. Whoever gives only one number hides this.\par
+  \textbf{Misconception:} an interaction does not mean that two changes help each other. Here they do the same job twice.\par
+  \textbf{Is this luck?} Hardly: p = 0.003, see the next part and appendix slide \aidaid{anova}.\par
+  \textbf{Good to know:} the scale ends at 3, so there is less room for the upper line. More about this on appendix slide \aidaid{ordinal}.}
+\end{frame}
+
+% ==================================================================
+\section{Read and decide}
+\partnote{\textbf{This part: about 19 minutes.} Now the numbers become a decision. Three questions, always in this order: is it real, is it big, is it worth the money?\par
+\textbf{Start with a question:} ``A supermarket changes the music. Sales go up by 2 per cent in that week. Do you buy the music for all shops?'' Expected: sales go up and down every week. So first ask how much they move without any new music. Slide \aidalecno{chance} does exactly this.\par
+\textbf{If time is short:} leave out slides \aidalecno{otherbot} and \aidalecno{cafe}. Do not leave out slide \aidalecno{decide}: it answers the question of the first slide.}
+\partslide[cTeal]{\faCoins}{Is it real, is it big, and is it worth the money?}{%
+  \goal{Tell a real effect from a lucky one}%
+  \goal{Find the versions that nobody should choose}%
+  \goal{Give the head of finance an answer with a price}}
+
+% ------------------------------------------------------------------
+% bell: normal curve with the standard error of an average effect from the ANOVA of Notebook 53, section 6
+% (2 * sqrt(522.08/466) / sqrt(480) = 0.0966 points); 95 % range = 1.965 * 0.0966 = 0.19
+\begin{frame}{Could it be luck? First see what luck can do}{Even if a change does nothing, the two averages differ a little.}
+  \slide{chance}\details{pvalue,mixed}
+  \begin{canvas}{4.75}
+    \draw[cGray!70,line width=0.8pt] (0.3,-3.7) -- (14.7,-3.7);
+    \foreach \v/\t in {0/0,0.25/0.25,0.5/0.5,0.75/0.75,1/1,1.25/1.25}{
+      \draw[cGray!70,line width=0.8pt] (3.0+\v*7.0,-3.7) -- ++(0,-0.1);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (3.0+\v*7.0,-4.08) {\t};}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (7.35,-4.5) {difference in average points};
+    \fill[cGray!28] plot[domain=0.3:5.7,samples=80] (\x,{-3.7+2.05*exp(-((\x-3.0)/0.676)^2/2)}) -- (5.7,-3.7) -- (0.3,-3.7) -- cycle;
+    \draw[cGray,line width=1.6pt] plot[domain=0.3:5.7,samples=80] (\x,{-3.7+2.05*exp(-((\x-3.0)/0.676)^2/2)});
+    \node[inner sep=0pt,font=\normalsize\bfseries,text=cInk] at (3.0,-3.05) {luck};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (3.0,-0.35) {What luck alone can do};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (3.0,-0.85) {95 of 100 studies: \minus0.19 to +0.19};
+    \draw[cGray,line width=0.9pt,{Stealth[length=5pt]}-{Stealth[length=5pt]}] (1.67,-1.25) -- (4.33,-1.25);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (7.2,-0.35) {How often does luck reach that far?};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (7.2,-0.85) {usual limit: 5 in 100 (p = 0.05)};
+    \foreach \x/\w/\c/\n/\p in {4.72/2.45/cOrange/new prompt/1 in 100,7.52/3.35/cPurple/big model/{below 1 in 1,000},11.61/3.09/cTeal/search/{below 1 in 1,000}}{
+      \draw[\c,line width=2pt] (\x,-3.7) -- (\x,-1.55);
+      \fill[\c] (\x,-3.7) circle (0.11);
+      \fill[\c!12,rounded corners=4pt] (\x,-1.5) rectangle ++(\w,-1.22);
+      \fill[\c] (\x-0.035,-1.5) rectangle ++(0.09,-1.22);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (\x+0.22,-1.98) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (\x+0.22,-2.5) {\p};}
+  \end{canvas}
+  \punch{This number is the \textbf{p-value}: how often luck alone gives a difference at least this big.}
+  \source{Notebook 53, section 6. The curve uses the standard error of its table (0.097 points)}
+  \note{\textbf{About 4 minutes.} Imagine a change that does nothing at all. We split the 480 answers into two halves. The two averages will not be exactly equal, because some answers are lucky. The grey curve shows how big such differences get. Almost all of them stay below 0.19 points.\par
+  \textbf{Now the three real differences:} the search and the big model are far outside. Luck hardly ever reaches that far. The new prompt is at the edge. Suppose it does nothing: then a difference of this size, up or down, still comes in about 1 of 100 studies.\par
+  \textbf{Rule of thumb:} below 5 in 100 most people call a result significant. The limit is only a convention.\par
+  \textbf{Misconception:} a p-value of 0.01 does not mean ``the prompt works with 99 per cent certainty''. It says how surprising the data are if the prompt does nothing. More on appendix slide \aidaid{pvalue}.\par
+  \textbf{Question for the room:} ``Would you keep the new prompt now?'' Most say yes. The next slide has the surprise.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The new prompt looked useful. It was mostly luck}{We wrote the simulated bot ourselves. So here, and only here, we know the true effects.}
+  \slide{truth}\details{replicas,traps}
+  \begin{canvas}{4.7}
+    \foreach \v/\t in {0/0,0.5/0.5,1/1}{
+      \draw[cLine,line width=0.5pt] (3.5+\v*5.0,-0.05) -- (3.5+\v*5.0,-3.1);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (3.5+\v*5.0,-3.4) {\t};}
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (8.75,-3.4) {effect in points};
+    \foreach \y/\c/\ic/\n/\m/\t in {%
+      -0.52/cTeal/\icsearch/search/1.23/1.12,
+      -1.57/cPurple/\icmodel/big model/0.65/0.50,
+      -2.62/cOrange/\icprompt/new prompt/0.25/0.04}{
+      \node[inner sep=0pt,text=\c,font=\fontsize{17}{17}\selectfont] at (0.35,\y) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.85,\y) {\strut\n};
+      \fill[\c] (3.5,\y+0.4) rectangle (3.5+\m*5.0,\y+0.03);
+      \fill[cInk] (3.5,\y-0.03) rectangle (3.5+\t*5.0,\y-0.4);
+      \node[anchor=west,inner sep=0pt,fill=white,font=\small,text=\c] at (3.5+\m*5.0+0.15,\y+0.215) {measured \textbf{\m}};
+      \node[anchor=west,inner sep=0pt,fill=white,font=\small] at (3.5+\t*5.0+0.15,\y-0.215) {true \textbf{\t}};}
+    \node[anchor=east,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (14.7,-0.52) {\strut\faCheck\ about right};
+    \node[anchor=east,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (14.7,-1.57) {\strut\faCheck\ about right};
+    \stamp{8.6}{-2.6}{4}{mostly luck}
+    \node[anchor=east,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (14.7,-2.62) {\strut 1 in 100 does happen};
+    \fill[cOrange!10,rounded corners=5pt] (0,-3.72) rectangle (14.7,-4.62);
+    \node[inner sep=0pt,font=\normalsize] at (7.35,-4.17) {\strut{\color{cOrange}\faSync*}\ \ \textbf{A second study with 960 answers:} the new prompt brings only 0.09 points};
+  \end{canvas}
+  \punch{A \textbf{small} effect needs a \textbf{second study} before anybody pays for it.}
+  \source{Notebook 53, section 6 (``Check the verdict against the truth'') and Exercise 1}
+  \note{\textbf{About 3 minutes.} With a real bot nobody knows the truth. Here we do, because the program contains it. The two big effects were measured quite well. The new prompt was measured six times too big: 0.25 instead of 0.04 points. So it helps a little, and the rest, 0.21 points, was luck.\par
+  \textbf{How can that happen with a p-value of 0.01?} One time in 100 is rare, but it happens. And whoever reports only the exciting results collects exactly these lucky ones.\par
+  \textbf{The second study} is Exercise 1 of the notebook. It uses new random numbers and also tests a fourth change. Now luck alone would reach the result of the prompt in one of five studies (\mbox{p = 0.21}).\par
+  \textbf{Question for the room:} ``Your colleague has tested 20 small ideas and proudly shows the one that worked. What do you ask?'' Has anybody repeated it?\par
+  \textbf{Good to know:} why small studies exaggerate small effects is on appendix slide \aidaid{replicas}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% eight points from Notebook 53, sections 5 and 7: cost / average points
+\begin{frame}{Three of the eight versions cost more and score less}
+  \slide{money}\details{pareto,versions}
+  \begin{canvas}{4.85}
+    \fill[cRed!9] (2.65,-4.15+2.28*1.17) rectangle (9.9,-4.15);
+    \foreach \v in {0,1,2,3}{
+      \draw[cLine,line width=0.5pt] (0.9,-4.15+\v*1.17) -- (9.9,-4.15+\v*1.17);
+      \node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (0.75,-4.15+\v*1.17) {\v};}
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0,-0.2) {average points};
+    \foreach \v/\t in {0/0,0.2/0.2,0.4/0.4,0.6/0.6,0.8/0.8,1/1,1.2/1.2} \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.9+\v*7.0,-4.47) {\t};
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (5.4,-4.82) {cost per answer in credits (an invented unit)};
+    \draw[cTeal,line width=2pt] (0.9+0.20*7,-4.15+0.8333*1.17) -| (0.9+0.25*7,-4.15+2.2833*1.17) -| (0.9+0.35*7,-4.15+2.5167*1.17) -| (0.9+1.05*7,-4.15+2.70*1.17) -| (0.9+1.15*7,-4.15+2.8167*1.17);
+    \foreach \c/\q in {0.25/2.2833,0.35/2.5167,1.05/2.70} \fill[cTeal] (0.9+\c*7,-4.15+\q*1.17) circle (0.15);
+    \foreach \c/\q in {0.30/0.9333,1.00/1.55,1.10/2.0833} \fill[cRed] (0.9+\c*7,-4.15+\q*1.17) circle (0.15);
+    \fill[cGray] (0.9+0.20*7,-4.15+0.8333*1.17) circle (0.18);
+    \fill[cNavy] (0.9+1.15*7,-4.15+2.8167*1.17) circle (0.18);
+    \node[anchor=base east,inner sep=0pt,font=\small\bfseries,text=cGray] at (2.05,-3.45) {old bot};
+    \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=cNavy] at (8.95,-0.42) {new bot};
+    \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cTeal] at (1.05,-0.95) {cheap bot};
+    \draw[cTeal,line width=0.8pt] (2.05,-1.05) -- (2.53,-1.38);
+    \node[inner sep=0pt,font=\small\bfseries,text=cTeal,fill=white] at (5.4,-0.62) {best at their price: the Pareto frontier};
+    \node[align=center,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (5.4,-2.4) {costs more, scores lower\\ than the cheap bot};
+    \fill[cTeal!9,rounded corners=6pt] (10.45,-0.35) rectangle (14.7,-2.3);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (10.7,-0.9) {The cheap bot};
+    \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (10.7,-1.08) {\strut with search, small\\ model, old prompt};
+    \fill[cRed!9,rounded corners=6pt] (10.45,-2.5) rectangle (14.7,-4.45);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (10.7,-3.05) {The three red ones};
+    \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (10.7,-3.23) {\strut big model, new prompt\\ or both, but no search};
+  \end{canvas}
+  \punch{Big model, no search: \textbf{four times the cost} of the cheap bot, and fewer points.}
+  \source{Notebook 53, sections 5 and 7}
+  \note{\textbf{About 4 minutes.} Every point is one version of the bot. Points at the top are good, points on the left are cheap. A credit is an invented unit of the notebook: one answer of the big model costs 1 credit, one of the small model 0.2.\par
+  \textbf{How to read it:} start at the cheap bot. Everything in the red field costs more and scores less. On these numbers no company should choose that, whatever its budget is. And the red points are far away from the line, so luck does not explain it. The five other versions are real choices: for more points you have to pay more. Economists call them the Pareto frontier.\par
+  \textbf{Question for the room:} ``Which step on the green line would you make?'' From the old to the cheap bot: 1.45 points more for 0.05 credits. From there to the same bot with the big model: 0.42 points more for 0.80 credits.\par
+  \textbf{Good to know:} if a price changes, nobody has to repeat the experiment. The points move left or right, that is all.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% own calculation from the 480 runs of Notebook 53 (right answer = score 3), cost for 100 questions:
+% search, small model: 20.8 -> 74.2 right (+53), 5 credits. Big model, search on: 74.2 -> 90.0 (+16, 95 % range 6 to 25), 80 credits = 5.05 credits per extra right answer (3 to 13).
+% new prompt, search on: 76.7 -> 87.5 (+11, 95 % range 1 to 20; built in: +4), 10 credits
+\begin{frame}{The search is a bargain. The big model has its price}{100 customer questions: what does each change cost, and how many more answers are right?}
+  \slide{decide}\details{versions}
+  \begin{canvas}{4.7}
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (5.0,-0.32) {extra cost, in credits};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (9.7,-0.32) {extra right answers};
+    \foreach \y/\c/\ic/\n/\k/\g/\h/\v in {%
+      -0.7/cTeal/\icsearch/search/5/53/cGreen/keep it,
+      -2.05/cPurple/\icmodel/big model/80/16/cGreen/a question of value,
+      -3.4/cOrange/\icprompt/new prompt/10/11/cGreen!45/{uncertain, test again}}{
+      \fill[\c!10,rounded corners=6pt] (5.25,\y) rectangle (9.45,\y-1.18);
+      \node[inner sep=0pt,text=\c,font=\fontsize{16}{16}\selectfont] at (5.75,\y-0.59) {\ic};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (6.25,\y-0.5) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=\c!90!black] at (6.25,\y-0.95) {\v};
+      \fill[cRed!80] (5.0-\k*0.045,\y-0.27) rectangle (5.0,\y-0.91);
+      \node[anchor=east,inner sep=0pt,font=\Large\bfseries,text=cRed] at (5.0-\k*0.045-0.18,\y-0.59) {\k};
+      \fill[\h] (9.7,\y-0.27) rectangle (9.7+\g*0.075,\y-0.91);
+      \node[anchor=west,inner sep=0pt,font=\Large\bfseries,text=cGreen] at (9.7+\g*0.075+0.18,\y-0.59) {+\g};}
+  \end{canvas}
+  \punch{The big model: about \textbf{5 credits for one more right answer}. Worth more to you? Keep it.}
+  \source{Own calculation from the runs of Notebook 53 (right = 3 points). Search: with the small model. Others: with the search}
+  \note{\textbf{About 4 minutes. This slide answers the head of finance.} She does not buy average points, so we count right answers. The search costs 5 credits for 100 questions and brings 53 more right answers. Keep it, but say that somebody must also look after it: this work is not in the credits. Do not count on the 11 answers of the new prompt: in the second study its effect was much smaller. Test it again in the version that you want to use.\par
+  \textbf{The big model did contribute:} 16 more right answers, but for 80 credits. That is about 5 credits each: 4 with the old prompt, 7 with the new one. The estimate is rough: between 3 and 13.\par
+  \textbf{Question for the room:} ``So, yes or no?'' It depends on the value of a right answer. Suppose a credit is one cent, and every wrong answer becomes a ticket for 5 euros of working time. Then the big model pays easily. If the customer simply asks again, it does not.\par
+  \textbf{The point:} the experiment gives the price of quality. Its value must come from the company.\par
+  \textbf{Good to know:} do not add up the three gains, they come from different comparisons. Step by step from the old bot (18 right answers of 100) to the new one (93): the search brings 48, then the big model 20, then the new prompt 7.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Another bot, another winner}{Same method, different system: the lab tests an assistant that answers customer feedback (800 answers).}
+  \slide{otherbot}\details{lab}
+  \begin{canvas}{4.7}
+    \foreach \x/\t/\ic in {0/Meridian's support bot/\faHeadset,7.6/Feedback assistant in the lab/\faComments}{
+      \fill[cGrayL,rounded corners=7pt] (\x,0) rectangle ++(7.1,-4.6);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.35,-0.5) {\strut{\color{cGray}\ic}\ \ \t};
+      \foreach \v/\n in {0/0,0.5/0.5,1/1}{
+        \draw[cGray!45,line width=0.5pt] (\x+2.95+\v*2.35,-0.95) -- (\x+2.95+\v*2.35,-3.85);
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+2.95+\v*2.35,-4.2) {\n};}
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+0.35,-4.2) {effect in points};}
+    \foreach \x/\y/\c/\n/\v in {%
+      0/-1.0/cTeal/search/1.23,0/-2.0/cPurple/big model/0.65,0/-3.0/cOrange/new prompt/0.25,
+      7.6/-1.0/cPurple/big model/0.99,7.6/-2.0/cTeal/deeper search/0.41,7.6/-3.0/cOrange/new prompt/0.31}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (\x+0.35,\y-0.36) {\strut\n};
+      \fill[\c] (\x+2.95,\y) rectangle ++(\v*2.35,-0.72);
+      \node[anchor=west,inner sep=0pt,fill=cGrayL,font=\normalsize\bfseries,text=\c] at (\x+2.95+\v*2.35+0.15,\y-0.36) {\strut+\v};}
+  \end{canvas}
+  \punch{Copy the \textbf{method} from another project, never the \textbf{result}.}
+  \source{Notebook 53, section 6, and Lab 01, section 6. Both bots are simulated}
+  \note{\textbf{About 2 minutes.} In the lab you test another assistant. It already has a search. The three proposals are: a bigger model at four times the price, a deeper search that hands over five pages instead of two, and a longer prompt.\par
+  \textbf{The point:} here the big model is the clear winner. If the team had copied the answer of Meridian, it would have saved money in the wrong place.\par
+  \textbf{A second surprise of the lab:} the deeper search helps the big model a lot (0.71 points) and the small one hardly at all (0.11 points). The small model gets confused by the extra pages. So again there is an interaction, and this time the changes do need each other.\par
+  \textbf{Question for the room:} ``A consultant says: search always beats model size, a study has shown it. Your answer?'' For which system, and with which questions?}
+\end{frame}
+
+% ------------------------------------------------------------------
+% excerpt of Notebook 53, section 8 (cell 42), names shortened. CAFE is not installed in the course environment.
+\begin{frame}{A tool for the whole study: you know every step}
+  \slide{cafe}\details{cafecode}
+  \begin{canvas}{4.9}
+    \codecard[cNavy]{0}{0}{8.5}{4.87}{the study with CAFE, a Python package}{%
+      study = cafe.Study(\\[4pt]
+      \ind name=\pystr{"support-bot"}, system=pipe,\\[4pt]
+      \ind factors=[search, model],\\[4pt]
+      \ind dataset=questions,\\[4pt]
+      \ind rubric=cafe.rubrics.CORRECTNESS\_0\_3,\\[4pt]
+      \ind judge=judge, replications=6)\\[4pt]
+      print(study.evaluate().report())}
+    \foreach \i/\c/\ic/\t in {%
+      1/cBlue/\faLink/the chain of the bot,
+      2/cBlue/\faSlidersH/the changes to test,
+      3/cOrange/\faQuestion/the ten questions,
+      4/cOrange/\faRulerHorizontal/the scale from 0 to 3,
+      5/cOrange/\faGavel/{the judge, and six runs each},
+      6/cTeal/\faChartBar/effects and p-values}{
+      \draw[cLine,line width=0.9pt] (8.6,-1.05-\i*0.566) -- (9.15,-1.05-\i*0.566);
+      \node[inner sep=0pt,text=\c,font=\normalsize] at (9.5,-1.05-\i*0.566) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (9.95,-1.05-\i*0.566) {\strut\t};}
+  \end{canvas}
+  \punch{The tool calculates. \textbf{You} choose the questions, the scale and the decision.}
+  \source{Notebook 53, section 8, shortened: only two changes, the prompt stays fixed}
+  \note{\textbf{About 2 minutes.} Nobody has to learn this code today. Read it line by line and let the students say what each line stands for. Every line is an idea of this lecture.\par
+  \textbf{CAFE} stands for Compound-AI Factorial Evaluation. It is free, open software. It runs the versions, asks the judge, repeats, and calculates the report. In the notebook you first build everything by hand. Then the tool is no black box.\par
+  \textbf{Say it openly:} the lecturer of this course is one of the authors of CAFE. The method is much older and works with any tool.\par
+  \textbf{Question for the room:} ``Which line decides most about the result?'' The questions. If they do not look like the questions of real customers, the best statistics cannot help.\par
+  \textbf{Good to know:} the notebook also runs completely without CAFE.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{One score says little}{Three changes at once\\ hide the real cause.}
+    \remembercard{1}{0}{2}{cBlue}{Try all versions}{Then you see how the\\ changes work together.}
+    \remembercard{2}{0}{3}{cOrange}{Fix the scale first}{Same questions, same\\ judge for every version.}
+    \remembercard{0}{1}{4}{cOrange}{Repeat every test}{One answer is luck.\\ Averages are steadier.}
+    \remembercard{1}{1}{5}{cTeal}{Is it real? Is it big?}{Ask both. Test a small\\ effect a second time.}
+    \remembercard{2}{1}{6}{cTeal}{Name the price}{What does one more\\ right answer cost?}
+  \end{canvas}
+  \punch{A better number is only the start. Ask \textbf{which change did it}, before you pay for it.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} explain why a before-and-after number cannot show the cause. Calculate the number of versions and runs. Read two lines and say whether there is an interaction. Say in one sentence what a p-value means. Find the versions that nobody should choose. Calculate the price of one more right answer.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: one notebook and one lab}{They open in the browser. Click a row to start the notebook in Google Colab.}
+  \slide{notebooks}\details{loop,lab}
+  \begin{canvas}{4.7}
+    \nbrow[cBlue]{0}{NB 53}{\colab{18_compound_ai_evaluation/53_compound_ai_evaluation_cafe.ipynb}}{Meridian's support bot}{build the whole study by hand, from the eight versions to the frontier}{90 min}
+    \nbrow[cTeal]{-1.24}{Lab 01}{\colab{18_compound_ai_evaluation/lab01_factorial_capstone_eval.ipynb}}{The feedback assistant}{test three proposals before the release, then decide what to ship}{60 to 75 min}
+    \nbrow[cGray]{-2.48}{Quiz}{\colab{quizzes/quiz_18_compound_ai_evaluation.ipynb}}{Check yourself}{five questions, with explained answers}{10 min}
+    \laststrip{-3.72}{\color{cNavy}\faClipboardList\ \ \color{cInk}\textbf{Homework:} lab, Exercise 3. Finance allows 0.60 credits per answer. Do you agree?}
+  \end{canvas}
+  \punch{\textbf{Start with Notebook 53.} It needs no API key, and none of the 480 answers costs money.}
+  \note{\textbf{About 1 minute.} Notebook 53 follows the order of this lecture. Most numbers on the slides are printed there. If a number was calculated for a slide, the source line says so. The lab does the same with another system, and there the big model wins.\par
+  \textbf{The homework} is short and close to business: finance allows at most 0.60 credits for one answer. Which version is the best one now, and how many points are lost? The lab gives the numbers. The students add three sentences: would they accept this limit, and why?\par
+  \textbf{If somebody finds the statistics hard:} read sections 1 to 5 and 7 first. They need nothing but averages. Section 6 can wait, and appendix slides \aidaid{anova} and \aidaid{pvalue} help with it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 53 and run the experiment.}{18_compound_ai_evaluation}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Think of something in your life that got better after several changes at the same time. How could you find out which change did it?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faQuestionCircle}{Why nobody knows}{eight versions, fewer runs, more changes, checklist}
+  \appcard{cOrange}{7.5}{0}{B}{\faBalanceScale}{Measure fairly}{the judge, the loops, repeats, ANOVA, the scale}
+  \appcard{cTeal}{0}{-2.6}{C}{\faCoins}{Read and decide}{p-value, ten questions, traps, frontier, lab, CAFE}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{the words of this lecture, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions, for a seminar and for self-study.\par
+  \textbf{Where the numbers come from:} Notebook 53 and Lab 01. Both bots are simulated with a fixed random seed, so everybody gets the same numbers. Where a number was calculated with the code of the notebook, the source line says so.}
+
+% ==================================================================
+\appsection[cBlue]{\faQuestionCircle}{Why nobody knows}{eight versions, fewer runs, more changes, checklist}
+
+% ------------------------------------------------------------------
+% columns 4 to 7 from Notebook 53, sections 5 and 7; "right" = answers with score 3, counted with the code of section 5
+\begin{frame}{All eight versions in one table}{Sorted by the average. The words are the settings in the notebook, 60 answers for each version.}
+  \app{versions}{cube}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}L{1.8cm}L{1.85cm}L{2.15cm}M{1.2cm}M{1.4cm}M{1.15cm}M{1.15cm}Y@{}}
+    \toprule
+    \leavevmode\textbf{\color{cTeal}\icsearch\ \ Search} & \leavevmode\textbf{\color{cPurple}\icmodel\ \ Model} & \leavevmode\textbf{\color{cOrange}\icprompt\ \ Prompt} & \textbf{Average} & \textbf{Spread} & \textbf{Right} & \textbf{Cost} & \textbf{Good choice?} \\
+    \texttt{retrieval} & \texttt{model\_size} & \texttt{prompt\_style} & 0 to 3 & std.\ dev. & of 60 & credits & see \aidaid{pareto} \\
+    \midrule
+    keyword & large & grounded & \textbf{2.82} & 0.70 & 56 & 1.15 & \yesmark\ new bot \\
+    keyword & large & terse & \textbf{2.70} & 0.79 & 52 & 1.05 & \yesmark \\
+    keyword & small & grounded & \textbf{2.52} & 1.05 & 49 & 0.35 & \yesmark \\
+    keyword & small & terse & \textbf{2.28} & 1.04 & 40 & 0.25 & \yesmark\ cheap bot \\
+    none & large & grounded & \textbf{2.08} & 1.21 & 37 & 1.10 & \nomark \\
+    none & large & terse & \textbf{1.55} & 1.33 & 26 & 1.00 & \nomark \\
+    none & small & grounded & \textbf{0.93} & 1.22 & 14 & 0.30 & \nomark \\
+    none & small & terse & \textbf{0.83} & 1.12 & 11 & 0.20 & \yesmark\ old bot \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{The four versions with the search are the four best ones. The first two are too close to call.}
+  \source{Notebook 53, sections 5 and 7. Right answers counted with the code of section 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The spread tells you how far single answers are from the average. It is large, because most answers get either 0 or 3 points. The average of 60 answers is much steadier. Divide the spread by the square root of 60: you get 0.09 to 0.17 points.\par
+  \textbf{The one point:} the first two versions differ by 0.12 points. That is about as much as one average alone moves by chance. So nobody can say which of the two is better.\par
+  \textbf{Good to know:} the old bot is on the frontier only because nothing is cheaper.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Why all combinations need only half the runs}{About the same precision in both plans: every change is judged by 240 answers against 240 answers.}
+  \app{runs}{single}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{card}[cRed]{One change at a time: 960 runs}
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+          \path[use as bounding box] (0,0) rectangle (5.6,-2.75);
+          \foreach \y/\c/\t in {0/cGray/old bot,-0.7/cTeal/only the search,-1.4/cPurple/only the big model,-2.1/cOrange/only the new prompt}{
+            \fill[\c] (0,\y) rectangle (1.9,\y-0.55); \node[text=white] at (0.95,\y-0.275) {240 runs};
+            \node[anchor=west,inner sep=0pt] at (2.1,\y-0.275) {\strut\t};}
+        \end{tikzpicture}\\[2pt]
+        \footnotesize A run of the big model says nothing about the search. And all changes are tested only in the old bot.
+      \end{card}
+    \end{column}
+    \begin{column}{0.525\textwidth}
+      \begin{card}[cGreen]{All combinations: 480 runs}
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+          \path[use as bounding box] (0,0) rectangle (6.8,-2.75);
+          \foreach \k in {1,...,8} \node[text=cGray] at (1.75+\k*0.6,-0.2) {60};
+          \node[anchor=west,inner sep=0pt,text=cGray] at (0,-0.2) {\strut 8 versions};
+          \foreach \y/\t in {-0.55/search,-1.25/big model,-1.95/new prompt} \node[anchor=west,inner sep=0pt] at (0,\y-0.275) {\strut\t};
+          \foreach \k/\a/\b/\d in {1/0/0/0,2/0/0/1,3/0/1/0,4/0/1/1,5/1/0/0,6/1/0/1,7/1/1/0,8/1/1/1}{
+            \ifnum\a=1 \fill[cTeal] (1.48+\k*0.6,-0.55) rectangle ++(0.54,-0.55);\else\fill[cGray!25] (1.48+\k*0.6,-0.55) rectangle ++(0.54,-0.55);\fi
+            \ifnum\b=1 \fill[cPurple] (1.48+\k*0.6,-1.25) rectangle ++(0.54,-0.55);\else\fill[cGray!25] (1.48+\k*0.6,-1.25) rectangle ++(0.54,-0.55);\fi
+            \ifnum\d=1 \fill[cOrange] (1.48+\k*0.6,-1.95) rectangle ++(0.54,-0.55);\else\fill[cGray!25] (1.48+\k*0.6,-1.95) rectangle ++(0.54,-0.55);\fi}
+        \end{tikzpicture}\\[2pt]
+        \footnotesize Every column is one version. In each row the change is on in four versions (colour) and off in four (grey). So every run counts three times.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{With all combinations every run answers three questions at once, and you see interactions.}
+  \source{Own calculation. The idea is explained in Notebook 53, section 1 (Fisher, 1926)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} On the left, 240 runs of the old bot are compared with 240 runs of each single change. That makes four groups, 960 runs. On the right, the same 480 runs are sorted in three different ways.\par
+  \textbf{The one point:} the three comparisons on the right are fair, because in every row the other two changes appear equally often on both sides.\par
+  \textbf{Good to know:} the calculation assumes that the answers vary by about the same amount in all versions. That is only roughly true.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every new change doubles the work}{And what you can do when the number of versions becomes too large}
+  \app{growth}{cube}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.4\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.12}
+      \begin{tabularx}{\textwidth}{@{}YM{1.6cm}M{1.9cm}@{}}
+        \toprule
+        \textbf{Changes} & \textbf{Versions} & \textbf{Runs} \\
+         & & \leavevmode{\color{cGray}x 10 x 6} \\
+        \midrule
+        3 & 8 & 480 \\
+        4 & 16 & 960 \\
+        5 & 32 & 1{,}920 \\
+        6 & 64 & 3{,}840 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{4pt}
+      \begin{card}[cBlue]{Rule of thumb}
+        \footnotesize Up to 4 changes: test all versions.\\ 5 to 8: test a half or a quarter.\\ More: first a rough test, then all versions of the 2 or 3 changes that matter.
+      \end{card}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \begin{card}[cTeal]{The trick: test only half of the versions}
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+          \path[use as bounding box] (0,0) rectangle (7.2,-3.35);
+          \node[anchor=base,inner sep=0pt,text=cGray] at (4.75,-0.2) {new prompt and a fourth change};
+          \foreach \k/\t in {0/{old, off},1/{old, on},2/{new, on},3/{new, off}} \node[anchor=base,inner sep=0pt] at (2.85+\k*1.25,-0.62) {\t};
+          \foreach \k/\t in {0/{none, small},1/{none, big},2/{search, big},3/{search, small}} \node[anchor=west,inner sep=0pt] at (0,-1.08-\k*0.62) {\strut\t};
+          \foreach \r in {0,...,3} \foreach \k in {0,...,3}{
+            \pgfmathtruncatemacro{\q}{mod(\r+\k,2)}
+            \ifnum\q=0 \fill[cTeal] (2.27+\k*1.25,-0.8-\r*0.62) rectangle ++(1.16,-0.55); \node[text=white] at (2.85+\k*1.25,-1.075-\r*0.62) {\faCheck};
+            \else \fill[cGray!20] (2.27+\k*1.25,-0.8-\r*0.62) rectangle ++(1.16,-0.55);\fi}
+        \end{tikzpicture}\\[2pt]
+        \footnotesize 8 of 16 versions. Every setting still appears in four of them. The price: some interactions can no longer be told apart.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Half of the versions can be enough, if a rule picks them and not your gut feeling.}
+  \source{Notebook 53, section 8 and stretch exercise A (fractional factorial design)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The table grows quickly. With six changes you need 3,840 scored answers, and every one costs money with a real AI model.\par
+  \textbf{The chessboard:} keep the versions in which an even number of changes is switched on. Then every change is on in four versions and off in four. The average effects can still be compared fairly.\par
+  \textbf{What you must believe:} three changes together do nothing special. In this half, such an effect would look like an average effect.\par
+  \textbf{The one point:} you save runs, and you pay with knowledge. For example, two pairs of changes can now look the same in the data. Statisticians call this plan a fractional factorial design. Tools such as CAFE choose it for you.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Checklist for a fair comparison}{It works for AI systems, and just as well for adverts, prices and web pages.}
+  \app{fair}{stories}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}YL{6.3cm}@{}}
+    \toprule
+     & \textbf{Do this} & \textbf{Otherwise} \\
+    \midrule
+    \textbf{\color{cBlue}1} & Write down the question and the changes first & you find a nice story for every result \\
+    \textbf{\color{cBlue}2} & Ask every version the same questions & easy questions make one version look good \\
+    \textbf{\color{cBlue}3} & Keep everything else as it is & the difference has more than one cause \\
+    \textbf{\color{cBlue}4} & Use one judge and one scale, and check the judge & you compare judges instead of bots \\
+    \textbf{\color{cBlue}5} & Run every version several times & luck chooses the winner \\
+    \textbf{\color{cBlue}6} & Count all runs, also the bad ones & you delete the effect that you are looking for \\
+    \textbf{\color{cBlue}7} & Add questions before you add repeats & the result is true for your ten questions only \\
+    \textbf{\color{cBlue}8} & Calculate the runs and the cost before you start & the bill is a surprise \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Points 1 to 3 cost nothing. They only have to be agreed before the first run.}
+  \source{Notebook 53, sections 1, 4, 5, 6 and Exercise 2. Lab 01, sections 1 and 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Go through the list with an example of the students, for instance two versions of a web page.\par
+  \textbf{The one point:} most unfair comparisons are not made on purpose. They happen because nobody wrote down the rules before the first result was on the table.\par
+  \textbf{Point 3 in the notebook:} the classifier of the feedback assistant is the same in all versions. A part that never changes cannot explain a difference.\par
+  \textbf{Question for the room:} ``Which point does your last comparison break?'' Often it is number 5.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faBalanceScale}{Measure fairly}{the judge, the loops, repeats, ANOVA, the scale}
+
+% ------------------------------------------------------------------
+\begin{frame}{The judge: a fixed scale, and a check by people}
+  \app{rubric}{judge}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabularx}{\textwidth}{@{}cL{3.3cm}Y@{}}
+        \toprule
+         & \textbf{Meaning} & \textbf{The rule in the notebook} \\
+        \midrule
+        \textbf{\color{cGreen}3} & correct & contains the right phrase \\
+        \textbf{\color{cGreen!65!cGray}2} & correct, but incomplete & never given \\
+        \textbf{\color{cGray}1} & vague, but not wrong & ``check the relevant \dots'' \\
+        \textbf{\color{cRed}0} & wrong or misleading & everything else \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{7pt}
+      \begin{graybox}[\strut An example]
+        \footnotesize Question: ``What is the API rate limit?''\\ Reference phrase: ``600 requests per minute''
+      \end{graybox}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{card}[cOrange]{Three kinds of judge}
+        \footnotesize
+        \iconitem{\faGavel}{\textbf{A rule:} free, but misses other words}
+        \iconitem{\faRobot}{\textbf{An AI model:} reads free text, costs money, has its own habits}
+        \iconitem{\faUser}{\textbf{People:} the best measure, but slow}
+      \end{card}
+      \vspace{4pt}
+      \begin{keybox}[\strut Check the judge]
+        \footnotesize People score 50 of the same answers. Krippendorff's alpha compares both: 1 is full agreement, 0 is chance. About 0.8 or more is good.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{A judge is a measuring instrument. Test the instrument before you trust the measurement.}
+  \source{Notebook 53, section 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The scale is called a rubric. Everybody knows it from school: before the exam, the teacher writes down what gives how many points.\par
+  \textbf{The one point:} an AI judge is itself an AI system that can be wrong. Some judges prefer long answers, some prefer the first of two answers. So people score a sample, and you look at how often both agree.\par
+  \textbf{Good to know:} Module 20 looks at judges more closely. Its lab tests several of them for such habits. Notebook 32 shows how to write the prompt for an AI judge.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% tested with the definitions of Notebook 53: prints 480, keyword 2.58, none 1.35, and the same 480 scores as the notebook
+\begin{frame}[fragile]{The whole experiment is three loops}{Shortened from Notebook 53}
+  \app{loop}{repeat}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+\begin{lstlisting}[language=Python]
+names = ["retrieval", "model_size", "prompt_style"]
+configs = [dict(zip(names, c)) for c in itertools.product(
+    ["none", "keyword"], ["small", "large"],
+    ["terse", "grounded"])]          # 8 versions
+rng, rows = random.Random(0), []
+for cfg in configs:
+    for q, item in enumerate(GOLDEN):    # 10 questions
+        for rep in range(6):             # 6 runs each
+            out = run_pipeline(cfg, item, rng)
+            score = keyword_judge(out["answer"], item[2])
+            rows.append({**cfg, "qid": q, "rep": rep,
+                         "score": score, "cost": out["cost"]})
+results = pd.DataFrame(rows)
+print(len(results))                  # 480
+print(results.groupby("retrieval")["score"].mean().round(2))
+# keyword 2.58, none 1.35
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{card}[cOrange]{\texttt{run\_pipeline}}
+        \footnotesize The bot. A version and a question go in, an answer and its cost come out.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\texttt{GOLDEN}}
+        \footnotesize Ten questions, each with the phrase of a right answer.
+      \end{card}
+      \vspace{3pt}
+      \begin{keybox}[\strut With a real bot]
+        \footnotesize Only \texttt{run\_pipeline} changes.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{The table with 480 rows is the result. Everything else is calculated from it.}
+  \source{Notebook 53, sections 2, 3 and 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the loops from the inside to the outside: one run, six times, for ten questions, for eight versions.\par
+  \textbf{The one point:} \texttt{itertools.product} writes down all combinations. It replaces the whole planning on paper.\par
+  \textbf{Good to know:} \texttt{random.Random(0)} fixes the dice. Everybody gets the same 480 answers, so the numbers on the slides can be checked. A real AI model does not have such a switch that you can rely on.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% own simulation with the probabilities and the ANOVA of Notebook 53, 20,000 studies per point (1, 2, 4, 6 runs per question):
+% big model found in 53.8 / 84.3 / 99.0 / 100 per cent, new prompt in 4.3 / 4.6 / 5.3 / 6.2 per cent, interaction in 12 / 19 / 35 / 49 per cent
+% significant prompt effects with 6 runs: size 0.23 on average, 10 per cent with the wrong sign. Notebook 53, Exercise 3 (400 studies): 55 / 86 / 98 per cent
+\begin{frame}{How many repeats? Simulate the study before you pay for it}{A computer repeats the whole study many times. How often does it find the effect (p below 0.05)?}
+  \app{replicas}{repeat}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+        \path[use as bounding box] (0,0.3) rectangle (7.9,-4.55);
+        \foreach \v in {0,25,50,75,100}{
+          \draw[cLine,line width=0.5pt] (0.75,-3.75+\v*0.034) -- (7.8,-3.75+\v*0.034);
+          \node[anchor=east,inner sep=0pt,text=cGray] at (0.6,-3.75+\v*0.034) {\v};}
+        \foreach \x in {1,2,4,6} \node[anchor=base,inner sep=0pt,text=cGray] at (0.45+\x*1.05,-4.1) {\x};
+        \node[anchor=base,inner sep=0pt,text=cGray] at (4.2,-4.5) {runs per question};
+        \node[anchor=base west,inner sep=0pt,text=cGray] at (0.1,0) {effect found, in \% of the studies};
+        \draw[cPurple,line width=1.8pt] (1.5,-3.75+53.8*0.034) -- (2.55,-3.75+84.3*0.034) -- (4.65,-3.75+99.0*0.034) -- (6.75,-3.75+100*0.034);
+        \draw[cOrange,line width=1.8pt] (1.5,-3.75+4.3*0.034) -- (2.55,-3.75+4.6*0.034) -- (4.65,-3.75+5.3*0.034) -- (6.75,-3.75+6.2*0.034);
+        \foreach \x/\v/\t in {1.5/53.8/54,2.55/84.3/84,4.65/99.0/99,6.75/100/100}{\fill[cPurple] (\x,-3.75+\v*0.034) circle (0.09); \node[anchor=north west,inner sep=2.5pt,text=cPurple] at (\x,-3.75+\v*0.034) {\t};}
+        \foreach \x/\v/\t in {1.5/4.3/4,2.55/4.6/5,4.65/5.3/5,6.75/6.2/6}{\fill[cOrange] (\x,-3.75+\v*0.034) circle (0.09); \node[anchor=south,inner sep=3pt,text=cOrange] at (\x,-3.75+\v*0.034) {\t};}
+        \node[anchor=west,inner sep=1pt,fill=white,font=\footnotesize\bfseries,text=cPurple] at (4.0,-1.35) {big model (true effect 0.50)};
+        \node[anchor=west,inner sep=1pt,fill=white,font=\footnotesize\bfseries,text=cOrange] at (3.05,-2.35) {new prompt (true effect 0.04)};
+        \node[anchor=west,inner sep=1pt,fill=white,text=cOrange] at (3.05,-2.72) {luck alone finds about 5};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{keybox}[\strut Big effects]
+        \footnotesize With one run per question, almost half of the studies miss the big model. With four runs, hardly any does.
+      \end{keybox}
+      \vspace{6pt}
+      \begin{badbox}[\strut Small effects look too big]
+        \footnotesize With six runs, only 6 of 100 studies find the new prompt. They report effects of about 0.23 points. The truth is 0.04.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Decide first which effect would matter to you. Then choose enough runs to see it.}
+  \source{Own simulation with the bot of Notebook 53, 20{,}000 studies per point. Exercise 3 has similar results}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The share of studies that find an effect is called power. For the big model it rises quickly. For the new prompt it stays at the level of pure luck.\par
+  \textbf{The one point is the red box:} a study that is too small finds a small effect only when luck helps. So the reported number is too big, and in one of ten such studies it even has the wrong sign.\par
+  \textbf{Good to know:} an interaction needs more runs than an average effect. Even with six runs per question only about half of the simulated studies find the one of slide \aidalecno{lines}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The ANOVA table, column by column}{ANOVA splits the differences between the 480 scores into parts, one for each row.}
+  \app{anova}{effects}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}YM{1.75cm}M{1.1cm}M{1.6cm}M{1.9cm}M{2.5cm}@{}}
+    \toprule
+     & \texttt{sum\_sq} & \texttt{df} & \texttt{F} & \texttt{PR(>F)} & \texttt{partial\_eta\_sq} \\
+    \midrule
+    \leavevmode{\color{cTeal}\icsearch}\ \ Search (\texttt{retrieval}) & 181.3 & 1 & 161.8 & below 0.001 & \textbf{0.26} \\
+    \leavevmode{\color{cPurple}\icmodel}\ \ Model (\texttt{model\_size}) & 50.1 & 1 & 44.7 & below 0.001 & \textbf{0.09} \\
+    \leavevmode{\color{cOrange}\icprompt}\ \ Prompt (\texttt{prompt\_style}) & 7.3 & 1 & 6.5 & 0.011 & \textbf{0.01} \\
+    Question (\texttt{qid}) & 29.8 & 9 & 3.0 & 0.002 & 0.05 \\
+    Search together with model & 9.9 & 1 & 8.9 & 0.003 & 0.02 \\
+    Not explained (\texttt{Residual}) & 522.1 & 466 & & & \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{anovabox}
+    \begin{column}{0.315\textwidth}
+      \begin{infobox}[\strut How much?]
+        \footnotesize \texttt{sum\_sq}: the differences that this row explains
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{warnbox}[\strut Luck?]
+        \footnotesize \texttt{F}: the row against the rest. \texttt{PR(>F)}: the p-value.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[\strut Big?]
+        \footnotesize 181.3 / (181.3 + 522.1) = 0.26\\ 0.01 is small, 0.14 is large
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{The p-value asks: could it be luck? The last column asks: how big is the effect?}
+  \source{Notebook 53, section 6, rounded}
+  \note{\textbf{About 3 minutes, only if somebody asks.} ANOVA means analysis of variance. Why are the 480 scores different? Part of it comes from the search, part from the model, part from the question. The rest is what these rows do not explain, above all chance.\par
+  \textbf{Read one row aloud:} the search has a very small p-value, so it is hardly luck. Its size is 0.26, which counts as large.\par
+  \textbf{Why is the question in the table?} Some questions are harder than others. Without this row the differences would count as noise and hide the effects. The column \texttt{df} is only needed for the calculation.\par
+  \textbf{Good to know:} the code is two lines with \texttt{statsmodels}: \texttt{smf.ols(...).fit()} and \texttt{sm.stats.anova\_lm(...)}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% odds from the shares of right answers: no search 20.8 -> 52.5 per cent (0.263 -> 1.105, factor 4.2), with search 74.2 -> 90.0 per cent (2.87 -> 9.0, factor 3.1)
+% p = 0.49 for the interaction in a logistic model with C(qid) (Notebook 53, section 6: about 0.5)
+\begin{frame}{0, 1, 2, 3 is an order, not a ruler}{Why statisticians are careful with averages of such scores}
+  \app{ordinal}{lines}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \begin{card}[cOrange]{What we know, and what we assume}
+        \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+          \path[use as bounding box] (0,0) rectangle (5.6,-2.55);
+          \node[anchor=base west,inner sep=0pt] at (0,-0.3) {An average assumes equal steps:};
+          \draw[cGray,line width=1.2pt] (0.3,-0.8) -- (5.1,-0.8);
+          \foreach \x/\v in {0.3/0,1.9/1,3.5/2,5.1/3} {\fill[cOrange] (\x,-0.8) circle (0.11); \node[anchor=base,inner sep=0pt] at (\x,-1.2) {\v};}
+          \node[anchor=base west,inner sep=0pt] at (0,-1.72) {The scale promises only the order:};
+          \draw[cGray,line width=1.2pt] (0.3,-2.1) -- (5.1,-2.1);
+          \foreach \x/\v in {0.3/0,1.1/1,4.3/2,5.1/3} {\fill[cOrange] (\x,-2.1) circle (0.11); \node[anchor=base,inner sep=0pt] at (\x,-2.5) {\v};}
+        \end{tikzpicture}
+      \end{card}
+      \vspace{4pt}
+      \begin{infobox}[\strut Models that fit the scale]
+        \footnotesize 0 to 3: ordinal model (CLMM)\\ right or wrong: logistic model
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \footnotesize
+      \textbf{What the big model brings, without and with the search}\\[3pt]
+      \renewcommand{\arraystretch}{1.4}\setlength{\tabcolsep}{4pt}
+      \begin{tabularx}{\textwidth}{@{}YM{1.25cm}M{1.25cm}L{2.35cm}@{}}
+        \toprule
+        \textbf{Scale} & \textbf{without} & \textbf{with} & \textbf{Less useful?} \\
+        \midrule
+        points & +0.9 & +0.4 & \textbf{yes} (p = 0.003) \\
+        odds & x 4.2 & x 3.1 & \textbf{unclear} (p = 0.5) \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{5pt}
+      \begin{warnbox}[\strut Why the two answers differ]
+        \footnotesize Points end at 3. A bot with 2.4 points cannot gain much. Odds are right answers divided by wrong ones. They have no upper end: 74 of 100 is about 3 to 1, 90 of 100 is 9 to 1.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Always say which scale you mean. For the head of finance, points and right answers count.}
+  \source{Notebook 53, section 6 (ordinal caveat). Odds: own calculation from the shares of right answers}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Is the step from ``vague'' to ``incomplete'' as big as the step from ``wrong'' to ``vague''? Nobody has promised that. An average silently assumes it. For a quick look this is fine.\par
+  \textbf{The one point:} an interaction depends on the scale. Both rows of the table are correct. They answer different questions.\par
+  \textbf{What odds are:} right answers divided by wrong answers. 90 right and 10 wrong are odds of 9 to 1.\par
+  \textbf{Good to know:} CAFE chooses the model that fits the scale. If a p-value is close to the limit, trust that model.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faCoins}{Read and decide}{p-value, ten questions, traps, frontier, lab, CAFE}
+
+% ------------------------------------------------------------------
+\begin{frame}{What a p-value says, and what it does not say}{Example: the new prompt, measured effect 0.25 points, p = 0.01}
+  \app{pvalue}{chance}
+  \begin{columns}[T,onlytextwidth]\eqboxes{pvaluebox}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[\strut\faCheck\ \ It says]
+        \small Suppose the new prompt does nothing. Then about \textbf{1 of 100} studies would still show a difference of 0.25 points or more, up or down.\\[4pt]
+        So the result would be a surprise.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{badbox}[\strut\faTimes\ \ It does not say]
+        \small ``The prompt works with 99 per cent certainty.''\\[3pt]
+        ``The effect is big.''\\[3pt]
+        ``The next study will show the same.''\\[3pt]
+        ``It also works for other questions.''
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{pvalueboxb}
+    \begin{column}{0.44\textwidth}
+      \begin{infobox}[\strut Above 0.05?]
+        \footnotesize Then the study has not shown an effect. It has not shown that there is none. Perhaps it was too small.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{graybox}[\strut Why 0.05?]
+        \footnotesize It is only a convention. If you test 20 changes that do nothing, on average one of them is ``significant''.
+      \end{graybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Report two numbers: how big the effect is, and how surprising it would be without an effect.}
+  \source{Notebook 53, section 6. The new prompt: p = 0.011}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Compare it with a court. The p-value asks: how strange is the evidence if the person is innocent? It does not tell you how likely it is that the person is guilty.\par
+  \textbf{The one point:} the p-value describes how surprising the data are. It gives no probability for the change itself.\par
+  \textbf{In the lecture} we had a p-value of 0.01, and the true effect was almost zero. Nothing went wrong. Rare things happen from time to time.\par
+  \textbf{Question for the room:} ``A shop tests 40 colours for a button. Two are significant. What do you think?'' Two of 40 is just what luck gives.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% difference with minus without the search, for each question (own calculation from the 480 runs, 24 answers on each side)
+\begin{frame}{Ten questions are not 480 questions}{How much does the search help for each single question? Difference in points}
+  \app{mixed}{chance}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.51\textwidth}
+      \begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+        \path[use as bounding box] (0,0.05) rectangle (7.4,-4.95);
+        \foreach \v/\t in {0/0,1/1,2/2}{\draw[cLine,line width=0.5pt] (2.0+\v*2.2,0) -- ++(0,-4.4); \node[anchor=base,inner sep=0pt,text=cGray] at (2.0+\v*2.2,-4.75) {\t};}
+        \foreach \i/\n/\v/\c in {0/export/1.42/cTeal,1/sso/1.54/cTeal,2/api\_limit/1.25/cTeal,3/refund/1.08/cTeal,4/import/1.75/cTeal,5/retention/0.96/cTeal,6/webhook/0.58/cRed,7/sandbox/1.54/cTeal,8/billing/0.08/cRed,9/mobile/2.08/cTeal}{
+          \node[anchor=west,inner sep=0pt] at (0,-0.22-\i*0.44) {\strut\n};
+          \fill[\c] (2.0,-0.06-\i*0.44) rectangle ++(\v*2.2,-0.32);
+          \node[anchor=west,inner sep=1pt,fill=white,text=\c] at (2.06+\v*2.2,-0.22-\i*0.44) {\v};}
+        \foreach \x/\y in {4.05/-2.86,2.95/-3.74} \node[anchor=west,inner sep=1pt,fill=white,text=cRed,font=\footnotesize\bfseries] at (\x,\y) {\strut search finds no page};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.455\textwidth}
+      \begin{infobox}[\strut The simple check]
+        \footnotesize Take one number per question and test these ten numbers. The search and the big model stay below p = 0.001, the new prompt gets \mbox{p = 0.02}.
+      \end{infobox}
+      \vspace{8pt}
+      \begin{card}[cTeal]{The complete version: a mixed model}
+        \footnotesize It gives every question its own starting level, because some questions are harder (random intercept). It can also let the effect differ from question to question (random slope).
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Six runs of one question are still one question. To speak about new ones, add questions.}
+  \source{Notebook 53, section 6. Differences for each question: own calculation from the 480 runs}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Every bar compares 24 answers with the search and 24 answers without it. For ``billing'' the search is useless. The customer writes ``currencies'', the page says ``EUR, USD or GBP''. No word is the same. For ``webhook'' the search finds nothing either, so its 0.58 points are pure luck.\par
+  \textbf{The one point:} the average of 1.23 points hides these two cases. Always look at the single questions too. They show what to repair next.\par
+  \textbf{Good to know:} CAFE uses such mixed models. The notebook fits one with a random intercept in a single line of code.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% both listings tested with the data of the notebooks: 1.229 -> 0.562 (Notebook 53); prompt p 0.2644 -> 0.0076 (Lab 01, Exercise 2)
+\begin{frame}[fragile]{Two analyses that run without an error and are wrong}
+  \app{traps}{truth}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \small\textbf{\color{cRed}1\ \ Throw the bad answers away}\par\vspace{2pt}
+\begin{lstlisting}[language=Python]
+good = results[results["score"] > 0]
+good.groupby("retrieval")["score"].mean()
+\end{lstlisting}
+      \vspace{2pt}
+      \footnotesize
+      \begin{tabularx}{\textwidth}{@{}YM{2.6cm}@{}}
+        \toprule
+        & \textbf{Effect of the search} \\
+        \midrule
+        all 480 answers & 1.23 points \\
+        without the 107 zeros & \textbf{\color{cRed}0.56 points} \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{5pt}
+      \begin{badbox}[\strut What went wrong]
+        \footnotesize The search turns zeros into threes. Whoever removes the zeros removes the work of the search.
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small\textbf{\color{cRed}2\ \ Copy the rows to get more data}\par\vspace{2pt}
+\begin{lstlisting}[language=Python]
+single = results[results["rep"] == 0]
+cheap = pd.concat([single] * 5)
+\end{lstlisting}
+      \vspace{2pt}
+      \footnotesize
+      \begin{tabularx}{\textwidth}{@{}YM{2.6cm}@{}}
+        \toprule
+        & \textbf{p, new prompt} \\
+        \midrule
+        160 real runs & 0.26 \\
+        the same runs, copied 5 times & \textbf{\color{cRed}0.008} \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{5pt}
+      \begin{badbox}[\strut What went wrong]
+        \footnotesize Copies contain nothing new. The calculation believes in 800 answers, but there are only 160.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Never filter by the result. And only new runs count as repeats.}
+  \source{Left: Notebook 53, Exercise 2. Right: Lab 01, Exercise 2 (the feedback assistant)}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Both programs run, both print a table, and both tables look good. No error message warns you.\par
+  \textbf{Case 1 in daily life:} ``We only asked customers who stayed with us.'' Then everybody is satisfied. Statisticians call it selection bias.\par
+  \textbf{Case 2 in daily life:} one customer complains five times, and the report counts five unhappy customers. For AI systems: the judge scores the same stored answer five times.\par
+  \textbf{Question for the room:} ``Which of the two is harder to notice in a report?'' Usually the first one, if the report does not say how many answers were removed.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% tested with the 480 runs of Notebook 53, also with half the price for the big model
+\begin{frame}[fragile]{Find the frontier with a few lines of Python}{A version stays only if no other one is at least as good and costs no more.}
+  \app{pareto}{money}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.525\textwidth}
+\begin{lstlisting}[language=Python]
+summary = results.groupby(
+    ["retrieval", "model_size", "prompt_style"],
+    as_index=False).agg(quality=("score", "mean"),
+                        cost=("cost", "mean"))
+
+def pareto_frontier(df):
+    best, keep = -1, []
+    df = df.sort_values(["cost", "quality"],
+                        ascending=[True, False])
+    for _, row in df.iterrows():
+        if row["quality"] > best:
+            keep.append(row)
+            best = row["quality"]
+    return pd.DataFrame(keep)
+
+print(pareto_frontier(summary).round(2))
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.18}
+      \begin{tabularx}{\textwidth}{@{}YM{0.95cm}M{0.85cm}@{}}
+        \toprule
+        \textbf{These five stay} & \textbf{Points} & \textbf{Cost} \\
+        \midrule
+        none, small, terse & 0.83 & 0.20 \\
+        keyword, small, terse & 2.28 & 0.25 \\
+        keyword, small, grounded & 2.52 & 0.35 \\
+        keyword, large, terse & 2.70 & 1.05 \\
+        keyword, large, grounded & 2.82 & 1.15 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{6pt}
+      \begin{infobox}[\strut If the big model gets cheaper]
+        \footnotesize At half the price (0.5 instead of 1 credit) the same five versions stay. You need no new runs to see this.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{A price change moves the points left or right. The quality stays as it was measured.}
+  \source{Notebook 53, section 7 and its quick exercise ``The price drop''}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Sort the versions from cheap to expensive and go through the list. Keep a version if it is better than everything before it. Five of the eight survive.\par
+  \textbf{The one point:} the frontier is a menu. It does not say which dish to order. For that you need the value of a right answer or a budget.\par
+  \textbf{Good to know:} the averages are estimates. If a version is only just below the frontier, do not throw it away because of 0.05 points. The three red versions in the lecture are far below.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The lab: three proposals, tested before the release}{The feedback assistant: 8 versions, 20 messages, 5 runs each, 800 scored answers (simulated)}
+  \app{lab}{otherbot}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{@{}L{2.8cm}L{3.5cm}L{2.45cm}M{1.1cm}Y@{}}
+    \toprule
+    \textbf{Proposal} & \textbf{In the lab} & \textbf{Price} & \textbf{Effect} & \textbf{Result} \\
+    \midrule
+    \leavevmode{\color{cPurple}\icmodel}\ \ bigger model & \texttt{model\_tier}: small, large & 4 times per call & \textbf{+0.99} & by far the biggest effect \\
+    \leavevmode{\color{cTeal}\icsearch}\ \ deeper search & \texttt{retrieval\_k}: 2, 5 & more text to read & \textbf{+0.41} & only with the big model \\
+    \leavevmode{\color{cOrange}\icprompt}\ \ detailed prompt & \texttt{prompt\_style} & more text to read & \textbf{+0.31} & small and almost free \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{labbox}
+    \begin{column}{0.36\textwidth}
+      \begin{warnbox}[\strut The interaction]
+        \footnotesize Five pages instead of two bring\\ +0.71 with the big model,\\ +0.11 with the small one. It gets lost in the extra pages.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.605\textwidth}
+      \begin{keybox}[\strut Three ways to decide]
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabularx}{\textwidth}{@{}Ycc@{}}
+           & {\color{cGray}points} & {\color{cGray}credits} \\
+          the best version, whatever it costs & 2.76 & 1.22 \\
+          \textbf{the cheapest within 0.2 points of the best} & \textbf{2.62} & \textbf{1.14} \\
+          the best one up to 0.60 credits (homework) & ? & ? \\
+        \end{tabularx}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Write down the rule for the decision before you see the numbers.}
+  \source{Lab 01, sections 1, 6, 7 and 8}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The lab chooses the middle row: the big model, five pages, the old short prompt. The best version is only 0.14 points better, and this study cannot tell that from luck.\par
+  \textbf{The answer to the homework:} small model, five pages, detailed prompt, 1.59 points at 0.47 credits. The cap costs 1.17 points.\par
+  \textbf{The one point:} the deeper search looks like a cheap idea, but with the small model it brings almost nothing.\par
+  \textbf{Good to know:} for new messages the effect of the deeper search is less certain (\mbox{p = 0.04}). Only 7 of the 20 messages gain the right page.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% commands from Notebook 53, section 8 and the README; CAFE is not installed in the course environment, so they were not run here
+\begin{frame}{What CAFE does for you}{Compound-AI Factorial Evaluation: free, open software. As of December 2026}
+  \app{cafecode}{cafe}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}L{4.9cm}L{4.1cm}Y@{}}
+    \toprule
+    \textbf{By hand in the notebook} & \textbf{With CAFE} & \textbf{What you gain} \\
+    \midrule
+    \texttt{itertools.product} & \texttt{factors=[...]} & also plans with half of the versions \\
+    \texttt{run\_pipeline(config, item, rng)} & \texttt{run(config, item)} & your bot stays a black box \\
+    \texttt{keyword\_judge} & \texttt{cafe.LLMJudge(model=...)} & AI judges, and scores by people \\
+    \texttt{for rep in range(6)} & \texttt{replications=6} & many runs at once, crash-safe \\
+    ANOVA with \texttt{statsmodels} & \texttt{study.evaluate()} & a model that fits the scale \\
+    \texttt{pareto\_frontier()} & calculated automatically & also for time and tokens \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{cafebox}
+    \begin{column}{0.5\textwidth}
+      \begin{graybox}[\strut Install and try (no key needed)]
+        \ttfamily\footnotesize pip install "cafe-core[all]"\\ cafe doctor\\ cafe run example
+      \end{graybox}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{warnbox}[\strut Before you start]
+        \footnotesize It needs Python 3.11 or newer and the free program R with two packages. All steps are in the README.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{First build the study by hand once. Then let the tool do the routine work.}
+  \source{Notebook 53, section 8, and the README of Module 18}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The middle column shows that nothing new happens. Every line of the tool replaces a piece that the students have written themselves in the notebook.\par
+  \textbf{The one point:} with the tool nobody forgets the repeats or picks the wrong statistical model. That is worth more than the speed.\par
+  \textbf{Good to know:} CAFE also has a web application for teams that do not want to program. The README links to a demo that runs in the browser. The lecturer of this course is one of the authors.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{the words of this lecture, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{ANOVA}{Splits the differences between results into parts.}{\applink{anova}}}
+          {\term{Judge}{Gives every answer a score: a rule, an AI or a person.}{\applink{rubric}}}
+  \vfill
+  \pairrow{\term{Confounded}{Mixed together, so nobody can find the cause.}{\applink{fair}}}
+          {\term{Main effect}{How much a change brings on average.}{\applink{anova}}}
+  \vfill
+  \pairrow{\term{Configuration}{One version: one setting for every change.}{\applink{versions}}}
+          {\term{Pareto frontier}{Versions that nothing beats on cost and quality.}{\applink{pareto}}}
+  \vfill
+  \pairrow{\term{Factor}{Something that you change on purpose in a test.}{\applink{versions}}}
+          {\term{p-value}{How often luck alone gives a difference this big.}{\applink{pvalue}}}
+  \vfill
+  \pairrow{\term{Full factorial design}{A test plan with all combinations.}{\applink{runs}}}
+          {\term{Replication}{The same test again, with new runs.}{\applink{replicas}}}
+  \vfill
+  \pairrow{\term{Interaction}{The effect of one change depends on another one.}{\applink{ordinal}}}
+          {\term{Rubric}{A fixed scale: what gets how many points.}{\applink{rubric}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} a main effect is an average over all situations. An interaction says that the average hides something, because the situations differ.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{New price, new advert, new shop window, all in May. Sales rise. Which one did it?}}
+          {\question{5}{The big model brings 0.9 points without the search and 0.4 with it. ``How good is it?''}}
+  \pairline
+  \pairrow{\question{2}{Three changes bring 1 point each when tested alone. Together they bring 1.5. What happened?}}
+          {\question{6}{A change that does nothing: can its p-value be below 0.05? How often?}}
+  \pairline
+  \pairrow{\question{3}{Four changes with two settings, 20 questions, 5 runs each. How many versions, how many answers?}}
+          {\question{7}{Version A: 2.1 points, 3 credits. Version B: 2.4 points, 2 credits. What do you do with A?}}
+  \pairline
+  \pairrow{\question{4}{A colleague ran every version once. Version C wins. What do you say?}}
+          {\question{8}{A change costs 30 credits more for 100 questions and brings 10 more right answers. Do you take it?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a decision and a reason. In question 8 the best answers ask a question back.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{Nobody can say. The three changes are confounded. Next time test the combinations.}{\applink{fair}}}
+          {\answer{5}{It depends on the search. That is an interaction, so give both numbers.}{\applink{ordinal}}}
+  \pairline
+  \pairrow{\answer{2}{They overlap: they probably repair the same mistakes. Single tests count them more than once.}{\applink{runs}}}
+          {\answer{6}{Yes, in about 5 of 100 studies. That is why small effects need a second study.}{\applink{pvalue}}}
+  \pairline
+  \pairrow{\answer{3}{2 x 2 x 2 x 2 = 16 versions. 16 x 20 x 5 = 1,600 scored answers.}{\applink{growth}}}
+          {\answer{7}{Forget it. B costs less and scores more. A is not on the Pareto frontier.}{\applink{pareto}}}
+  \pairline
+  \pairrow{\answer{4}{Run it several more times. With one run each, luck chooses the winner.}{\applink{replicas}}}
+          {\answer{8}{One more right answer costs 3 credits. Take it if a right answer is worth more to you.}{\applink{versions}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 6 is the best one for a discussion.} Many students think that a small p-value proves an effect. Remind them of the new prompt: p = 0.01, and almost no true effect.\par
+  \textbf{A follow-up to question 3:} ``One answer costs 0.02 euros. What does the study cost?'' 32 euros, plus the judge.}
+\end{frame}
+
+\end{document}

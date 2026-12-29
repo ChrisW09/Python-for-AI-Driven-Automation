@@ -1,0 +1,1338 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Deep Learning with PyTorch -- lecture deck for Module 6 (folder 06_pytorch)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from Notebooks 20 to 22 (synthetic data, PyTorch 2.12). Values that the notebooks
+% do not print were calculated with their code. A comment at the slide says so.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\tikzset{
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+  tk/.style={cGray!70,line width=0.6pt},
+  tkx/.style={anchor=north,inner sep=4pt,font=\footnotesize,text=cGray},
+  tky/.style={anchor=east,inner sep=4pt,font=\footnotesize,text=cGray},
+  axl/.style={anchor=base,inner sep=0pt,font=\footnotesize,text=cGray},
+  t/.style={anchor=base west,inner sep=0pt,font=\normalsize},
+  tr/.style={anchor=base east,inner sep=0pt,font=\normalsize},
+  tc/.style={anchor=base,inner sep=0pt,font=\normalsize},
+}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}   % right-aligned column that wraps
+% The trained churn network of Notebook 20, section 8: one digit per connection, one group per neuron.
+% 0 = weak, 1 = medium and negative, 2 = medium and positive, 3 = strong and negative, 4 = strong and positive
+\newcommand{\netA}{240400002,320000000,000002100,023412010,040000042,040233000,200020030,000211120,233114023,120400100,002210200,310010003,330003000,300010110,030022320,001002123,004221010,023000040,010014011,020001023,000120200,000240000,001040000,000003102,204012301,442111202,200011000,010100003,000320020,121000003,030241304,101000012}
+\newcommand{\netB}{10000111100001010000000100201000,22120022200210003022320042210042,00032100010103200240030012004021,00010000000300200000010032024000,00030000000321404100402000140000,20000040420210000200100240010020,01034320000143222040002012020001,20220000020000020220100000011240,00012022013320220000032030000000,24203020400410001002340042003000,00223020002000021002121020000020,00100010001000000002200002042001,00023000202400001202320000233222,00020022002012001020140200011240,04021020002000001022140240233002,01012320031343404240200004002001,31010300031303202440000202240021,02200102200000000002040000010040,10034040001123044040000032004000,03423001020030103011140140201040,01030020010343402242232230022000,03432323010303002241032204400233,20000040000410003202100020211040,00003042020202021202303000010440,00023040022232123202040002000440,00000122200410000200020020030002,00000002222412003000122220200000,00100020400230003004020042210420,20001020202410000020020200000200,02001002022002100204100022100420,00001041404400023002341022230242,00200000000230023202040240200020}
+\newcommand{\netC}{00204140401001002023041101000000}
+\makeatletter
+\newcount\neti \newcount\netj
+% \netlayer{groups}{x1}{y1}{step1}{x2}{y2}{step2}{digit}{style}: draws all connections with this digit
+\newcommand{\netlayer}[9]{\neti=0 \@for\netrow:=#1\do{\netj=0
+  \expandafter\@tfor\expandafter\netc\expandafter:\expandafter=\netrow\do{%
+    \ifnum\netc=#8\relax\draw[#9] (#2,{#3-\the\netj*#4}) -- (#5,{#6-\the\neti*#7});\fi\advance\netj1\relax}%
+  \advance\neti1\relax}}
+\makeatother
+% \netdraw{style}{digit}: 9 inputs, 32 and 32 neurons, 1 output, at the positions used on the first slide
+\newcommand{\netdraw}[2]{\netlayer{\netA}{5.45}{-0.55}{0.41}{7.1}{-0.31}{0.121}{#2}{#1}%
+  \netlayer{\netB}{7.1}{-0.31}{0.121}{9.0}{-0.31}{0.121}{#2}{#1}\netlayer{\netC}{9.0}{-0.31}{0.121}{10.55}{-2.2}{0}{#2}{#1}}
+% data of Notebook 20: 80 weeks (section 5) and 120 weeks (section 7), ad spend in 100 euros / sign-ups
+\newcommand{\weeksline}{7.74/97.9,4.39/68.9,8.59/102.8,6.97/84.8,0.94/44.4,9.76/106.0,7.61/86.1,7.86/97.9,1.28/46.2,4.50/71.6,3.71/68.8,9.27/107.6,6.44/89.1,8.23/97.0,4.43/68.5,2.27/55.4,5.55/68.7,0.64/35.8,8.28/90.0,6.32/78.2,7.58/95.5,3.55/59.4,9.71/105.7,8.93/110.3,7.78/92.3,1.95/58.0,4.67/67.1,0.44/41.8,1.54/45.1,6.83/85.8,7.45/97.2,9.68/97.4,3.26/65.4,3.70/67.4,4.70/69.3,1.89/44.6,1.30/49.5,4.76/70.1,2.27/57.3,6.70/87.0,4.37/80.2,8.33/96.9,7.00/82.9,3.12/62.9,8.32/99.6,8.05/104.5,3.87/72.1,2.88/62.3,6.82/96.6,1.40/42.7,2.00/50.2,0.07/35.0,7.87/92.7,6.65/78.3,7.05/93.2,7.81/93.3,4.59/63.3,5.69/73.7,1.40/51.7,1.15/53.0,6.68/98.8,4.71/90.5,5.65/82.1,7.65/87.6,6.35/71.6,5.54/80.4,5.59/74.3,3.04/58.8,0.31/38.5,4.37/69.7,2.15/61.4,4.09/69.5,8.53/98.8,2.34/50.2,0.58/34.0,2.81/56.8,2.94/60.2,6.62/96.9,5.57/79.8,7.84/100.8}
+\newcommand{\weeksbend}{9.16/88.2,2.30/66.4,0.37/20.2,5.55/84.1,3.71/70.0,8.30/83.4,8.08/92.4,3.17/69.5,9.53/90.7,2.91/58.7,5.15/84.8,2.56/63.4,9.36/84.2,1.65/45.2,0.45/17.5,4.35/77.5,9.92/87.8,8.92/88.0,7.49/85.9,8.91/89.0,8.93/94.3,5.19/71.0,3.16/67.3,7.72/87.9,6.62/86.6,3.74/71.8,0.94/24.1,7.47/88.2,2.62/69.3,9.37/82.5,2.41/63.0,1.23/36.9,8.31/87.6,1.53/40.6,1.79/48.5,5.99/89.1,8.75/90.6,1.96/59.7,3.10/72.4,7.77/89.0,9.72/95.8,5.01/82.3,1.44/46.2,0.14/4.3,2.30/58.2,1.32/37.5,6.78/89.7,1.22/33.3,5.06/83.9,6.94/85.3,5.81/88.1,2.00/56.4,8.04/94.9,7.15/89.3,7.39/80.5,1.31/39.8,1.24/33.7,9.28/86.5,3.98/81.0,3.01/69.3,4.89/77.2,6.63/81.4,9.56/88.9,2.86/60.3,9.25/85.9,0.25/10.8,5.55/87.2,6.34/87.2,1.06/25.0,1.40/43.4,4.19/76.6,9.66/90.5,5.96/90.3,9.33/80.4,8.04/85.2,4.67/81.4,7.85/81.0,0.18/12.8,1.09/36.4,8.29/91.2,7.97/85.2,2.33/61.7,5.31/86.0,6.06/85.0,8.68/89.1,6.03/85.1,4.13/72.5,3.74/72.7,4.26/76.1,6.52/86.7,8.67/92.2,4.54/74.1,2.48/60.0,2.37/64.9,7.46/83.9,8.17/84.4,1.05/34.8,0.67/26.7,5.94/83.8,1.46/48.7,8.25/91.2,3.10/71.1,1.44/45.1,9.21/97.9,1.66/46.4,2.85/57.0,1.54/51.3,1.15/34.6,0.21/8.6,0.55/25.1,1.75/42.6,0.53/14.2,5.91/77.3,6.81/82.6,3.94/76.4,3.18/70.6,5.05/81.8,8.75/82.6,8.51/78.8,0.43/16.2}
+
+\title[Deep Learning with PyTorch]{Deep Learning\\ with PyTorch}
+\subtitle{What happens behind the fit button, how to train a network well, and when it is worth it}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{6}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Deep Learning with PyTorch (Module 6)},pdfsubject={Lecture slides for Module 6 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={deep learning, neural networks, PyTorch, training loop, overfitting, embeddings},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 20 in Colab in a second window. At the end you show section 5, where a line fits itself to the data.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~1.\par
+\textbf{What the students need:} Module 5, that is, training and test data, overfitting and the ROC AUC score. No mathematics beyond percentages and a straight line.\par
+\textbf{What this lecture does:} it explains the ideas with pictures and with the results of the notebooks. There are no formulas. The code is in Notebooks 20 to 22, and the appendix has the technical terms.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+% 88 per cent: calculated with the code of Notebook 20, section 8 (solution of the last quick exercise: 0.885)
+\begin{frame}{What happens when you press \texttt{fit}?}{In Module 5, one line of code was enough. Today we look inside.}
+  \slide{press}\details{layer}
+  \begin{canvas}{5.0}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (4.3,-4.9);
+      \fill[cNavy!6] (0,0) rectangle (4.3,-4.9); \fill[cNavy] (0,0) rectangle (4.3,-0.8);\end{scope}
+    \node[t,text=white,font=\normalsize\bfseries] at (0.3,-0.53) {A new customer};
+    \foreach \l/\v [count=\i from 0] in {Plan/Free,With us for/4 months,Support tickets/7,Satisfaction/\minus20,Last login/60 days ago}{
+      \node[t,text=cGray] at (0.3,-1.5-\i*0.74) {\l};
+      \node[tr,font=\normalsize\bfseries] at (4.05,-1.5-\i*0.74) {\v};}
+    \draw[barr] (4.4,-2.2) -- ++(0.65,0);
+    \foreach \k/\s in {0/{cGray!16,line width=0.12pt},1/{cBlue!32,line width=0.2pt},2/{cOrange!34,line width=0.2pt},3/{cBlue!85,line width=0.35pt},4/{cOrange!90,line width=0.35pt}}{
+      \expandafter\netdraw\expandafter{\s}{\k}}
+    \foreach \j in {0,...,8}{\fill[cNavy] (5.45,-0.55-\j*0.41) circle (2.1pt);}
+    \foreach \j in {0,...,31}{\fill[cNavy] (7.1,-0.31-\j*0.121) circle (1.3pt);\fill[cNavy] (9.0,-0.31-\j*0.121) circle (1.3pt);}
+    \fill[cOrange] (10.55,-2.2) circle (3.4pt);
+    \node[tc,font=\normalsize\bfseries,text=cNavy] at (8.0,-4.72) {1,409 adjustable numbers};
+    \draw[barr] (10.85,-2.2) -- ++(0.65,0);
+    \fill[cOrange!10,rounded corners=6pt] (11.7,-0.45) rectangle (14.7,-3.95);
+    \node[tc,font=\fontsize{28}{28}\selectfont\bfseries,text=cOrange] at (13.2,-1.85) {88\,\%};
+    \node[tc] at (13.2,-2.55) {risk of leaving};
+    \node[tc,text=cGreen!85!black,font=\normalsize\bfseries] at (13.2,-3.4) {\faPhone\ \ call list};
+  \end{canvas}
+  \punch{Nobody typed in these \textbf{1,409 numbers}. The network \textbf{found them itself}. How?}
+  \source{Notebook 20, section 8. The picture shows the trained network: every line is one number}
+  \note{\textbf{About 3 minutes.} This is the customer from the last quick exercise of section 8 in Notebook 20. In Module 5 a model gave us a risk like this, and we never asked how. In the middle you see the real network of the notebook after its training. Every line is one number. Orange lines raise the signal, blue lines lower it.\par
+  \textbf{The point:} a neural network is not a brain. It is a long list of numbers that are multiplied and added.\par
+  \textbf{Question for the room:} ``Who could choose these 1,409 numbers by hand?'' Nobody. So how does the computer find them? This is Part~1.\par
+  \textbf{Good to know:} the picture has 1,344 lines. The other 65 numbers are one starting value for each neuron (appendix \aidaid{layer}). Whether a call pays off is a question of costs, see Module 5. The data is synthetic.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: open the box, train it well, use it wisely}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faBrain}{How a network learns}{neurons, errors\\ and many small steps}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faChartLine}{Train it well}{notice learning by heart\\ and stop in time}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faBriefcase}{In practice}{a fair race, and when\\ a network is worth it}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} three notebooks about this company}
+  \end{canvas}
+  \punch{The lecture introduces the \textbf{ideas}. In the notebooks you \textbf{practise} them.}
+  \note{\textbf{About 1 minute.} Part~1 opens the box: what is a neuron, and how does a network find its numbers? Part~2 is about good training. A network can learn everything by heart, and we have to notice it. Part~3 asks the business question: when is all this worth the effort?\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.\par
+  The three notebooks follow the same order: 20 (the machine), 21 (the craft) and 22 (the use in business).}
+\end{frame}
+
+% ==================================================================
+\section{How a network learns}
+\partnote{\textbf{This part: about 16 minutes.} It needs no mathematics beyond a straight line. One idea carries it: the network makes its error a little smaller, again and again.\par
+\textbf{Start with a question:} ``How did you learn to throw a ball into a basket?'' Throw, look how far off it was, correct a little, throw again. Nobody solved an equation. A network learns in the same way.\par
+\textbf{If time is short:} leave out slide \aidalecno{linefit}. The slides that must stay are \aidalecno{bend} and \aidalecno{loop} (the training loop).}
+\partslide[cBlue]{\faBrain}{Guess, look at the error, correct a little. Then again.}{%
+  \goal{Say what a single neuron does}%
+  \goal{Explain learning as a walk downhill}%
+  \goal{Name the five steps of the training loop}}
+
+% ------------------------------------------------------------------
+% points: value (scaled) x weight of the one-layer network of Notebook 20, stretch exercise D, for the customer of slide 1; calculated with its code
+\begin{frame}{One neuron works like a scorecard}{Our new customer again, judged by a network with only one neuron. The arrows show the points.}
+  \slide{neuron}\details{layer}
+  \begin{canvas}{4.95}
+    \foreach \x/\t in {5.95/weigh,8.75/add up,13.2/answer}{\node[tc,font=\normalsize\bfseries,text=cBlue] at (\x,-0.28) {\t};}
+    \foreach \l/\v/\p/\w/\c [count=\i from 0] in {Satisfaction/\minus20/+1.99/4.6/cOrange,Support tickets/7/+1.04/2.4/cOrange,Months with us/4/+0.55/1.3/cOrange,Days without a login/60/+0.44/1.0/cOrange,Everything else//\minus0.63/1.5/cTeal}{
+      \fill[cGrayL,rounded corners=4pt] (0,-0.6-\i*0.87) rectangle ++(4.5,-0.74);
+      \node[t] at (0.25,-1.08-\i*0.87) {\l};
+      \node[tr,font=\normalsize\bfseries] at (4.3,-1.08-\i*0.87) {\v};
+      \draw[\c!55,line width=\w pt] (4.6,-0.97-\i*0.87) -- (8.75,-2.71);
+      \node[anchor=center,fill=white,inner sep=2pt,font=\normalsize\bfseries,text=\c!90!black] at (5.75,{-0.97-\i*0.87+(\i-2)*0.24}) {\p};}
+    \node[circle,fill=cBlue,text=white,minimum size=2.0cm,inner sep=0pt,align=center] (n) at (8.75,-2.71) {{\fontsize{19}{19}\selectfont\bfseries 3.39}\\[-1pt]{\small points}};
+    \draw[barr] (9.9,-2.71) -- ++(1.45,0);
+    \fill[cOrange!10,rounded corners=6pt] (11.7,-1.35) rectangle (14.7,-4.05);
+    \node[tc,font=\fontsize{28}{28}\selectfont\bfseries,text=cOrange] at (13.2,-2.75) {97\,\%};
+    \node[tc] at (13.2,-3.35) {risk of leaving};
+    \node[tc,font=\small,text=cGray] at (13.2,-3.83) {0 points are 50\,\%};
+  \end{canvas}
+  \punch{The \textbf{weights} decide how many points a value brings. They are what the network \textbf{learns}.}
+  \source{Notebook 20, stretch exercise D: the weights of the one-layer network, applied to the customer of slide \aidalecno{press}}
+  \note{\textbf{About 3 minutes.} Read from left to right. Every value of the customer is put on a common scale and multiplied by its weight. This gives points. Very unhappy: almost 2 points for ``will leave''. Seven tickets: 1 point. The neuron adds the points up and turns the sum into a probability. Zero points would be 50 per cent. A bank rates borrowers with a very similar card.\par
+  \textbf{The point:} a neuron can only weigh, add and answer. The weights are learned from past customers.\par
+  \textbf{Question for the room:} ``You know this model already. What was it called in Module 5?'' Logistic regression.\par
+  \textbf{Good to know:} here we get 97 per cent, on slide \aidalecno{press} it was 88. These are two different models with the same message. ``Everything else'' stands for the revenue, the plan and the starting value.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Many neurons can bend the line}{A new question from the same company: how many people sign up if we spend more on ads?}
+  \slide{bend}\details{layer}
+  \begin{canvas}{4.9}
+    \begin{scope}[shift={(1.15,-4.15)},x=0.8cm,y=0.0375cm]
+      \foreach \g/\l in {0/0,50/50,100/100}{\draw[cLine,line width=0.5pt] (0,\g) -- (10.2,\g);\node[tky] at (0,\g) {\l};}
+      \foreach \g/\l in {0/0,5/500,10/{1,000}}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\l};}
+      \draw[axis] (0,0) -- (10.5,0); \draw[axis] (0,0) -- (0,110);
+      \foreach \x/\y in \weeksbend {\fill[cBlue!45] (\x,\y) circle (1.5pt);}
+      \draw[cGray,line width=2.2pt] (0,33.7) -- (10,104.4);
+      \draw[cBlue,line width=2.6pt,line join=round] plot coordinates {(0.00,11.3)(3.25,75.8)(10.00,90.6)};
+      \node[t,font=\normalsize\bfseries,text=cGray] at (5.1,55) {one neuron};
+      \node[tr,font=\normalsize\bfseries,text=cBlue] at (3.0,83) {33 neurons};
+      \node[axl] at (5,-21) {ad spend per week in euros};
+      \node[axl,rotate=90] at (-1.05,52) {sign-ups};
+    \end{scope}
+    \node[t,text=cGray] at (10.1,-0.4) {Typical error in sign-ups};
+    \foreach \y/\c/\n/\t/\s in {-0.75/cGray/11/One neuron/{weighs and adds},-2.75/cBlue/5/33 neurons/{can add bends}}{
+      \fill[\c!10,rounded corners=6pt] (10.1,\y) rectangle ++(4.6,-1.75);
+      \node[tc,font=\fontsize{28}{28}\selectfont\bfseries,text=\c] at (10.82,\y-1.2) {\n};
+      \node[t,font=\normalsize\bfseries] at (11.62,\y-0.75) {\t};
+      \node[t,font=\small,text=cGray] at (11.62,\y-1.25) {\s};}
+  \end{canvas}
+  \punch{Weighing and adding gives a straight line. \textbf{Several layers} of neurons can \textbf{bend} it.}
+  \source{Notebook 20, section 7. Synthetic data of 120 weeks. Typical error: root of the mean squared error}
+  \note{\textbf{About 3 minutes.} Each point is one week. The first euros bring many new customers. Later, more money hardly helps. A straight line cannot show this, however long you train it. The network with 33 neurons can. Every neuron inside can switch itself on or off at one point, and there the line gets a bend.\par
+  \textbf{The point:} in Module 5 you built better columns by hand. The layers of a network build their own. ``Deep'' learning only means: several layers.\par
+  \textbf{Question for the room:} ``What does the bend mean for the marketing budget?'' Above about 350 euros a week, extra money brings little.\par
+  \textbf{Good to know:} the data itself varies by about 4 sign-ups, so an error of 5 is almost perfect. But training does not always succeed. With some starting values, the same network stays as straight as the line. So always look at the curve.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Learning means walking downhill in fog}{A practice example with one number: the error is smallest at a discount of 10\,\%}
+  \slide{downhill}\details{autograd}
+  \begin{canvas}{4.9}
+    \begin{scope}[shift={(1.15,-4.15)},x=0.365cm,y=0.08cm]
+      \foreach \g in {0,20,40}{\draw[cLine,line width=0.5pt] (0,\g) -- (20.4,\g);\node[tky] at (0,\g) {\g};}
+      \foreach \g in {0,5,10,15,20}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\g};}
+      \draw[axis] (0,0) -- (21.2,0); \draw[axis] (0,0) -- (0,50);
+      \fill[cGray!15,rounded corners=9pt] (5.2,1.2) rectangle (18.2,47.5);
+      \draw[cGray!80,dashed,line width=1.6pt] plot[domain=5.2:16.75,samples=60] (\x,{(\x-10)^2});
+      \draw[cBlue,line width=3pt,line cap=round] plot[domain=3.2:5.1,samples=15] (\x,{(\x-10)^2});
+      \draw[barr,cOrange,line width=1.6pt] (4,36) to[bend left=38] (6.85,10.6);
+      \draw[barr,cOrange,line width=1.6pt] (7,9) to[bend left=45] (8.42,3.6);
+      \foreach \x/\y in {4/36,7/9,8.5/2.25,9.25/0.56}{\fill[cOrange] (\x,\y) circle (3.2pt);}
+      \node[tr,font=\normalsize\bfseries,text=cOrange] at (3.45,36.5) {start:};
+      \node[tr,font=\normalsize\bfseries,text=cOrange] at (3.45,30.5) {4\,\%};
+      \node[t,font=\normalsize\bfseries,text=cOrange] at (7.75,13) {7\,\%};
+      \node[text=cGreen,inner sep=0pt,font=\fontsize{13}{13}\selectfont,anchor=south west] at (9.95,0.8) {\faFlag};
+      \node[tc,text=cGray,font=\normalsize\bfseries] at (10.8,38) {fog};
+      \node[axl] at (10,-10) {discount in per cent};
+      \node[axl,rotate=90] at (-2.4,24) {error};
+    \end{scope}
+    \crow[cBlue]{9.3}{-0.05}{5.4}{1.4}{\faMapMarker*}{Guess}{start anywhere}
+    \crow[cBlue]{9.3}{-1.65}{5.4}{1.4}{\faCompass}{Feel the slope}{which way is down?}
+    \crow[cBlue]{9.3}{-3.25}{5.4}{1.4}{\faShoePrints}{Take a small step}{then feel again}
+  \end{canvas}
+  \punch{The computer only feels \textbf{which way is down}. It takes a small step and feels again.}
+  \source{Notebook 20, section 4, quick exercise. The error is the squared distance to 10}
+  \note{\textbf{About 3 minutes.} Imagine that you stand on a mountain in thick fog and want to go down to the valley. You cannot see it. But you feel the slope under your feet, so you take one step in this direction and feel again. The computer does the same. It calculates the error and the slope only at the place where it stands. It starts with a discount of 4 per cent, then comes to 7, 8.5, 9.25.\par
+  \textbf{The point:} close to the goal the ground is flatter, so the steps become smaller by themselves.\par
+  \textbf{Question for the room:} ``When do you know that you have arrived?'' When it no longer goes down in any direction.\par
+  \textbf{Good to know:} the method is called \emph{gradient descent}. The slope is the \emph{gradient}. The calculation is on appendix slide \aidaid{autograd}. A network with 1,409 numbers walks in 1,409 directions at once.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% lines and errors after 0, 1, 50 and 300 steps: calculated with the code of Notebook 20, section 5
+\begin{frame}{300 small steps, and the line fits}{Back to one neuron, to watch it learn: 80 other weeks, where a straight line is enough}
+  \slide{linefit}\details{autograd,loopcode}
+  \begin{canvas}{4.9}
+    \begin{scope}[shift={(1.15,-4.15)},x=0.74cm,y=0.0325cm]
+      \foreach \g in {0,50,100}{\draw[cLine,line width=0.5pt] (0,\g) -- (10.2,\g);\node[tky] at (0,\g) {\g};}
+      \foreach \g/\l in {0/0,5/500,10/{1,000}}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\l};}
+      \draw[axis] (0,0) -- (10.6,0); \draw[axis] (0,0) -- (0,126);
+      \foreach \x/\y in \weeksline {\fill[cGray!55] (\x,\y) circle (1.5pt);}
+      \draw[cBlue!38,line width=2pt] (0,2.99) -- (6.78,120);
+      \draw[cBlue!65,line width=2pt] (0,14.62) -- (9.69,120);
+      \draw[cBlue!90!black,line width=2.8pt] (0,35.2) -- (10,112.1);
+      \node[tr,font=\normalsize\bfseries,text=cBlue!55] at (6.0,113) {after 1 step};
+      \node[t,font=\normalsize\bfseries,text=cBlue!75] at (2.5,22) {after 50 steps};
+      \node[t,font=\normalsize\bfseries,text=cBlue!90!black] at (6.1,57) {after 300 steps};
+      \node[axl] at (5,-24.5) {ad spend per week in euros};
+      \node[axl,rotate=90] at (-1.12,60) {sign-ups};
+    \end{scope}
+    \node[t,text=cGray] at (9.7,-0.4) {Typical error in sign-ups};
+    \foreach \l/\n/\c [count=\i from 0] in {start/77/cBlue!25,1 step/32/cBlue!38,50 steps/12/cBlue!65,300 steps/6/cBlue!90!black}{
+      \node[t] at (9.7,-1.3-\i*0.95) {\l};
+      \fill[\c,rounded corners=2pt] (11.55,-0.85-\i*0.95) rectangle ++(\n*0.031,-0.65);
+      \node[t,font=\normalsize\bfseries] at (11.7+\n*0.031,-1.3-\i*0.95) {\n};}
+  \end{canvas}
+  \punch{Nobody tells the computer the rule. It only makes its \textbf{error a little smaller}, 300 times.}
+  \source{Notebook 20, section 5. Synthetic data. Typical error: root of the mean squared error}
+  \note{\textbf{About 3 minutes.} A line has two numbers: where it starts and how steep it is. The computer begins with zero for both. After one step the line is too steep. After 300 steps it fits, and the typical error has fallen from 77 to 6 sign-ups.\par
+  \textbf{The point:} the final line says: about 35 sign-ups without ads, and about 8 more for every 100 euros. The rule behind the data was 40 and 7, plus chance.\par
+  \textbf{Question for the room:} ``Can the error become zero?'' No. The points scatter by about 6 sign-ups around the true line. More steps do not help against chance.\par
+  \textbf{Good to know:} for a straight line there is a direct formula, so nobody needs 300 steps in practice. For a network there is no such formula, and small steps are the way to go.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The training loop: five steps, again and again}{\texttt{X} is what we know about each week (ad spend), \texttt{Y} is what really happened (sign-ups).}
+  \slide{loop}\details{tensor,autograd--lossopt}
+  \begin{canvas}{4.85}
+    \begin{scope}[shift={(3.55,-2.6)}]
+      \foreach \a in {90,18,-54,-126,162}{\draw[barr,cBlue!55,line width=2.4pt] ({\a-20}:1.5) arc[start angle=\a-20,end angle=\a-50,radius=1.5];}
+      \foreach \a/\n in {90/1,18/2,-54/3,-126/4,162/5}{\node[circle,fill=cBlue,text=white,font=\large\bfseries,inner sep=0pt,minimum size=0.82cm] at (\a:1.5) {\n};}
+      \node[text=cGray,align=center,font=\normalsize] at (0,-0.05) {300\\ times};
+      \node[tc,font=\normalsize\bfseries] at (0,2.15) {guess};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize\bfseries] at (2.0,0.46) {measure\\ the error};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize\bfseries] at (1.5,-1.3) {find the\\ direction};
+      \node[anchor=east,align=right,inner sep=0pt,font=\normalsize\bfseries] at (-1.5,-1.3) {take a\\ small step};
+      \node[anchor=east,align=right,inner sep=0pt,font=\normalsize\bfseries] at (-2.0,0.46) {reset the\\ direction};
+    \end{scope}
+    \codecard{7.3}{-0.2}{7.4}{4.35}{The loop of Notebook 20, section 5}{%
+      \pykw{for} epoch \pykw{in} range(300):\\[4pt]
+      \ind y\_hat = model(X)\\[4pt]
+      \ind loss = loss\_fn(y\_hat, Y)\\[4pt]
+      \ind loss.backward()\\[4pt]
+      \ind optimizer.step()\\[4pt]
+      \ind optimizer.zero\_grad()}
+    \foreach \n in {1,...,5}{\node[circle,fill=cBlue,text=white,font=\small\bfseries,inner sep=0pt,minimum size=0.44cm] at (14.2,-1.23-\n*0.577) {\n};}
+  \end{canvas}
+  \punch{The free library \textbf{PyTorch} finds the direction for all numbers by itself: \textbf{autograd}.}
+  \note{\textbf{About 4 minutes. This is the most important slide of Part~1.} Go around the circle once and point to the matching line of code. 1: the network guesses, and \cmd{y\_hat} is the guess. 2: the \emph{loss} compares it with the real result \cmd{Y}. 3: PyTorch finds the direction for every number. 4: every number moves a little. 5: the old directions are deleted, otherwise they pile up.\par
+  \textbf{The point:} our line with 2 numbers, the customer network with 1,409 and a language model with billions of numbers are all trained with these five steps.\par
+  \textbf{Question for the room:} ``What happens without step 5?'' Every new direction is added to the old ones, and the error jumps up and down.\par
+  \textbf{Good to know:} for the customer network, the loss falls from 0.645 to 0.345 in 300 rounds. This takes less than a second on a laptop.}
+\end{frame}
+
+% ==================================================================
+\section{Train it well}
+\partnote{\textbf{This part: about 15 minutes.} It is about the craft: how to notice that a network learns by heart, and what helps against it.\par
+\textbf{Start with a question:} ``Two students prepare for an exam. One understands the topic, the other one learns the old exam papers by heart. How do you find out who is who?'' With new questions. We do the same with a network.\par
+\textbf{If time is short:} leave out slide \aidalecno{dropout}. The most important slide is \aidalecno{curves}.}
+\partslide[cOrange]{\faChartLine}{Every large network can learn by heart. Notice it, and stop in time.}{%
+  \goal{Divide the data and use small portions}%
+  \goal{Read the two curves}%
+  \goal{Choose the brakes and the step size}}
+
+% ------------------------------------------------------------------
+% 20 against 82 epochs: lowest validation error of the same network with batches of 64 and with the whole table at once,
+% calculated with the code of Notebook 21, section 2 (0.415 and 0.416)
+\begin{frame}{One round: learn in small portions, then check}{The 600 customers of our company. One round through the learning data is called an epoch.}
+  \slide{portions}\details{batches}
+  \begin{canvas}{4.75}
+    \foreach \x/\w/\c/\n/\t in {0/8.64/cBlue/360 customers to learn from/training data,8.79/2.88/cOrange/120 to check/validation data,11.82/2.88/cNavy/120 for the end/test data}{
+      \fill[\c,rounded corners=5pt] (\x,-0.05) rectangle ++(\w,-1.3);
+      \node[tc,text=white,font=\normalsize\bfseries] at (\x+\w/2,-0.62) {\n};
+      \node[tc,text=white,font=\small] at (\x+\w/2,-1.1) {\t};}
+    \foreach \i in {0,...,4}{
+      \fill[cBlue!14,rounded corners=4pt] (\i*1.552,-1.75) rectangle ++(1.43,-1.0);
+      \node[tc,font=\normalsize\bfseries] at (\i*1.552+0.715,-2.38) {64};
+      \node[text=cBlue,inner sep=0pt,font=\fontsize{14}{14}\selectfont] at (\i*1.552+0.715,-3.2) {\faShoePrints};}
+    \fill[cBlue!14,rounded corners=4pt] (7.76,-1.75) rectangle ++(0.88,-1.0);
+    \node[tc,font=\normalsize\bfseries] at (8.2,-2.38) {40};
+    \node[text=cBlue,inner sep=0pt,font=\fontsize{14}{14}\selectfont] at (8.2,-3.2) {\faShoePrints};
+    \node[tc] at (4.32,-4.1) {\textbf{6 portions} (batches): one small step after each};
+    \foreach \x/\c/\i/\a/\b in {8.79/cOrange/\faSearch/after every/round,11.82/cNavy/\faLock/only once{,}/at the very end}{
+      \fill[\c!10,rounded corners=5pt] (\x,-1.75) rectangle ++(2.88,-2.6);
+      \node[tc,text=\c] at (\x+1.44,-2.6) {\tileicon[20]{\i}};
+      \node[tc] at (\x+1.44,-3.35) {\a};
+      \node[tc] at (\x+1.44,-3.88) {\b};}
+  \end{canvas}
+  \punch{With small portions, the network is ready after \textbf{20 rounds}. With the whole table: \textbf{82}.}
+  \source{Notebook 21, sections 1 and 2, and a run of the same network for 200 rounds}
+  \note{\textbf{About 3 minutes.} You know the first cut from Module 5: learn, check, final test. The new idea is in the blue row. The network does not wait until it has seen all 360 customers. It takes 64, makes one small step, and takes the next 64. So one round gives six small steps instead of one.\par
+  \textbf{The point:} after every round we look at the error for the 120 customers in the orange box. The network never learns from them. The dark box stays locked until all decisions are made.\par
+  \textbf{Question for the room:} ``Why is the last portion smaller?'' 360 divided by 64 is 5, and 40 customers are left over.\par
+  \textbf{Good to know:} a portion is a \emph{batch}, a complete round is an \emph{epoch}. ``Ready'' means: the lowest error for the 120 customers, in both cases about 0.42. The 20 rounds have 120 small steps, the 82 rounds have 82.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% curves: histories of Notebook 21, section 3; "33 wrong, 24 of them more than 99 per cent sure": calculated with its network
+\begin{frame}{Too much training: the network learns by heart}{An experiment: a much larger network (68,609 numbers) learns from only 100 customers}
+  \slide{curves}\details{brakes,bugs}
+  \begin{canvas}{4.9}
+    \begin{scope}[shift={(1.0,-4.15)},x=0.0186cm,y=1.02cm]
+      \foreach \g/\e in {0/408,1/222,2/408,3/408}{\draw[cLine,line width=0.5pt] (0,\g) -- (\e,\g);\node[tky] at (0,\g) {\g};}
+      \foreach \g in {0,100,200,300,400}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\g};}
+      \draw[axis] (0,0) -- (426,0); \draw[axis] (0,0) -- (0,3.85);
+      \draw[cGray,dashed,line width=0.9pt] (0,0.693) -- (408,0.693);
+      \node[tr,text=cGray,font=\small] at (408,0.86) {always answering 50\,\%};
+      \draw[cBlue,line width=2.6pt,line join=round] plot coordinates {(1,0.561)(2,0.479)(3,0.430)(4,0.389)(5,0.365)(6,0.353)(7,0.352)(8,0.345)(9,0.337)(10,0.323)(12,0.315)(15,0.297)(18,0.284)(21,0.280)(26,0.266)(31,0.237)(41,0.199)(51,0.173)(61,0.146)(76,0.100)(91,0.076)(101,0.060)(126,0.031)(151,0.019)(176,0.014)(201,0.007)(251,0.003)(301,0.002)(400,0.001)};
+      \draw[cOrange,line width=2.6pt,line join=round] plot coordinates {(1,0.569)(2,0.496)(3,0.465)(4,0.449)(5,0.444)(6,0.446)(7,0.453)(8,0.457)(9,0.463)(10,0.462)(12,0.481)(15,0.489)(18,0.501)(21,0.520)(26,0.584)(31,0.608)(41,0.732)(51,0.851)(61,0.949)(76,1.145)(91,1.361)(101,1.515)(126,1.779)(151,2.110)(176,2.321)(201,2.579)(226,2.777)(251,2.893)(276,3.023)(301,3.137)(326,3.245)(351,3.321)(376,3.401)(400,3.488)};
+      \node[tr,font=\normalsize\bfseries,text=cOrange] at (172,2.68) {new customers};
+      \node[t,font=\normalsize\bfseries,text=cBlue] at (150,0.2) {known customers};
+      \fill[cGreen] (5,0.444) circle (3.6pt);
+      \draw[-{Stealth[length=6pt]},line width=1.3pt,cGreen] (27,1.42) -- (8,0.62);
+      \node[anchor=south west,align=left,inner sep=0pt,font=\normalsize\bfseries,text=cGreen!85!black] at (9,1.48) {best:\\ epoch 5};
+      \node[axl] at (200,-0.78) {epochs of training};
+      \node[axl,rotate=90] at (-38,1.85) {error (loss)};
+    \end{scope}
+    \fill[cRed!7,rounded corners=6pt] (9.6,-0.05) rectangle (14.7,-4.8);
+    \node[t,font=\normalsize\bfseries] at (9.95,-0.65) {After 400 epochs};
+    \foreach \i in {0,...,32}{\pgfmathtruncatemacro{\r}{\i/11}\pgfmathtruncatemacro{\k}{\i-11*\r}
+      \ifnum\i<24\colorlet{pc}{cRed!85}\else\colorlet{pc}{cGray!55}\fi
+      \node[text=pc,inner sep=0pt,font=\fontsize{13}{13}\selectfont] at (10.15+\k*0.415,-1.95-\r*0.6) {\faUser};}
+    \node[t] at (9.95,-1.25) {\textbf{33 of 120} answers wrong:};
+    \node[t] at (9.95,-3.93) {\textcolor{cRed}{\textbf{24 of them:}} the network};
+    \node[t] at (9.95,-4.45) {was more than 99\,\% sure.};
+  \end{canvas}
+  \punch{If the error for \textbf{new customers} keeps rising, the network learns by heart: \textbf{overfitting}.}
+  \source{Notebook 21, section 3, 120 customers of the validation data. The notebook counts from 0: its epoch 4 is our epoch 5}
+  \note{\textbf{About 4 minutes. The most important slide of this part.} The blue line is the error for customers whose answers the network has seen. It falls to almost zero. The orange line is the error for new customers. It falls for five epochs, and then it climbs, far above the dashed line. The dashed line is a model that always answers 50 per cent.\par
+  \textbf{The point:} if you look only at the blue line, you think that all is well. So always draw both curves.\par
+  \textbf{Question for the room:} ``After 5 epochs there are also 33 wrong answers. So what is worse now?'' The false confidence. After 5 epochs the network is more than 99 per cent sure for only 3 customers. After 400 it is that sure for 100 of the 120, and 24 times it is wrong.\par
+  \textbf{Good to know:} the error here is the \emph{loss}: 0 would be perfect, and confident wrong answers cost a lot. The next slides show the first epochs in more detail.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{First brake: switch off some neurons at random}{The same large network and the same 100 customers}
+  \slide{dropout}\details{brakes}
+  \begin{canvas}{4.75}
+    \foreach \o/\s/\a/\b/\e in {0/1/1/2/4,2.6/2/0/2/3,5.2/3/1/3/4}{
+      \begin{scope}[shift={(\o,0)}]
+        \node[tc,font=\normalsize\bfseries,text=cOrange] at (1.2,-0.35) {step \s};
+        \foreach \h in {0,...,4}{
+          \ifnum\h=\a\else\ifnum\h=\b\else\ifnum\h=\e\else
+            \foreach \i in {0,1,2}{\draw[cBlue!55,line width=0.9pt] (0.25,-1.25-\i*0.7) -- (1.2,-0.85-\h*0.55);}
+            \draw[cBlue!55,line width=0.9pt] (1.2,-0.85-\h*0.55) -- (2.15,-1.95);\fi\fi\fi}
+        \foreach \i in {0,1,2}{\fill[cNavy] (0.25,-1.25-\i*0.7) circle (4pt);}
+        \foreach \h in {0,...,4}{\fill[cBlue] (1.2,-0.85-\h*0.55) circle (5pt);}
+        \foreach \h in {\a,\b,\e}{\fill[white] (1.2,-0.85-\h*0.55) circle (5.6pt);\draw[cGray!70,dashed,line width=0.9pt] (1.2,-0.85-\h*0.55) circle (5pt);}
+        \fill[cOrange] (2.15,-1.95) circle (5pt);
+      \end{scope}}
+    \node[t] at (0,-3.95) {Every step switches off others, here 3 of 5.};
+    \node[t] at (0,-4.5) {No neuron can rely on a single neighbour.};
+    \node[t,text=cGray] at (10.25,-0.35) {Error for new customers};
+    \node[t,text=cGray,font=\small] at (8.1,-0.95) {switched off};
+    \node[t,text=cGray,font=\small] at (10.25,-0.95) {after 400 epochs};
+    \node[tr,text=cGray,font=\small] at (14.7,-0.95) {best epoch};
+    \foreach \l/\n/\b/\c [count=\i from 0] in {none/3.49/0.44/cGray!55,30\,\%/2.90/0.43/cOrange!55,60\,\%/1.61/0.43/cOrange}{
+      \node[t,font=\normalsize\bfseries] at (8.1,-1.72-\i*0.95) {\l};
+      \fill[\c,rounded corners=2pt] (10.25,-1.27-\i*0.95) rectangle ++(\n*0.66,-0.65);
+      \node[t,font=\normalsize\bfseries] at (10.4+\n*0.66,-1.72-\i*0.95) {\n};
+      \node[tr,font=\normalsize\bfseries,text=cGreen!85!black] at (14.7,-1.72-\i*0.95) {\b};}
+  \end{canvas}
+  \punch{This is called \textbf{dropout}. It limits the damage. The best epoch hardly gets better.}
+  \source{Notebook 21, section 4, exercise ``The dropout dial''. An error of 0 is perfect, 0.69 is the value of ``always 50\,\%''}
+  \note{\textbf{About 2 minutes.} In every training step, a random part of the neurons is switched off. The others have to manage without them. So the network cannot store one customer in one special place. The picture shows 60 per cent: three of five. When we use the finished network, all neurons work again.\par
+  \textbf{The point:} look at the bars. With more dropout, the error after 400 epochs is smaller. But look at the green numbers too: the best epoch is nearly the same with and without dropout.\par
+  \textbf{Question for the room:} ``Would you train for 400 epochs, then?'' No. It is better to stop at the best epoch, and this is the next slide.\par
+  \textbf{Good to know:} usual are 10 to 30 per cent. A second brake of this kind is \emph{weight decay}: it keeps the numbers in the network small. Both are in appendix \aidaid{brakes}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Second brake: stop in time}{The large network with dropout and weight decay. Rule: stop after 25 epochs without progress.}
+  \slide{stop}\details{earlycode}
+  \begin{canvas}{4.9}
+    \begin{scope}[shift={(1.35,-4.15)},x=0.248cm,y=18.6cm]
+      \fill[cOrange!9] (6,0) rectangle (31,0.2);
+      \foreach \g/\l in {0/0.40,0.05/0.45,0.1/0.50,0.15/0.55,0.2/0.60}{\draw[cLine,line width=0.5pt] (0,\g) -- (33,\g);\node[tky] at (0,\g) {\l};}
+      \foreach \g in {1,6,11,16,21,26,31}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\g};}
+      \draw[axis] (0,0) -- (34.3,0); \draw[axis] (0,0) -- (0,0.216);
+      \draw[cOrange,line width=2.4pt,line join=round] plot coordinates {(1,0.189)(2,0.120)(3,0.074)(4,0.047)(5,0.033)(6,0.033)(7,0.038)(8,0.049)(9,0.063)(10,0.075)(11,0.090)(12,0.088)(13,0.094)(14,0.100)(15,0.107)(16,0.114)(17,0.112)(18,0.117)(19,0.123)(20,0.126)(21,0.128)(22,0.133)(23,0.128)(24,0.120)(25,0.117)(26,0.119)(27,0.124)(28,0.130)(29,0.135)(30,0.144)(31,0.154)};
+      \draw[cRed,line width=2pt] (31,0) -- (31,0.2);
+      \fill[cGreen] (6,0.033) circle (4pt); \fill[cRed] (31,0.154) circle (4pt);
+      \draw[-{Stealth[length=7pt]},line width=1.6pt,cGreen] (30.4,0.02) -- (7.4,0.02);
+      \node[tc,font=\normalsize\bfseries,text=cGreen!85!black] at (19,0.0285) {go back to epoch 6};
+      \node[tc,font=\normalsize\bfseries,text=cOrange] at (18.5,0.172) {25 epochs, nothing better};
+      \node[text=cGreen,inner sep=0pt,font=\fontsize{14}{14}\selectfont] at (4.0,0.0165) {\faSave};
+      \node[text=cRed,inner sep=0pt,font=\fontsize{17}{17}\selectfont] at (32.5,0.176) {\faHandPaper};
+      \node[axl] at (16,-0.043) {epochs of training};
+      \node[axl,rotate=90] at (-4.2,0.1) {error for new customers};
+    \end{scope}
+    \foreach \y/\c/\n/\t/\s in {-0.05/cOrange/31/epochs/{instead of 400},-2.5/cGreen/0.43/error/{instead of 1.69}}{
+      \fill[\c!10,rounded corners=6pt] (10.3,\y) rectangle ++(4.4,-2.2);
+      \node[t,font=\fontsize{28}{28}\selectfont\bfseries,text=\c!90!black] (z) at (10.6,\y-1.15) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at ($(z.base east)+(0.25,0)$) {\t};
+      \node[t,text=cGray] at (10.6,\y-1.8) {\s};}
+  \end{canvas}
+  \punch{Save every new best version. The \textbf{best epoch} counts, not the last one.}
+  \source{Notebook 21, section 5: 30\,\% dropout, 120 customers of the validation data. Weight decay keeps the weights small}
+  \note{\textbf{About 3 minutes.} This is the same experiment as before, now with 30 per cent dropout and a little weight decay. The error for new customers falls until epoch 6. The network of this epoch is saved. Then we wait: is there a better one? After 25 epochs without success the training stops, and we take the saved network.\par
+  \textbf{The point:} nobody has to know the right number of epochs before. You set a high limit, and the rule finds the moment. This is called \emph{early stopping}.\par
+  \textbf{Question for the room:} ``Why wait for 25 epochs, and not stop at the first rise?'' The curve is bumpy. A single worse epoch can be chance.\par
+  \textbf{Good to know:} without the rule, the error after 400 epochs would be 1.69. The axis starts at 0.40, so the picture shows the differences larger than they are.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% positions: d = 10 - 6 * (1 - 2 * lr)^n, the discount knob of Notebook 20, section 4, with three step sizes
+\begin{frame}{How large should a step be?}{Back to the discount from Part 1: the start is 4\,\%, the goal is 10\,\%, but now with three step sizes}
+  \slide{stepsize}\details{lrcurves}
+  \begin{canvas}{4.75}
+    \foreach \o/\c/\t/\s/\v in {0/cGray/Too small/0.02/{9 steps, still far away},5.0/cGreen/Good/0.25/{4 steps, almost there},10.0/cRed/Too large/1.1/{jumps too far, gets worse}}{
+      \fill[\c!8,rounded corners=6pt] (\o,0) rectangle ++(4.7,-4.7);
+      \node[t,font=\normalsize\bfseries,text=\c!90!black] at (\o+0.3,-0.5) {\t};
+      \node[tr,text=cGray,font=\small] at (\o+4.45,-0.5) {step size \s};
+      \node[t,font=\small] at (\o+0.3,-1.02) {\v};
+      \begin{scope}[shift={(\o+0.85,-3.78)},x=0.168cm,y=0.0275cm]
+        \foreach \g in {0,40,80}{\draw[cLine,line width=0.5pt] (0,\g) -- (21,\g);\node[tky,inner sep=3pt] at (0,\g) {\g};}
+        \foreach \g in {0,10,20}{\draw[tk] (\g,0) -- ++(0,-3pt);\node[tkx] at (\g,0) {\g};}
+        \draw[axis] (0,0) -- (22,0); \draw[axis] (0,0) -- (0,92);
+        \draw[cBlue!55,line width=1.6pt] plot[domain=1.06:18.94,samples=50] (\x,{(\x-10)^2});
+        \node[axl] at (10,-28) {discount in per cent};
+      \end{scope}}
+    \begin{scope}[shift={(0.85,-3.78)},x=0.168cm,y=0.0275cm]
+      \foreach \n in {0,...,9}{\fill[cOrange] ({10-6*0.96^\n},{36*0.96^(2*\n)}) circle (2.6pt);}
+    \end{scope}
+    \begin{scope}[shift={(5.85,-3.78)},x=0.168cm,y=0.0275cm]
+      \draw[-{Stealth[length=5pt]},line width=1.2pt,cOrange] (4,36) to[bend left=30] (6.8,13);
+      \foreach \x/\y in {4/36,7/9,8.5/2.25,9.25/0.56,9.63/0.14}{\fill[cOrange] (\x,\y) circle (2.6pt);}
+    \end{scope}
+    \begin{scope}[shift={(10.85,-3.78)},x=0.168cm,y=0.0275cm]
+      \draw[-{Stealth[length=5pt]},line width=1.2pt,cOrange] (4,36) -- (16.7,51.2);
+      \draw[-{Stealth[length=5pt]},line width=1.2pt,cOrange] (17.2,51.84) -- (2.0,73.7);
+      \draw[-{Stealth[length=5pt]},line width=1.2pt,cOrange] (1.36,74.65) -- (10.5,90.5);
+      \foreach \x/\y in {4/36,17.2/51.84,1.36/74.65}{\fill[cOrange] (\x,\y) circle (2.6pt);}
+    \end{scope}
+  \end{canvas}
+  \punch{The \textbf{learning rate} decides how far each step goes. If training fails, \textbf{check it first}.}
+  \source{Notebook 20, section 4 (step size 0.25), and the same calculation with 0.02 and 1.1. Vertical axis: error}
+  \note{\textbf{About 3 minutes.} It is the same valley as in Part~1. On the left the steps are tiny. After nine steps we are at 5.8 per cent. In the middle, four steps are enough. On the right every step is so large that it jumps over the goal and lands higher on the other side. The error goes from 36 to 52 to 75.\par
+  \textbf{The point:} too large is worse than too small. Then the network learns nothing at all.\par
+  \textbf{Question for the room:} ``How do you see this in practice?'' The error rises, or Python prints \cmd{nan}, which means ``not a number''.\par
+  \textbf{Good to know:} no step size is right for everything. In the ad example the limit is between 0.02 and 0.03. For networks, 0.001 is a usual start (appendix \aidaid{lrcurves}).}
+\end{frame}
+
+% ==================================================================
+\section{In practice}
+\partnote{\textbf{This part: about 12 minutes.} It is the most useful part for business students: when is a network worth the effort, and what goes wrong when it leaves the notebook?\par
+\textbf{Say this at the beginning:} in this part we use a new version of the customer table, with a column for the sales region. The scores cannot be compared with the numbers of the first two parts.\par
+\textbf{If time is short:} leave out slide \aidalecno{map}. The slides that must stay are \aidalecno{race} and \aidalecno{decide}.}
+\partslide[cTeal]{\faBriefcase}{A network must be better than a simple model. Otherwise leave it.}{%
+  \goal{Explain what a learned map is}%
+  \goal{Judge an honest race between models}%
+  \goal{Decide when a network is worth it}}
+
+% ------------------------------------------------------------------
+% start and end positions, and the share of customers who left (training data): calculated with the code of Notebook 22, section 3
+\begin{frame}{The network draws its own map of the regions}{A new version of the customer table, now with the sales region. Every region is a point.}
+  \slide{map}\details{embedding}
+  \begin{canvas}{4.9}
+    \foreach \o/\t in {0/Start: placed at random,7.7/{After 400 steps of training}}{
+      \node[tc,font=\normalsize\bfseries] at (\o+3.95,-0.3) {\t};
+      \begin{scope}[shift={(\o+1.0+1.44,-2.2)},x=1.44cm,y=0.79cm]
+        \ifdim\o pt>1pt\fill[cOrange!8] (-1,-2.4) rectangle (0.6,2.2);\fill[cBlue!8] (0.6,-2.4) rectangle (3,2.2);\fi
+        \foreach \g/\l in {-2/\minus2,0/0,2/2}{\draw[cLine,line width=0.5pt] (-1,\g) -- (3,\g);\node[tky] at (-1,\g) {\l};}
+        \foreach \g/\l in {-1/\minus1,0/0,1/1,2/2,3/3}{\draw[tk] (\g,-2.4) -- ++(0,-3pt);\node[tkx] at (\g,-2.4) {\l};}
+        \draw[axis] (-1,-2.4) -- (3.15,-2.4); \draw[axis] (-1,-2.4) -- (-1,2.4);
+        \node[axl] at (1,-3.35) {first number};
+        \node[axl,rotate=90] at (-1.42,0) {second number};
+      \end{scope}}
+    \begin{scope}[shift={(2.44,-2.2)},x=1.44cm,y=0.79cm]
+      \foreach \x/\y/\c/\n/\a in {-0.50/0.44/cBlue/Benelux/west,-0.76/1.08/cOrange/CEE/south,0.80/1.68/cBlue/DACH/west,0.36/-0.69/cOrange/France/west,0.61/1.33/cOrange/Iberia/east,-0.23/0.04/cOrange/Italy/west,-0.25/0.86/cBlue/Nordics/west,-0.31/-0.40/cBlue/UK-I/north}{
+        \fill[\c] (\x,\y) circle (3.4pt);\node[anchor=\a,inner sep=5pt,font=\small] at (\x,\y) {\n};}
+    \end{scope}
+    \begin{scope}[shift={(10.14,-2.2)},x=1.44cm,y=0.79cm]
+      \foreach \x/\y/\c/\n/\a in {1.16/-0.09/cBlue/Benelux/north,0.18/0.34/cOrange/CEE/south,1.22/0.84/cBlue/DACH/west,-0.37/-1.84/cOrange/France/west,-0.41/0.13/cOrange/Iberia/north,-0.63/-0.99/cOrange/Italy/west,1.01/0.20/cBlue/Nordics/west,1.74/-0.75/cBlue/UK-I/west}{
+        \fill[\c] (\x,\y) circle (3.4pt);\node[anchor=\a,inner sep=5pt,font=\small] at (\x,\y) {\n};}
+      \node[t,font=\small\bfseries,text=cOrange] at (-0.92,1.66) {30 to 37\,\% leave};
+      \node[tr,font=\small\bfseries,text=cBlue] at (2.94,1.66) {19 to 24\,\% leave};
+    \end{scope}
+    \draw[barr] (6.85,-2.2) -- ++(0.7,0);
+  \end{canvas}
+  \punch{Such points are called \textbf{embeddings}. Regions that \textbf{behave alike} move closer together.}
+  \source{Notebook 22, section 3, a small network that knows only the region. Shares: training data. CEE: Central and Eastern Europe}
+  \note{\textbf{About 3 minutes.} A computer cannot calculate with the word ``France''. So every region gets two numbers, and two numbers are a point on a map. At the start the points lie anywhere. In every training step the network may move them a little. At the end, the regions where many customers leave are on the left, the others on the right.\par
+  \textbf{The point:} nobody told the network which regions are similar. It found a useful order because this made its error smaller.\par
+  \textbf{Question for the room:} ``Where else would such a map be useful?'' Products, songs, words. In Module 8 whole sentences become points.\par
+  \textbf{Good to know:} the shares are those of the training data, with only 35 to 53 customers per region. A part of the differences is chance. Up and down means very little here.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{An honest race: the network does not win}{Built with the same 480 customers, tested with the same 120 new ones}
+  \slide{race}\details{racetable}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(4.35,0)}]
+      \foreach \v/\l in {0/0.5,1.7/0.6,3.4/0.7,5.1/0.8,6.8/0.9,8.5/1.0}{\draw[tk] (\v,-3.7) -- ++(0,-3pt);\node[tkx] at (\v,-3.7) {\l};}
+      \draw[axis] (0,-3.7) -- (9.0,-3.7); \draw[tk] (0,0) -- (0,-3.7);
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (-0.25,-4.55) {guessing};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (8.8,-4.55) {perfect};
+      \node[tc,font=\small,text=cGray] at (4.25,-4.55) {score (ROC AUC)};
+    \end{scope}
+    \foreach \l/\v/\c/\k/\w [count=\i from 0] in {Logistic regression/0.874/cNavy/white/one neuron,Our network/0.859/cTeal/white/{5,039 numbers},Random forest/0.821/cGray!35/cInk/many trees vote,Boosted trees/0.791/cGray!35/cInk/each tree corrects the last}{
+      \node[t,font=\normalsize\bfseries] at (0,-0.42-\i*0.92) {\l};
+      \node[t,font=\small,text=cGray] at (0,-0.8-\i*0.92) {\w};
+      \fill[\c,rounded corners=2pt] (4.35,-0.15-\i*0.92) rectangle ++(\v*17-8.5,-0.68);
+      \node[tr,font=\normalsize\bfseries,text=\k] at (4.2+\v*17-8.5,-0.62-\i*0.92) {\v};}
+    \draw[cGray,line width=1.1pt] (10.95,-0.2) -- ++(0.18,0) -- ++(0,-1.5) -- ++(-0.18,0);
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (11.4,-0.95) {too close to call,\\ may be chance};
+  \end{canvas}
+  \punch{On this small, simple table, a \textbf{simple model} is enough. It is faster and easier to explain.}
+  \source{Notebook 22, section 5. Synthetic data: 480 customers to learn from and to check, 120 for the test}
+  \note{\textbf{About 3 minutes.} The score is known from Module 5. Take one customer who left and one who stayed. The score says how often the model gives the higher risk to the right one. Guessing gives 0.5.\par
+  \textbf{The point:} the simple model is at the top and the network is second. The difference is so small that it could be the other way round with other test customers.\par
+  \textbf{Question for the room:} ``Why do the boosted trees do so badly here? Experts call them the champion for tables.'' There are only a few hundred rows, and the data was generated with simple, nearly straight relations. This is home ground for the simple model. On large, messy real tables the trees are often in front.\par
+  \textbf{Good to know:} the network learned from 360 of the 480 customers and used the other 120 to stop in time. The other models learned from all 480.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Does your problem need a network?}
+  \slide{decide}\details{further}
+  \begin{canvas}{4.95}
+    \foreach \y/\q/\r/\i/\c/\b/\a/\s in {
+      0/{Is it text, pictures\\ or sound?}/yes/\faLanguage/cTeal/cTeal/{Take a trained network}/{others did the expensive work},
+      -1.72/{A huge table, or columns\\ with thousands of values?}/yes/\faFlagCheckered/cTeal/cTeal/{Let a network join the race}/{for example the city or the product},
+      -3.44/{A normal table, up to\\ about 50,000 rows}//\faSeedling/cNavy/cNavy/{A simple model and boosted trees}/{start here}}{
+      \fill[\b!10,rounded corners=6pt] (0,\y) rectangle ++(5.6,-1.4);
+      \node[anchor=center,align=center,inner sep=0pt,font=\normalsize\bfseries] at (2.8,\y-0.7) {\q};
+      \draw[barr] (5.75,\y-0.7) -- ++(1.35,0);
+      \node[anchor=south,inner sep=1pt,font=\normalsize\bfseries,text=cGreen!85!black] at (6.35,\y-0.62) {\r};
+      \crow[\c]{7.3}{\y}{7.4}{1.4}{\i}{\a}{\s}}
+    \foreach \y in {-1.42,-3.14}{\draw[barr,line width=1.4pt] (2.8,\y) -- ++(0,-0.3);\node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (3.0,\y-0.15) {no};}
+  \end{canvas}
+  \punch{A network is an \textbf{option, not a duty}. For tables it must \textbf{win the race} first.}
+  \source{Notebook 22, section 8}
+  \note{\textbf{About 3 minutes.} Go from top to bottom. For text, pictures and sound, networks are the standard. But hardly any company trains them from zero. You take a network that is already trained and adapt it. For very large tables, or for columns with thousands of different values, a network is a serious candidate. For the typical company table start with trees and a simple model.\par
+  \textbf{Question for the room:} ``Which row fits your last project or your internship?'' It is nearly always the last one.\par
+  \textbf{Good to know:} our small networks train in seconds on a laptop. Large ones need a graphics card, a \emph{GPU}. In Colab you can use one for free, with limits.\par
+  \textbf{Good to know:} for small tables there are also trained networks, for example TabPFN. They are in appendix notebook A4 of Module 5.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 88 and 0 per cent: the network of Notebook 20, section 8, with and without its scaler, calculated with its code
+\begin{frame}{The same customer, the same network, and suddenly 0\,\%}{Our unhappy customer from the first slide, some weeks later in the finished program}
+  \slide{package}\details{serving,seeds}
+  \begin{canvas}{4.75}
+    \foreach \y/\c/\p/\r in {0/cGreen/88\,\%/{on the call list},-1.95/cRed/0\,\%/{no error message}}{
+      \fill[\c!7,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.7);
+      \node[text=\c!90!black,font=\fontsize{20}{20}\selectfont,inner sep=0pt] at (0.7,\y-0.85) {\faUser};
+      \draw[barr] (1.25,\y-0.85) -- ++(0.65,0);
+      \draw[barr] (5.75,\y-0.85) -- ++(0.65,0);
+      \node[bigs=cNavy,one,minimum height=1.05cm,minimum width=2.8cm] at (7.95,\y-0.85) {the network};
+      \draw[barr] (9.5,\y-0.85) -- ++(0.65,0);
+      \node[tr,font=\fontsize{24}{24}\selectfont\bfseries,text=\c!90!black] at (12.35,\y-1.12) {\p};
+      \node[anchor=west,align=left,text width=2.0cm,inner sep=0pt,font=\normalsize] at (12.7,\y-0.85) {\r};}
+    \node[bigs=cGreen,one,minimum height=1.05cm,minimum width=3.6cm] at (3.83,-0.85) {adjust the scale};
+    \node[draw=cRed!75,dashed,line width=1.3pt,rounded corners=6pt,fill=white,text=cRed,font=\normalsize\bfseries,one,minimum height=1.05cm,minimum width=3.6cm] at (3.83,-2.8) {forgotten};
+    \node[t] at (0,-4.5) {The package:};
+    \foreach \x/\i/\t in {2.75/\faCogs/{1,409 numbers},6.75/\faRulerCombined/{the scale (scaler)},11.05/\faListUl/{the list of plans}}{
+      \node[anchor=west,text=cTeal,inner sep=0pt,font=\fontsize{13}{13}\selectfont] at (\x,-4.38) {\i};
+      \node[t,font=\normalsize\bfseries] at (\x+0.68,-4.5) {\t};}
+  \end{canvas}
+  \punch{Save \textbf{the complete package}. Then load it again and test it with a \textbf{known customer}.}
+  \source{Notebook 20, section 8 (the network), and Notebook 22, section 7 (the package)}
+  \note{\textbf{About 3 minutes.} In the notebook the data is first put on a common scale: every column gets the average 0 and a similar spread. The network has learned with these small numbers. If the finished program forgets this step, the network suddenly gets 60 days instead of 0.6. The answer is nonsense, but nothing crashes.\par
+  \textbf{The point:} a model is more than its weights. Three things travel together: the numbers, the scale, and the list with the order of the plans.\par
+  \textbf{Question for the room:} ``How would you notice this mistake?'' Only with a test: a customer for whom you know the right answer.\par
+  \textbf{Good to know:} for all 120 test customers, the score falls from 0.90 to 0.56 without the scale. This is close to guessing. The files are on appendix slide \aidaid{serving}.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Weigh and add}{A neuron only does this.\\ Layers bend the line.}
+    \remembercard{1}{0}{2}{cBlue}{Many small steps}{Guess, measure, find the\\ way down, step, reset.}
+    \remembercard{2}{0}{3}{cOrange}{Two curves}{Always look at the error\\ for new customers too.}
+    \remembercard{0}{1}{4}{cOrange}{Stop in time}{Keep the best version,\\ not the last one.}
+    \remembercard{1}{1}{5}{cTeal}{Simple model first}{On small tables the\\ network must win a race.}
+    \remembercard{2}{1}{6}{cTeal}{One package}{Weights, scale and list\\ belong together.}
+  \end{canvas}
+  \punch{The network finds the numbers. \textbf{You} decide when it is \textbf{good enough}.}
+  \note{\textbf{About 2 minutes.} Let the students explain the six points, for example in pairs, one point each. Then collect short answers.\par
+  \textbf{Good examples to come back to:} the scorecard for point 1, the walk in the fog for point 2, the 24 confident wrong answers for point 3, epoch 6 instead of epoch 400 for point 4, the race with 0.874 and 0.859 for point 5, and the customer with 0 per cent for point 6.\par
+  \textbf{If you have one minute left,} ask: ``What does the network find by itself, and what do you decide?'' The network finds the weights. You decide about the data, the size of the network, the step size, the moment to stop, and whether you need a network at all.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn}{Everything runs free in the browser with Google Colab. Click a row to open it.}
+  \slide{notebooks}\details{further}
+  \begin{canvas}{4.8}
+    \nbrow[cBlue]{0}{NB 20}{\colab{06_pytorch/20_pytorch_fundamentals.ipynb}}{PyTorch fundamentals}{Neurons, small steps, the training loop and your first network}{80 min}
+    \nbrow[cOrange]{-1.23}{NB 21}{\colab{06_pytorch/21_training_neural_networks.ipynb}}{Training neural networks well}{Batches, two curves, brakes, learning rate, saving}{70 min}
+    \nbrow[cTeal]{-2.46}{NB 22}{\colab{06_pytorch/22_pytorch_in_practice.ipynb}}{PyTorch in practice}{The map of the regions, the honest race, the package}{65 min}
+    \nbrow[cNavy]{-3.69}{Quiz}{\colab{quizzes/quiz_06_pytorch.ipynb}}{Check yourself}{Five questions at the end of the module, with explanations}{10 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 20 up to section 5. Then change \texttt{lr} from 0.02 to 0.03.}
+  \note{\textbf{About 3 minutes.} Open Notebook 20 in Colab and run section 5 in front of the students: the error falls, and the line fits. Then change the step size from 0.02 to 0.03 and run the cell again. The error explodes. This one experiment explains more than any formula.\par
+  \textbf{Order:} 20, 21, 22. Each notebook has short exercises with solutions and one cell with a hidden mistake (``debug-me''). Most students need three sessions for the module.\par
+  \textbf{Installation:} nothing to do in Colab, PyTorch is already there. On an own laptop it is a large download, so start it at home.\par
+  \textbf{Homework until the next session:} Notebook 20 up to section 8, and one written answer: what does step 5 of the loop do, and what happens without it?}
+\end{frame}
+
+\moduleclosing{Then open Notebook 20 and train your first network.}{06_pytorch}{\textbf{Questions and answers.} About 5 minutes.\par
+\textbf{If nobody asks,} use one of these questions. ``How is ChatGPT trained?'' With the same five steps, but with an enormous amount of text and billions of numbers. ``Do I need mathematics?'' For the start a straight line and percentages are enough. ``Do I need a graphics card?'' Not for this module. ``Which of our models would you use in the company?'' Logistic regression, because it is as good and much easier to explain.\par
+\textbf{In the appendix:} the technical terms and the code behind each slide, a glossary with 12 terms, and a self-test with eight questions. The labels at the bottom right of the slides lead there.}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faBrain}{How a network learns}{tensors, layers, one step by hand, the full code}
+  \appcard{cOrange}{7.5}{0}{B}{\faChartLine}{Train it well}{batches, early stopping, brakes, step size, bugs}
+  \appcard{cTeal}{0}{-2.6}{C}{\faBriefcase}{In practice}{embeddings, the race in detail, saving, seeds}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions}}{%
+  \textbf{How to use the appendix:} do not present it from beginning to end. It has the details behind the lecture slides, in the same order. Jump to a slide when somebody asks, and jump back with the ``Lecture'' label at the bottom right.\par
+  \textbf{In the PDF viewer:} type the page number and press Enter, or click a card on this page.\par
+  \textbf{For the students:} the appendix is a reference for the notebooks and for the exam. Part D has a glossary and a self-test with answers.}
+
+% ==================================================================
+\appsection[cBlue]{\faBrain}{How a network learns}{tensors, layers, one step by hand, the full code}
+
+% ------------------------------------------------------------------
+% LISTING NB20 7
+\begin{frame}[fragile]{A tensor is a block of numbers}{The basic object of PyTorch: numbers in a row, a table or a larger block. Much like an array in NumPy.}
+  \app{tensor}{loop}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+import torch
+
+# monthly revenue in euros: 3 customers, 4 quarters
+mrr = torch.tensor([[420., 435., 455., 470.],
+                    [980., 960., 940., 910.],
+                    [150., 180., 240., 310.]])
+
+mrr.shape         # torch.Size([3, 4])
+mrr.dtype         # torch.float32
+
+mrr.mean(dim=1)   # one value per customer (row):
+                  # 445.0, 947.5, 220.0
+mrr.sum(dim=0)    # one value per quarter (column):
+                  # 1550, 1575, 1635, 1690
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{keybox}[\strut What else it can do]
+        \footnotesize It can remember how a result was calculated. This is what makes autograd possible (\applink{autograd}). It can also move to a graphics card.
+      \end{keybox}
+      \begin{warnbox}[\strut The usual first error]
+        \footnotesize Measurements must be \cmd{float32}. From NumPy they often come as \cmd{float64}. The cure is \cmd{.float()}.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{For this table, the shape means: 3 customers (rows) and 4 quarters (columns).}
+  \source{Notebook 20, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A tensor is a table of numbers with a fixed shape. With one dimension it is a list, with two dimensions a table, with three for example a picture with its colours.\par
+  \textbf{Question for the room:} ``Which customer is shrinking?'' The second one, from 980 to 910 euros.\par
+  \textbf{Good to know:} \texttt{dim} is the direction in which PyTorch calculates. \texttt{dim=1} goes along a row and gives one value per customer. In NumPy the same argument is called \texttt{axis}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where the 1,409 numbers come from}{The network of the first slide: 9 inputs, two layers with 32 neurons, 1 answer}
+  \app{layer}{press}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.545\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabularx}{\textwidth}{@{}YL{2.3cm}rr@{}}
+        \toprule
+        \textbf{From, to} & \textbf{Weights} & \textbf{Bias} & \textbf{Sum} \\
+        \midrule
+        9 inputs, 32 neurons & $9\times32=288$ & 32 & 320 \\
+        32 neurons, 32 neurons & $32\times32=1{,}024$ & 32 & 1{,}056 \\
+        32 neurons, 1 answer & $32\times1=32$ & 1 & 33 \\
+        \midrule
+        \textbf{All} & 1{,}344 & 65 & \textbf{1{,}409} \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{4pt}
+      \begin{infobox}[\strut What one neuron calculates]
+        \footnotesize $z = w_1x_1 + \dots + w_9x_9 + b$, and the output is $\max(0, z)$.\\[2pt]
+        The \textbf{bias} $b$ is the starting value of the sum.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.415\textwidth}
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \path[use as bounding box] (0,0.1) rectangle (6.0,-4.6);
+        \begin{scope}[shift={(1.7,-1.75)},x=0.42cm,y=0.42cm]
+          \draw[axis] (-3.4,0) -- (3.6,0); \draw[axis] (0,-0.2) -- (0,3.3);
+          \draw[cBlue,line width=2pt] (-3.2,0) -- (0,0) -- (3,3);
+          \foreach \v in {-3,3}{\draw[tk] (\v,0) -- ++(0,-2pt);}
+          \node[tkx,font=\scriptsize] at (-3,0) {\minus3};\node[tkx,font=\scriptsize] at (3,0) {3};\node[tkx,font=\scriptsize] at (0,0) {0};
+          \draw[tk] (0,3) -- ++(-2pt,0);\node[tky,font=\scriptsize] at (0,2.9) {3};
+        \end{scope}
+        \node[anchor=north west,inner sep=0pt,align=left,text width=2.45cm,font=\footnotesize] at (3.5,-0.25) {\raggedright\textbf{\color{cBlue}ReLU}, inside the network: negative sums become 0. Every bend starts here.};
+        \begin{scope}[shift={(1.7,-4.2)},x=0.42cm,y=1.25cm]
+          \draw[cLine] (-3.4,1) -- (3.4,1);
+          \draw[axis] (-3.4,0) -- (3.6,0); \draw[axis] (0,-0.07) -- (0,1.25);
+          \draw[cOrange,line width=2pt] plot[domain=-3.3:3.3,samples=50] (\x,{1/(1+exp(-1.45*\x))});
+          \foreach \v/\l in {-2.76/\minus4,0/0,2.76/4}{\draw[tk] (\v,0) -- ++(0,-2pt);\node[tkx,font=\scriptsize] at (\v,0) {\l};}
+          \node[tky,font=\scriptsize] at (-3.4,1) {1};
+          \fill[cNavy] (1.407,0.885) circle (2.4pt);
+        \end{scope}
+        \node[anchor=north west,inner sep=0pt,align=left,text width=2.45cm,font=\footnotesize] at (3.5,-2.75) {\raggedright\textbf{\color{cOrange}Sigmoid}, at the end: turns the sum into a risk. Our customer: 2.04 becomes 88\,\%.};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \takeaway{Without ReLU, even a hundred layers would together be only one straight line.}
+  \source{Notebook 20, sections 7 and 8}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Count the first line together with the students: every one of the 32 neurons has 9 weights and one starting value, so 32 times 10, which is 320.\par
+  \textbf{Question for the room:} ``How many numbers has a network with 4 instead of 32 neurons per layer?'' 40 plus 20 plus 5, that is 65. Its score is 0.876 instead of 0.899.\par
+  \textbf{Good to know:} the sum before the sigmoid is called \emph{logit}. A logit of 0 is a risk of 50 per cent. The word \emph{bias} has nothing to do with unfair treatment here.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% LISTING NB20 13
+\begin{frame}[fragile]{One step downhill, by hand and with autograd}{The discount again: start at 4, the goal is 10, step size 0.25}
+  \app{autograd}{downhill}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut By hand]
+        \footnotesize
+        \renewcommand{\arraystretch}{1.35}
+        \begin{tabular}{@{}l@{\hspace{8pt}}l@{}}
+          Error & $(d-10)^2 = (4-10)^2 = 36$ \\
+          Slope & $2\,(d-10) = 2\cdot(-6) = -12$ \\
+          Step & $d - 0.25\cdot(-12) = 4+3 = \mathbf{7}$ \\
+          New error & $(7-10)^2 = 9$
+        \end{tabular}
+      \end{infobox}
+      \begin{keybox}[\strut How to read the slope]
+        \footnotesize It is negative, so the error falls when $d$ grows. We always go \emph{against} the slope. The slope is called \textbf{gradient}.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+\begin{lstlisting}[language=Python]
+d = torch.tensor(4.0, requires_grad=True)
+
+error = (d - 10) ** 2
+error.backward()        # finds the slope
+print(d.grad)           # tensor(-12.)
+
+with torch.no_grad():   # do not record this
+    d -= 0.25 * d.grad
+print(d.item())         # 7.0
+
+d.grad.zero_()          # reset for next time
+\end{lstlisting}
+      \begin{warnbox}[\strut Why the reset is necessary]
+        \footnotesize \cmd{backward()} \emph{adds} the new slope to the old one. In exercise 2 the slope is 37. Without a reset, the second call shows 74.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 20, section 4, and exercise 2}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Calculate the left box on the board first, then show that PyTorch finds the same slope without any formula from us.\par
+  \textbf{Question for the room:} ``Where are we after the next step?'' The slope at 7 is minus 6, so we go to 7 plus 1.5, that is 8.5.\par
+  \textbf{Good to know:} for a network the slope is calculated for all weights in one pass, from the end back to the beginning. This is called \emph{backpropagation}, and it is why the command is \texttt{backward}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% LISTING NB20 39
+\begin{frame}[fragile]{The complete training of the customer network}{Four lines for the network, five for the loop}
+  \app{loopcode}{loop}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+torch.manual_seed(42)
+model = nn.Sequential(
+    nn.Linear(9, 32),  nn.ReLU(),
+    nn.Linear(32, 32), nn.ReLU(),
+    nn.Linear(32, 1))
+loss_fn = nn.BCEWithLogitsLoss()
+optimizer = torch.optim.Adam(model.parameters(),
+                             lr=1e-3)
+for epoch in range(300):
+    loss = loss_fn(model(Xtr_t).squeeze(1), ytr_t)
+    loss.backward()
+    optimizer.step()
+    optimizer.zero_grad()
+
+with torch.no_grad():
+    risk = torch.sigmoid(model(Xte_t).squeeze(1))
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut The result]
+        \footnotesize
+        \renewcommand{\arraystretch}{1.0}
+        \begin{tabular}{@{}l@{\hspace{8pt}}r@{}}
+          loss, first round & 0.645 \\
+          loss, last round & 0.345 \\
+          test: ROC AUC & \textbf{0.899} \\
+          test: accuracy & 0.817 \\[2pt]
+          \multicolumn{2}{@{}l}{\color{cGray} logistic regression: 0.910, 0.842}
+        \end{tabular}
+      \end{infobox}
+      \begin{warnbox}[\strut Before it runs]
+        \footnotesize Scale the 9 columns with the training data. \cmd{squeeze(1)} turns the output column into a list, like the answers.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{The network itself has no sigmoid at the end, because \cmd{BCEWithLogitsLoss} contains it.}
+  \source{Notebook 20, section 8, slightly shortened. 480 customers for training, 120 for the test}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Go through the code in three blocks: the network, the loop, the answer. The middle block is exactly the circle of slide \aidalecno{loop}. Only the guess and the error are written in one line.\par
+  \textbf{Question for the room:} ``What would you change for a prediction of revenue?'' The loss function (\texttt{MSELoss}), and there would be no sigmoid at the end.\par
+  \textbf{Good to know:} the simple model from Module 5 is a little better on this table. We build the network to understand it, and slide \aidalecno{race} looks at the race again.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Choosing the loss function and the optimiser}{Two decisions before every training}
+  \app{lossopt}{loop}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\textwidth}{@{}L{4.3cm}L{3.4cm}L{3.6cm}Y@{}}
+    \toprule
+    \textbf{The question} & \textbf{End of the network} & \textbf{Loss function} & \textbf{Afterwards} \\
+    \midrule
+    How much? (revenue, demand) & 1 number & \cmd{nn.MSELoss} & nothing \\
+    Yes or no? (leaves, stays) & 1 number (logit) & \cmd{nn.BCEWithLogitsLoss} & sigmoid \\
+    Which of several? (plan) & 1 number per class & \cmd{nn.CrossEntropyLoss} & softmax, then the largest \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{opt}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut \cmd{torch.optim.SGD}]
+        \footnotesize The plain rule: new value = old value \minus\ step size $\times$ slope. All weights use the same step size. Good for understanding.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut \cmd{torch.optim.Adam}]
+        \footnotesize The usual choice. It adapts the step for every weight from the slopes so far. Start with \cmd{lr=1e-3} for a network.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Your question decides which loss function you need. The five steps stay the same.}
+  \source{Notebook 20, sections 6 and 8, exercise 4 and stretch exercise C}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the first column aloud and let the students find an example from a company for each line.\par
+  \textbf{Question for the room:} ``We want to know whether an invoice is paid late. Which line?'' The second one.\par
+  \textbf{Good to know:} \texttt{MSELoss} is the squared distance, as in the discount example. \texttt{BCE} stands for binary cross-entropy. It is small if the network gives a high probability to the right answer, and very large if it is sure and wrong. Softmax turns several numbers into shares that add up to 1.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faChartLine}{Train it well}{batches, early stopping, brakes, step size, bugs}
+
+% ------------------------------------------------------------------
+% table: exercise 1 of Notebook 21 (after 40 epochs) and 200 epochs with its function train_curves, calculated with its code
+% LISTING NB21 14
+\begin{frame}[fragile]{Batches: learning in portions}{360 customers for training. Only the size of the portions changes.}
+  \app{batches}{portions}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.525\textwidth}
+\begin{lstlisting}[language=Python]
+train_ds = TensorDataset(Xtr, ytr)
+loader = DataLoader(train_ds,
+                    batch_size=64,
+                    shuffle=True)
+len(loader)            # 6 steps per epoch
+
+for epoch in range(30):
+    for xb, yb in loader:     # one portion
+        out = model(xb).squeeze(1)
+        loss = loss_fn(out, yb)
+        loss.backward()
+        opt.step()
+        opt.zero_grad()
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabularx}{\textwidth}{@{}YR{1.5cm}R{2.0cm}@{}}
+        \toprule
+        \textbf{Size of a portion} & \textbf{Steps per epoch} & \textbf{Error after 40 epochs} \\
+        \midrule
+        16 & 23 & 0.471 \\
+        64 & 6 & \textbf{0.431} \\
+        360, all at once & 1 & 0.489 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{6pt}
+      \begin{infobox}[\strut Why the error after 40 epochs?]
+        \footnotesize With 360 the network is not ready yet. With 16 it already learns by heart. The lowest values are close together.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{\cmd{shuffle=True} mixes the customers in every epoch, so the portions are always new.}
+  \source{Notebook 21, section 2 and exercise 1. Error for the 120 customers of the validation data}
+  \note{\textbf{About 2 minutes, only if somebody asks.} One \emph{step} is one portion and one correction. One \emph{epoch} is once through all training data. With portions of 64 there are six steps in an epoch: five full portions and one with 40 customers.\par
+  \textbf{Question for the room:} ``How many steps are 30 epochs?'' 30 times 6 is 180.\par
+  \textbf{Good to know:} on slide \aidalecno{portions} the best round is 20 with portions of 64 (error 0.415) and 82 with the whole table (0.416). So the result is the same, with far fewer rounds through the data. Usual sizes are 32 to 256.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% LISTING NB21 23
+\begin{frame}[fragile]{Early stopping in 17 lines}{Keep the best version and stop when nothing gets better}
+  \app{earlycode}{stop}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+best, since = float("inf"), 0
+for epoch in range(400):
+    model.train()
+    for xb, yb in loader:
+        loss = loss_fn(model(xb).squeeze(1), yb)
+        loss.backward(); opt.step(); opt.zero_grad()
+    model.eval()
+    with torch.no_grad():
+        val = loss_fn(model(Xva).squeeze(1), yva).item()
+    if val < best:
+        best, since = val, 0
+        best_state = copy.deepcopy(model.state_dict())
+    else:
+        since += 1
+        if since >= 25:
+            break
+model.load_state_dict(best_state)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut How long to wait?]
+        \footnotesize
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}r@{\hspace{10pt}}r@{\hspace{10pt}}r@{}}
+          \textbf{waits} & \textbf{trains} & \textbf{best error} \\
+          5 & 11 epochs & 0.433 \\
+          25 & 31 epochs & 0.433 \\
+          100 & 106 epochs & 0.433
+        \end{tabular}\\[4pt]
+        Waiting longer costs only time.
+      \end{infobox}
+      \begin{warnbox}[\strut Copy, do not point]
+        \footnotesize Without \cmd{deepcopy}, the ``saved'' version changes with every further step.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{The last line is the important one: without it you keep the last version, not the best one.}
+  \source{Notebook 21, section 5, and its exercise. The code does the same as the function in the notebook}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Show the two blocks: above, the usual training in portions. Below, the decision. The variable \texttt{since} counts the rounds without a new best value. In the notebook this number is called \emph{patience}.\par
+  \textbf{Question for the room:} ``Which data decides when we stop?'' The validation data. If the test data decided, it would no longer be an honest test.\par
+  \textbf{Good to know:} \texttt{model.train()} switches dropout on, \texttt{model.eval()} switches it off.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% weight decay row and end values: exercise 2 of Notebook 21 and its functions, calculated with its code
+\begin{frame}{Four brakes against overfitting}{The large network of the lecture (68,609 numbers) with 100 training customers}
+  \app{brakes}{dropout}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.14}\setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}YL{3.1cm}rr@{}}
+    \toprule
+    & & & \multicolumn{2}{r@{}}{\textbf{Error for new customers}} \\
+    \textbf{Brake} & \textbf{Idea} & \textbf{In PyTorch} & best epoch & after 400 \\
+    \midrule
+    No brake & & & 0.444 & 3.49 \\
+    Dropout & switch off neurons at random & \cmd{nn.Dropout(0.3)} & 0.433 & 2.90 \\
+    Weight decay & pull all weights towards zero & \cmd{weight\_decay=1e-3} & 0.443 & 2.05 \\
+    Dropout and weight decay & & & 0.433 & 1.69 \\
+    Early stopping & stop, take the best version & see \applink{earlycode} & 0.433 & stops at 31 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{bra}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut 0.433 is not really better than 0.444]
+        \footnotesize A single run varies by about \textpm\,0.009. The averages of 20 runs are 0.430 without dropout, 0.432 with 30\,\% and 0.428 with 60\,\%.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The best brake]
+        \footnotesize \textbf{More data.} With thousands of customers there is less to learn by heart. Always ask for it first.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Brakes limit the damage of too much training. They do not make the network smarter.}
+  \source{Notebook 21, sections 4 and 5, with exercises. Early stopping: together with both brakes}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Compare the two columns on the right. On the way the best value is nearly the same for all. At the end the differences are huge. So a brake matters most for people who train too long.\par
+  \textbf{Question for the room:} ``Which brake would you use first?'' Early stopping, because you need no new setting for the network, and it saves time.\par
+  \textbf{Good to know:} usual values are 0.1 to 0.3 for dropout and 0.0001 to 0.01 for weight decay. Weight decay is the same idea as ridge regression.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% calculated with the data and the network of Notebook 21 (360 customers, the whole table in every step, Adam, 150 epochs, seed 42);
+% the idea of the comparison is from stretch exercise B of Notebook 20
+\begin{frame}{How the learning rate changes the training}{One customer network, five step sizes. The error for the 120 customers of the validation data.}
+  \app{lrcurves}{stepsize}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.535\textwidth}
+      \begin{tikzpicture}[x=0.0405cm,y=8.4cm]
+        \path[use as bounding box] (-27,0.262) rectangle (162,0.835);
+        \foreach \g in {0.4,0.5,0.6,0.7,0.8}{\draw[cLine,line width=0.5pt] (0,\g) -- (150,\g);\node[tky] at (0,\g) {\g};}
+        \foreach \g in {0,50,100,150}{\draw[tk] (\g,0.35) -- ++(0,-3pt);\node[tkx] at (\g,0.35) {\g};}
+        \draw[axis] (0,0.35) -- (157,0.35); \draw[axis] (0,0.35) -- (0,0.83);
+        \draw[cGray,line width=1.8pt] plot coordinates {(1,0.643)(21,0.636)(51,0.625)(101,0.605)(150,0.584)};
+        \draw[cGreen,line width=2.2pt,line join=round] plot coordinates {(1,0.640)(9,0.611)(17,0.580)(25,0.548)(33,0.516)(41,0.485)(49,0.459)(57,0.439)(65,0.425)(73,0.418)(81,0.416)(82,0.416)(90,0.417)(100,0.421)(110,0.425)(120,0.428)(130,0.432)(140,0.435)(150,0.438)};
+        \draw[cOrange,line width=1.8pt,line join=round] plot coordinates {(1,0.608)(2,0.572)(3,0.537)(4,0.504)(5,0.476)(6,0.453)(7,0.436)(8,0.423)(9,0.415)(10,0.412)(11,0.414)(12,0.419)(13,0.426)(14,0.432)(15,0.437)(16,0.442)(17,0.446)(20,0.451)(23,0.455)(26,0.464)(29,0.477)(32,0.494)(35,0.514)(38,0.532)(41,0.542)(44,0.557)(47,0.575)(50,0.604)(53,0.639)(56,0.674)(59,0.702)(62,0.720)(65,0.745)(68,0.775)};
+        \draw[cRed,line width=1.8pt,line join=round] plot coordinates {(1,0.585)(2,0.570)(3,0.447)(4,0.405)(5,0.415)(6,0.430)(7,0.435)(8,0.442)(9,0.458)(10,0.459)(11,0.453)(12,0.457)(13,0.464)(14,0.462)(15,0.457)(16,0.459)(17,0.466)(19,0.485)(21,0.511)(23,0.553)(25,0.620)(27,0.678)(29,0.722)(30,0.753)};
+        \foreach \x/\y/\c in {82/0.416/cGreen,10/0.412/cOrange,4/0.405/cRed}{\fill[white] (\x,\y) circle (3.6pt);\fill[\c] (\x,\y) circle (2.7pt);}
+        \node[t,font=\footnotesize\bfseries,text=cGray] at (112,0.625) {0.0001};
+        \node[t,font=\footnotesize\bfseries,text=cGreen] at (112,0.452) {0.001};
+        \node[t,font=\footnotesize\bfseries,text=cOrange] at (72,0.745) {0.01};
+        \node[t,font=\footnotesize\bfseries,text=cRed] at (32,0.745) {0.1};
+        \node[axl] at (75,0.268) {epochs};
+        \node[axl,rotate=90] at (-18.5,0.58) {error, new customers};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.425\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+        \toprule
+        \textbf{Step size} & \textbf{Lowest} & \textbf{In} & \textbf{After 150} \\
+        & \textbf{error} & \textbf{epoch} & \textbf{epochs} \\
+        \midrule
+        0.0001 & 0.584 & 150 & 0.584 \\
+        0.001 & 0.416 & 82 & 0.438 \\
+        0.01 & 0.412 & 10 & 2.388 \\
+        0.1 & 0.405 & 4 & 4.610 \\
+        1.0 & 1.001 & 16 & 2.163 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{5pt}
+      \begin{infobox}[\strut A schedule]
+        \footnotesize \cmd{ReduceLROnPlateau} halves the step size when nothing gets better.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{Stopped in time, 0.001, 0.01 and 0.1 are equally good. 0.0001 is slow, and 1.0 fails.}
+  \source{Calculated with the data and the network of Notebook 21. Idea: Notebook 20, stretch exercise B, and Notebook 21, section 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The three dots are the lowest points. They are equally low, but the way there takes 4, 10 or 82 epochs. Afterwards red and orange shoot up, because the network learns by heart.\par
+  \textbf{Question for the room:} ``Which step size would you take?'' 0.001 or 0.01, together with early stopping. With 0.1 the good moment is over after a few epochs, and it is easy to miss it.\par
+  \textbf{Good to know:} the differences between 0.405 and 0.416 are chance. With 1.0 the error jumps up to 242 in the second epoch, and it never falls below 1. We choose with the validation data. The test data stays closed.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four mistakes without an error message}{The program runs, but the result is wrong. The error curve shows most of these mistakes.}
+  \app{bugs}{curves}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{3.5cm}YL{4.7cm}@{}}
+    \toprule
+    \textbf{Mistake} & \textbf{What you see} & \textbf{Repair} \\
+    \midrule
+    Reset forgotten & The error jumps up and down: 0.592, 0.516, 0.653, 0.486. & \cmd{optimizer.zero\_grad()} in every step \\
+    Steps too large, or columns not scaled & The error explodes and ends as \cmd{inf} or \cmd{nan}. & scale the data, take a smaller \cmd{lr} \\
+    Dropout still on & The same customer gets another risk every time: 0.468, then 0.446. & \cmd{model.eval()} before every prediction \\
+    Shapes do not fit & Only a warning, and a wrong error: 1.874 instead of 1.648. & \cmd{.squeeze(1)}, then compare both shapes \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{infobox}[\strut What to check first]
+    \footnotesize \textbf{1.} Do inputs and answers have the right shape? \textbf{2.} Are the columns scaled? \textbf{3.} Is the reset there? \textbf{4.} Is the step size small enough? \textbf{5.} Can the network learn 10 customers by heart? If not, check code and data.
+  \end{infobox}
+  \source{Notebook 20, exercise 5, and Notebook 21, section 9}
+  \note{\textbf{About 2 minutes, only if somebody asks.} These four cost beginners the most time, because Python does not complain.\par
+  \textbf{Question for the room:} ``Why does the same customer get different answers in the third row?'' Because dropout still switches off other neurons at random every time. After \cmd{model.eval()} the answer is always 0.441.\par
+  \textbf{Good to know:} the fifth step of the search is a trick of professionals. Without dropout, a large network can learn ten customers by heart. So for once, learning by heart is a good test.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faBriefcase}{In practice}{embeddings, the race in detail, saving, seeds}
+
+% ------------------------------------------------------------------
+\begin{frame}{An embedding is a table in which you look up a row}{The regions of slide \aidalecno{map}. The numbers in the rows are learned like all other weights.}
+  \app{embedding}{map}
+  \begin{canvas}{2.78}
+    \fill[cTeal!10,rounded corners=5pt] (0,-0.7) rectangle ++(2.6,-1.2);
+    \node[font=\small\bfseries] at (1.3,-1.08) {France}; \node[font=\footnotesize,text=cGray] at (1.3,-1.52) {the word};
+    \draw[barr,line width=1.4pt] (2.75,-1.3) -- ++(0.7,0);
+    \fill[cTeal!10,rounded corners=5pt] (3.6,-0.7) rectangle ++(2.6,-1.2);
+    \node[font=\small\bfseries] at (4.9,-1.08) {4}; \node[font=\footnotesize,text=cGray] at (4.9,-1.52) {number of the row};
+    \draw[barr,line width=1.4pt] (6.35,-1.3) -- ++(0.7,0);
+    \foreach \l/\a/\b/\n [count=\i from 0] in {0/1.93/1.49/unknown region,3/1.22/0.84/DACH,4/\minus0.37/\minus1.84/France,5/\minus0.41/0.13/Iberia}{
+      \ifnum\l=4\fill[cTeal,rounded corners=2pt] (7.2,-0.05-\i*0.64) rectangle ++(4.1,-0.58);\colorlet{tcx}{white}\else\fill[cGrayL,rounded corners=2pt] (7.2,-0.05-\i*0.64) rectangle ++(4.1,-0.58);\colorlet{tcx}{cInk}\fi
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=tcx] at (7.4,-0.43-\i*0.64) {\l};
+      \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=tcx] at (9.6,-0.43-\i*0.64) {\a};
+      \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=tcx] at (11.05,-0.43-\i*0.64) {\b};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (11.55,-0.43-\i*0.64) {\n};}
+  \end{canvas}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.11}
+  \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+    \toprule
+    \textbf{Column} & \textbf{Different values} & \textbf{One-hot encoding needs} & \textbf{Embedding needs} \\
+    \midrule
+    plan & 4 & 4 columns & 2 numbers per plan \\
+    region & 8 & 8 columns & 4 numbers per region \\
+    city (an example) & 2{,}000 & 2{,}000 columns & 50 numbers per city \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{1pt}
+  \begin{warnbox}[\strut Row 0 is for the unknown]
+    \footnotesize Suppose a customer comes from a new region. Without row 0 the program stops with a \cmd{KeyError}. With row 0 it runs, but the numbers in this row are random, because nobody has trained them.
+  \end{warnbox}
+  \source{Notebook 22, sections 2 to 4 and exercise 4. In the picture, every region has only 2 numbers instead of 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} An embedding layer is really only a table. You give it the number of a row, and it returns the row. The special thing is that the training may change the numbers.\par
+  \textbf{Question for the room:} ``Why not simply use the row number 4 as a feature?'' Then France would be twice as much as CEE with the number 2. That makes no sense.\par
+  \textbf{Good to know:} for the random row 0 the notebook shows two cures: train it with a few customers whose region you hide, or start it with zeros.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% accuracy of all models and the cross-validation of the random forest: calculated with the code of Notebook 22, section 5 and bonus project
+\begin{frame}{The race in detail}{The same four models with three measures}
+  \app{racetable}{race}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.13}
+  \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{One test, 120 customers}} & \textbf{Three tests, all 600 customers} \\
+    \textbf{Model} & ROC AUC & accuracy & ROC AUC \\
+    \midrule
+    Always ``stays'' & 0.500 & 0.725 & 0.500 \phantom{\textpm\ 0.016} \\
+    Logistic regression & \textbf{0.874} & 0.833 & \textbf{0.876} \textpm\ 0.016 \\
+    Our network with embeddings & 0.859 & 0.825 & 0.849 \textpm\ 0.014 \\
+    Random forest & 0.821 & \textbf{0.842} & 0.835 \textpm\ 0.016 \\
+    Boosted trees & 0.791 & 0.808 & 0.825 \textpm\ 0.027 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rac}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Chance or real?]
+        \footnotesize With other test customers, the lead of 0.015 could lie between \minus0.014 and $+$0.050. Zero is inside, so one test decides nothing.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Rules of a fair race]
+        \footnotesize The same customers, the same measure, a similar effort for each model, and only one look at the test data.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{In both comparisons, the simple model is in front of the network.}
+  \source{Notebook 22, section 5 and bonus project. Accuracy and the last value of the forest: calculated with the same models}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Look at the accuracy column first: the random forest is at the top there. This is only one customer more than logistic regression, 101 instead of 100 of 120. With small test data the ranking depends on the measure and on chance.\par
+  \textbf{Question for the room:} ``Why does the last column help?'' Every customer is tested once, so 600 customers judge instead of 120.\par
+  \textbf{Good to know:} the network used 360 customers for learning and 120 for stopping at the right time. The other models learned from all 480.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% LISTING NB22 19
+\begin{frame}[fragile]{Saving the package and loading it again}{Three files travel together. If one is missing, the answers are wrong.}
+  \app{serving}{package}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+cats, nums, _ = encode(test_df, scaler)
+before = net(torch.tensor(cats), torch.tensor(nums))
+
+torch.save(net.state_dict(), "weights.pt")
+joblib.dump(scaler, "scaler.pkl")
+Path("vocabs.json").write_text(json.dumps(vocabs))
+
+# later, in the other program: load all three files
+net2 = TabularNet(cardinalities=[4, 8], n_numeric=5)
+net2.load_state_dict(torch.load("weights.pt"))
+net2.eval()
+scaler = joblib.load("scaler.pkl")
+vocabs = json.loads(Path("vocabs.json").read_text())
+
+cats, nums, _ = encode(test_df, scaler)
+after = net2(torch.tensor(cats), torch.tensor(nums))
+print(torch.allclose(before, after))      # True
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut The three files]
+        \footnotesize
+        \cmd{weights.pt}\enspace the learned numbers\\[2pt]
+        \cmd{scaler.pkl}\enspace average and spread of every column\\[2pt]
+        \cmd{vocabs.json}\enspace which plan and region has which number
+      \end{infobox}
+      \begin{badbox}[\strut Be careful with strangers]
+        \footnotesize A \cmd{.pkl} file can start programs when you load it. Open only files from people you trust.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{\cmd{encode} turns raw customers into numbers. So the test checks all three files.}
+  \source{Notebook 21, section 7, and Notebook 22, section 7. The code also needs json, joblib and Path from pathlib}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The file with the weights knows nothing about the structure. So the second program first builds an empty network of the same shape and then fills it. The test starts with the raw customers. Otherwise it would not notice a wrong scaler.\par
+  \textbf{Question for the room:} ``Why do we save the scaler at all? We could calculate it again.'' With which data? The average of new customers is a different one, and the network would get other numbers than in its training.\par
+  \textbf{Good to know:} \texttt{torch.export} saves weights and structure in one file, but the scaler and the lists are still extra. Module 13 turns such a package into a program that runs every day.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% ten starting values: the network of Notebook 20, section 7, trained with the seeds 0 to 9, calculated with its code
+% LISTING NB21 34
+\begin{frame}[fragile]{Same code, other numbers: seeds and devices}{Why your results may differ from those of your neighbour}
+  \app{seeds}{package}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.575\textwidth}
+\begin{lstlisting}[language=Python]
+torch.manual_seed(42)    # same start every time
+
+device = ("cuda" if torch.cuda.is_available()
+          else "mps" if torch.backends.mps.is_available()
+          else "cpu")
+
+model = make_model().to(device)
+xb, yb = xb.to(device), yb.to(device)
+
+out = model(xb).squeeze(1)
+out = out.detach().cpu().numpy()    # back to NumPy
+\end{lstlisting}
+      \vspace{2pt}
+      {\footnotesize \cmd{cuda}: graphics card from NVIDIA.\enspace \cmd{mps}: Mac with an Apple chip.\enspace \cmd{cpu}: always there.\par}
+    \end{column}
+    \begin{column}{0.395\textwidth}
+      \begin{infobox}[\strut What is random?]
+        \footnotesize The starting values of the weights, the order of the customers in every epoch, and the neurons that dropout switches off.
+      \end{infobox}
+      \begin{warnbox}[\strut Chance can decide]
+        \footnotesize We trained the network of slide \aidalecno{bend} with ten different starting values. Five times it found the curve. Five times it stayed a straight line.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{For a report: train with three to five seeds and give the average and the spread.}
+  \source{Notebook 21, section 8, and Notebook 20, section 7 (repeated with the seeds 0 to 9)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A \emph{seed} is the starting number for the random numbers of the computer. With the same seed on the same computer you normally get the same result.\par
+  \textbf{Question for the room:} ``Your new network is better by 0.005. What do you check?'' Whether another seed changes the score by more than that. Then you cannot call it progress.\par
+  \textbf{Good to know:} the last decimal places can differ between computers, even with the same seed. For all networks of this module a normal laptop is enough.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to go from here}{Which notebook helps with which kind of problem}
+  \app{further}{decide}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}YL{5.1cm}@{}}
+    \toprule
+    \textbf{Your problem} & \textbf{A good way} & \textbf{Where in the course} \\
+    \midrule
+    Pictures, or series over time & networks for images and sequences & Module 5, Notebook A2 (60 to 90 min) \\
+    Your own texts & adapt a trained network & Module 5, Notebook A3 (60 to 90 min) \\
+    Small table, little time & TabPFN, a trained model for tables & Module 5, Notebook A4 (45 to 60 min) \\
+    Large table, many categories & DeepTab, networks for tables & Module 12, Notebook 44 \\
+    Language and search & language models and embeddings & Module 8, Notebooks 27 to 32 \\
+    Every day in the company & from the notebook to a program & Module 13, Notebooks 45 and 46 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{First finish Notebooks 20 to 22. Notebook A1 of Module 5 has more about tensors.}
+  \note{\textbf{About 1 minute, only if somebody asks.} The table follows the decision path of slide \aidalecno{decide}. Nobody needs all of this. Choose the line that fits your own project.\par
+  \textbf{A tip for projects:} for text and pictures, nearly every company starts with a trained network. Training from zero needs very much data, time and money.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Autograd}{PyTorch finds the slope for every weight by itself.}{\applink{autograd}}}
+          {\term{Learning rate}{It decides how far each step downhill goes.}{\applink{lrcurves}}}
+  \vfill
+  \pairrow{\term{Batch}{A small portion of the training data.}{\applink{batches}}}
+          {\term{Loss}{The error that the training makes smaller.}{\applink{lossopt}}}
+  \vfill
+  \pairrow{\term{Dropout}{Neurons are switched off at random during training.}{\applink{brakes}}}
+          {\term{Neuron}{Weighs its inputs and adds them up.}{\applink{layer}}}
+  \vfill
+  \pairrow{\term{Early stopping}{Stop when the error for new cases no longer falls.}{\applink{earlycode}}}
+          {\term{Overfitting}{The network learns the training cases by heart.}{\applink{brakes}}}
+  \vfill
+  \pairrow{\term{Embedding}{Learned numbers that stand for a category or a word.}{\applink{embedding}}}
+          {\term{Tensor}{Numbers in a row, a table or a larger block.}{\applink{tensor}}}
+  \vfill
+  \pairrow{\term{Epoch}{One round through all training data.}{\applink{batches}}}
+          {\term{Weight}{A number that the network learns.}{\applink{layer}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} step, batch and epoch. One batch gives one step. All batches together are one epoch.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{What does a neuron do with its inputs? Which known model is one neuron with a sigmoid at the end?}}
+          {\question{5}{You have 1,000 training customers and portions of 100. How many steps does one epoch have?}}
+  \pairline
+  \pairrow{\question{2}{Name the five steps of the training loop in the right order.}}
+          {\question{6}{Your network is finished. What must you save besides the weights?}}
+  \pairline
+  \pairrow{\question{3}{The error for known customers falls, the error for new customers rises. What is happening, and what do you do?}}
+          {\question{7}{A colleague wants a neural network for a table with 2,000 customers. What do you ask for first?}}
+  \pairline
+  \pairrow{\question{4}{After ten steps the error is \cmd{nan}. What do you check first?}}
+          {\question{8}{Why does the network give every region its own learned numbers instead of the numbers 1 to 8?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture, except number 5. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason and an example. ``Stop earlier, because the network learns by heart after round 6'' is better than ``overfitting''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{It weighs them, adds them up and passes on the result. With a sigmoid: logistic regression.}{\applink{layer}}}
+          {\answer{5}{Ten, because 1,000 divided by 100 is 10.}{\applink{batches}}}
+  \pairline
+  \pairrow{\answer{2}{Guess, measure the error, find the direction, take a small step, reset the direction.}{\applink{loopcode}}}
+          {\answer{6}{The scaler and the lists of the categories. Then test the package with a known customer.}{\applink{serving}}}
+  \pairline
+  \pairrow{\answer{3}{Overfitting. Stop at the best epoch and use this version. More data also helps.}{\applink{brakes}}}
+          {\answer{7}{For the score of a simple model and of boosted trees on the same test data.}{\applink{racetable}}}
+  \pairline
+  \pairrow{\answer{4}{The step size, and whether the columns are scaled.}{\applink{bugs}}}
+          {\answer{8}{1 to 8 would invent an order. With learned numbers, similar regions can lie close together.}{\applink{embedding}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 7 is the best one for a discussion.} Let one half of the room defend the network and the other half the simple model. Both sides need a number from an honest test, not an opinion.\par
+  \textbf{A follow-up to question 2:} ``Which of the five steps is the only one where the network really changes?'' Step 4. All others only calculate.}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,976 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Capstone Projects -- lecture deck for Module 15 (folder 15_capstones)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction to the two projects, one idea per slide. APPENDIX (A-D): the details, same order.
+% The numbers come from Notebooks 47 and 48. Charts are drawn from coordinates that were calculated
+% with the code of the notebooks (see the comments). The data of both notebooks is made up.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% tilted stamp: x, y, colour, text
+\newcommand{\stamp}[4]{\node[draw=#3,text=#3,line width=1.6pt,rounded corners=3pt,rotate=9,font=\large\bfseries,inner xsep=6pt,inner ysep=4pt,fill=white,fill opacity=0.92,text opacity=1] at (#1,#2) {#4};}
+% chat bubble: x, y (top), width, height, colour of the edge, text
+\newcommand{\bubble}[6]{%
+  \fill[#5!55] (#1+0.02,#2-#4+0.42) -- ++(-0.26,-0.42) -- ++(0.62,0) -- cycle;
+  \fill[white,draw=#5!55,line width=0.7pt,rounded corners=5pt] (#1,#2) rectangle ++(#3,-#4);
+  \node[anchor=west,align=left,text width=#3cm-0.5cm,inner sep=0pt,font=\normalsize] at (#1+0.25,#2-#4/2) {\strut#6\strut};}
+% number that fills a gap in a sentence: colour, text
+\newcommand{\gap}[2]{\tikz[baseline=(g.base)]\node[fill=#1,text=white,rounded corners=2.5pt,inner xsep=4pt,inner ysep=1.5pt,font=\normalsize\bfseries](g){\strut#2};}
+\tikzset{
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+  axisline/.style={cGray!70,line width=0.8pt},
+  tick/.style={font=\footnotesize,text=cGray,inner sep=0pt},
+  head/.style={text=white,font=\normalsize\bfseries,inner sep=0pt},
+  cell/.style={font=\normalsize,inner sep=0pt},
+  serie/.style={line width=1.5pt,line join=round},
+}
+
+\title[Capstone Projects]{Capstone Projects}
+\subtitle{One company, two assignments:\\ read its numbers, answer its messages}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{15}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Capstone Projects (Module 15)},pdfsubject={Lecture slides for Module 15 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={capstone project, support bot, data analysis, language model, executive summary},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+% ---------- Data of Notebook 47, section 2 (same code, seed 42) ----
+% automation rate per month (0 = January) and, for every month, seconds until the first answer / rating
+\newcommand{\autochat}{(0,0.695) (1,0.744) (2,0.725) (3,0.766) (4,0.775) (5,0.787) (6,0.802) (7,0.782) (8,0.810) (9,0.825) (10,0.847) (11,0.844)}
+\newcommand{\autoweb}{(0,0.670) (1,0.688) (2,0.706) (3,0.682) (4,0.715) (5,0.724) (6,0.754) (7,0.770) (8,0.767) (9,0.788) (10,0.778) (11,0.805)}
+\newcommand{\autoemail}{(0,0.555) (1,0.548) (2,0.599) (3,0.591) (4,0.619) (5,0.635) (6,0.690) (7,0.693) (8,0.705) (9,0.715) (10,0.734) (11,0.738)}
+\newcommand{\autosocial}{(0,0.337) (1,0.361) (2,0.404) (3,0.452) (4,0.466) (5,0.515) (6,0.519) (7,0.566) (8,0.597) (9,0.613) (10,0.646) (11,0.683)}
+\newcommand{\autophone}{(0,0.165) (1,0.193) (2,0.190) (3,0.189) (4,0.218) (5,0.214) (6,0.226) (7,0.263) (8,0.230) (9,0.238) (10,0.250) (11,0.271)}
+\newcommand{\dotschat}{0.91/4.37,0.87/4.40,0.84/4.38,0.87/4.40,0.84/4.35,0.85/4.40,0.82/4.38,0.78/4.40,0.80/4.42,0.79/4.43,0.77/4.33,0.78/4.48}
+\newcommand{\dotsweb}{5.88/4.06,5.57/3.95,5.74/4.10,5.67/4.01,5.74/4.06,5.30/3.99,5.58/4.02,5.86/4.04,5.47/3.99,5.85/4.01,5.36/4.11,5.17/4.01}
+\newcommand{\dotsemail}{3.63/4.15,3.40/4.10,3.43/4.18,3.21/4.16,3.54/4.12,3.35/4.16,3.16/4.12,3.07/4.12,3.06/4.18,3.16/4.20,2.85/4.16,3.27/4.13}
+\newcommand{\dotssocial}{2.19/3.87,2.59/4.10,2.54/3.92,2.27/3.98,2.31/3.97,2.29/4.02,2.22/4.12,2.08/4.10,2.27/4.07,2.15/4.04,2.27/3.94,2.04/4.00}
+\newcommand{\dotsphone}{14.15/3.91,13.01/3.83,14.10/3.84,14.06/3.95,11.91/3.89,13.07/3.92,11.90/3.85,13.45/3.86,14.00/3.83,12.73/3.87,12.04/3.82,12.25/3.89}
+
+\partnote{\textbf{Before the students arrive:} open Notebook 47 in Colab in a second window, so that you can show the table and the empty summary at the end.\par
+\textbf{Time:} about 55 minutes with questions. Plan another session some weeks later, in which the students present their results. Slide \aidalecno{present} has a plan for five minutes.\par
+\textbf{What the students need:} Modules 1 to 5 for the first project. The second one also uses Modules 8 and 13. The lecture itself needs no code.\par
+\textbf{What this lecture does:} it introduces the two projects, shows the trap in each of them, and says what a good result looks like.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+% first rows of the table df (Notebook 47, section 2) and three messages from FEEDBACK (Notebook 48, section 2)
+\begin{frame}{Two assignments on your desk}{Your first week at a software company with an AI support bot}
+  \slide{desk}\details{columns}
+  \begin{canvas}{4.72}
+    % A: the table
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (7.2,-4.65);
+      \fill[cBlue!7] (0,0) rectangle (7.2,-4.65);\fill[cBlue] (0,0) rectangle (7.2,-0.78);
+      \fill[white] (0,-0.78) rectangle (7.2,-3.6);
+      \foreach \i in {0,2}{\fill[cBlueL!55] (0,-1.42-\i*0.55) rectangle ++(7.2,-0.55);}\end{scope}
+    \draw[cBlue!30,line width=0.7pt,rounded corners=6pt] (0,0) rectangle (7.2,-4.65);
+    \node[anchor=base west,head] at (0.35,-0.5) {\makebox[0.75cm][l]{\faTable}A: 60 rows of numbers};
+    \foreach \x/\a/\t in {0.25/west/Channel,1.87/west/Month,4.36/east/Tickets,5.66/east/By bot,6.98/east/Rating}{
+      \node[anchor=base \a,cell,font=\normalsize\bfseries,text=cBlue] at (\x,-1.2) {\t};}
+    \foreach \c/\m/\t/\b/\r [count=\n from 1] in {Email/Jan/{4{,}068}/{2{,}255}/4.15,Email/Feb/{4{,}258}/{2{,}335}/4.10,Email/Mar/{4{,}382}/{2{,}625}/4.18}{
+      \node[anchor=base west,cell] at (0.25,-1.272-\n*0.55) {\c};
+      \node[anchor=base west,cell] at (1.87,-1.272-\n*0.55) {\m};
+      \node[anchor=base east,cell] at (4.36,-1.272-\n*0.55) {\t};
+      \node[anchor=base east,cell] at (5.66,-1.272-\n*0.55) {\b};
+      \node[anchor=base east,cell] at (6.98,-1.272-\n*0.55) {\r};}
+    \foreach \x in {0.45,2.07,4.0,5.3,6.72}{\node[cell,text=cGray] at (\x,-3.32) {...};}
+    \node[cell,font=\normalsize\bfseries,text=cBlue] at (3.6,-4.14) {\strut Where should we invest next?};
+    % B: the messages
+    \fill[cOrange!8,rounded corners=6pt] (7.5,0) rectangle ++(7.2,-4.65);
+    \begin{scope}\clip[rounded corners=6pt] (7.5,0) rectangle ++(7.2,-4.65);\fill[cOrange] (7.5,0) rectangle ++(7.2,-0.78);\end{scope}
+    \draw[cOrange!30,line width=0.7pt,rounded corners=6pt] (7.5,0) rectangle ++(7.2,-4.65);
+    \node[anchor=base west,head] at (7.85,-0.5) {\makebox[0.8cm][l]{\faComments}B: 50 messages};
+    \bubble{8.0}{-0.97}{5.0}{0.66}{cOrange}{Got billed twice, please fix.}
+    \bubble{8.0}{-1.79}{5.95}{1.05}{cOrange}{The app crashed three times today, I'm so frustrated.}
+    \bubble{8.0}{-3.0}{4.7}{0.66}{cOrange}{Great product. Five stars.}
+    \node[cell,font=\normalsize\bfseries,text=cOrange] at (11.1,-4.14) {\strut What comes first this morning?};
+  \end{canvas}
+  \punch{A turns \textbf{numbers into a decision}. B turns \textbf{text into a report}.}
+  \source{Notebook 47, section 2, and Notebook 48, section 2. Both data sets are made up for the course}
+  \note{\textbf{About 4 minutes.} It is your first week in the company. On your desk lie two assignments from the product manager. On the left: twelve months of numbers about the support, one row for each channel and month. On the right: the messages that came in last night.\par
+  \textbf{Question for the room:} ``Which of the two would you rather do, and why?'' Let them vote with their hands. Both are fine. The left one is analysis, the right one is building.\par
+  \textbf{The point:} it is one company, seen from two sides. The numbers on the left count such messages. The two data sets are separate practice data.\par
+  \textbf{Good to know:} the company and its data are invented. So everybody gets the same results, and both projects also run on your own computer without internet.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: two projects, and how to do them well}{A capstone is the final project of a course.}
+  \slide{map}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faTable}{Numbers into a decision}{60 rows in,\\ five bullet points out}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faComments}{Text into a report}{50 messages in,\\ one report out}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faFlagCheckered}{A good project}{plan it backwards,\\ present it in five minutes}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} two projects instead of a quiz}
+  \end{canvas}
+  \punch{You know the tools from the other modules. Now you put them \textbf{together}.}
+  \note{\textbf{About 1 minute.} A capstone is the last stone on top of a wall. It finishes the work. These two projects do the same for the modules of this course.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B and Part~3 to C. A glossary and a self-test are in D.\par
+  \textbf{There is no quiz in this module.} The two projects are the test.}
+\end{frame}
+
+% ==================================================================
+\section{Numbers into a decision}
+\partnote{\textbf{About 1 minute.} The first project is Notebook 47. The product manager wants one document that answers four questions. In the notebook this person has 30 seconds for your summary.\par
+The four questions are on the slide, in the order of the notebook. The first chart answers questions 1 and 2. Then one slide belongs to question 3. Question 4 gets two slides, because there is a trap in it.\par
+\textbf{Question for the room:} ``Which of the four is the most difficult?'' It is the last one. The first three ask what has happened. The last one asks what to do.}
+\partslide[cBlue]{\faTable}{The product manager has four questions and thirty seconds.}{%
+  \goal{In which channels does the bot work well?}%
+  \goal{Does it get better over the year?}%
+  \goal{Does cheaper support make customers unhappy?}%
+  \goal{Where should we invest next?}}
+
+% ------------------------------------------------------------------
+% automation_rate per channel and month: Notebook 47, sections 2 and 4.1. All tickets together: 30,763 of 52,651 in the
+% first quarter (58.4 %), 41,524 of 57,999 in the last one (71.6 %), the notebook says 58 and 72 (section 9)
+\begin{frame}{The bot gets better in every channel}{Automation rate: the share of customer requests (tickets) that the bot solves without a human}
+  \slide{improve}\details{columns,channels}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(0.95,-4.12)},x=0.6cm,y=3.75cm]
+      \foreach \v/\t in {0/0\,\%,0.25/25\,\%,0.5/50\,\%,0.75/75\,\%,1/100\,\%}{
+        \draw[cLine,line width=0.5pt] (0,\v) -- (11.25,\v);
+        \node[anchor=east,tick] at (-0.22,\v) {\t};}
+      \draw[axisline] (-0.1,0) -- (11.25,0);
+      \foreach \m [count=\i from 0] in {Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec}{\node[anchor=base,tick] at (\i,-0.108) {\m};}
+      \foreach \c/\d in {cTeal/\autoweb,cPurple/\autoemail,cOrange/\autosocial,cRed/\autophone,cBlue/\autochat}{
+        \draw[serie,\c] plot[mark=*,mark size=1.5pt] coordinates {\d};}
+      \foreach \c/\y/\l/\t in {cBlue/0.844/0.965/Chat,cTeal/0.805/0.845/Web Form,cPurple/0.738/0.725/Email,cOrange/0.683/0.605/Social,cRed/0.271/0.271/Phone}{
+        \draw[\c!60,line width=0.6pt] (11.15,\y) -- (11.6,\l);
+        \node[anchor=west,inner sep=0pt,text=\c,font=\normalsize\bfseries] at (11.75,\l) {\strut\t};}
+    \end{scope}
+    \foreach \y/\c/\a/\b/\t in {0/cNavy/58\,\%/72\,\%/{all tickets, Q1 to Q4},-1.6/cOrange/34\,\%/68\,\%/{Social, Jan to Dec: doubled},-3.2/cRed/17\,\%/27\,\%/{Phone, Jan to Dec: still low}}{
+      \fill[\c!10,rounded corners=6pt] (10.0,\y) rectangle ++(4.7,-1.46);
+      \node[anchor=base west,inner sep=0pt,text=\c,font=\LARGE\bfseries] at (10.3,\y-0.66) {\a\ \ {\large\faArrowRight}\ \ \b};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.3,\y-1.17) {\t};}
+  \end{canvas}
+  \punch{``It gets better'' is not enough. Say \textbf{how much}, and \textbf{what it means}.}
+  \source{Notebook 47, sections 4 and 9. Made-up data. Every dot is one of the 60 rows}
+  \note{\textbf{About 4 minutes.} Every dot is one row of the table: one channel in one month. Go from top to bottom. Chat and Web Form are the strongest channels. Social starts low and climbs fast. Phone also climbs, but slowly.\par
+  \textbf{Question for the room:} ``You may say one sentence about this chart to the manager. Which one?'' Collect three. Most say: ``The bot gets better.'' True, but nobody can decide anything with it. Better: ``Phone gains about 10 points in a year. In December a human still solves almost three of four calls.''\par
+  \textbf{The point:} say how large the change is, and what it means.\par
+  \textbf{Good to know:} the first box compares quarters, the other two compare January with December.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% cost_per_ticket and satisfaction, averages of three months (January to March, October to December), calculated with the
+% table of Notebook 47, section 2. Cost: Chat -39 %, Web Form -32 %, Email -30 %, Social -41 %, Phone -8 %
+\begin{frame}{Does cheaper support make customers unhappy?}{Every arrow is one channel. It starts in the first quarter (Q1) and ends in the last one (Q4).}
+  \slide{cost}\details{channels}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(0.95,-3.8)},x=1.68cm,y=4.7cm]
+      \foreach \v in {3.8,4.0,4.2,4.4}{\draw[cLine,line width=0.5pt] (0,\v-3.8) -- (5.05,\v-3.8);\node[anchor=east,tick] at (-0.09,\v-3.8) {\v};}
+      \draw[axisline] (0,0) -- (5.05,0);\draw[axisline] (0,0) -- (0,0.73);
+      \foreach \v in {0,1,2,3,4,5}{\draw[axisline] (\v,0) -- ++(0,-0.07cm);\node[anchor=base,tick] at (\v,-0.075) {\v};}
+      \node[anchor=base,tick] at (2.5,-0.165) {average cost per ticket in dollars};
+      \node[anchor=west,tick] at (0.07,0.74) {average rating (1 to 5)};
+      \foreach \c/\a/\b/\d/\e in {cBlue/1.770/0.5833/1.080/0.6133,cPurple/2.470/0.3433/1.727/0.3633,cTeal/1.957/0.2367/1.337/0.2433,cOrange/3.613/0.1633/2.133/0.1933,cRed/4.497/0.0600/4.150/0.0600}{
+        \fill[\c] (\a,\b) circle (3pt);\draw[\c,line width=2.4pt,-{Stealth[length=9pt,width=9pt]}] (\a,\b) -- (\d,\e);}
+      \foreach \c/\x/\y/\t in {cBlue/1.87/0.583/Chat,cPurple/2.57/0.343/Email}{
+        \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (\x,\y) {\strut\t};}
+      \node[anchor=east,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (1.24,0.243) {\strut Web Form};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (3.05,0.212) {Social};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (4.33,0.105) {Phone};
+    \end{scope}
+    \foreach \y/\c/\i/\h/\t in {0/cBlue/\faArrowLeft/{Cheaper: all five}/{8 to 41\,\% less per ticket},-2.4/cGreen/\faArrowUp/{Less happy: none}/{the same rating, or better}}{
+      \fill[\c!10,rounded corners=6pt] (10.0,\y) rectangle ++(4.7,-2.25);
+      \node[inner sep=0pt,text=\c,font=\fontsize{20}{20}\selectfont] at (12.35,\y-0.62) {\i};
+      \node[anchor=base,inner sep=0pt,text=\c,font=\normalsize\bfseries] at (12.35,\y-1.38) {\h};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (12.35,\y-1.86) {\t};}
+  \end{canvas}
+  \punch{Every channel got \textbf{cheaper}, and \textbf{no rating fell}. Saving money did no visible harm.}
+  \source{Notebook 47, section 2. Averages of three months, calculated for this slide. Made-up data}
+  \note{\textbf{About 4 minutes.} This is question 3 of the product manager. Read one arrow together: in the first quarter a Chat ticket costs \$1.77. In the last quarter it is \$1.08. The arrow goes to the left, so Chat got cheaper. And it goes up a little, so the customers are not less happy.\par
+  \textbf{Question for the room:} ``Which direction would be bad news?'' Down and to the left: cheaper, but unhappy customers. No arrow goes there.\par
+  \textbf{The point:} we compare every channel with itself. That is why each channel has its own arrow. Remember this for the next slide.\par
+  \textbf{Good to know:} the rating changes by 0.03 points at most. This is so little that ``better'' may be chance. And something else could have changed in the same year.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% all 60 rows: latency_ms / 1000 and satisfaction. r = -0.747 (Notebook 47, section 7).
+% fitted line: 4.2477 - 0.03134 x seconds (calculated with the data of the notebook)
+\begin{frame}{Should we make the bot faster?}{A colleague draws all 60 rows. Each dot is one channel in one month, not one customer.}
+  \slide{trap}\details{trapcode}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(0.95,-3.8)},x=0.55cm,y=4.7cm]
+      \foreach \v in {3.8,4.0,4.2,4.4}{\draw[cLine,line width=0.5pt] (0,\v-3.8) -- (15.3,\v-3.8);\node[anchor=east,tick] at (-0.25,\v-3.8) {\v};}
+      \draw[axisline] (0,0) -- (15.3,0);\draw[axisline] (0,0) -- (0,0.73);
+      \foreach \v in {0,5,10,15}{\draw[axisline] (\v,0) -- ++(0,-0.07cm);\node[anchor=base,tick] at (\v,-0.075) {\v};}
+      \node[anchor=base,tick] at (7.6,-0.165) {seconds until the first answer};
+      \node[anchor=west,tick] at (0.2,0.74) {average rating (1 to 5)};
+      \foreach \lst in {\dotschat,\dotsemail,\dotsweb,\dotssocial,\dotsphone}{\edef\onelist{\lst}\foreach \x/\y in \onelist {\fill[cGray!75] (\x,\y-3.8) circle (2.1pt);}}
+      \draw[cRed,line width=2.2pt] (0.768,0.4236) -- (14.153,0.0041);
+    \end{scope}
+    % scale of the correlation
+    \fill[cGrayL,rounded corners=6pt] (9.9,0) rectangle (14.7,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (10.2,-0.6) {Correlation:};
+    \node[anchor=base west,inner sep=0pt,font=\LARGE\bfseries,text=cRed] at (12.3,-0.6) {\minus0.75};
+    \draw[axisline] (10.5,-1.75) -- (14.1,-1.75);
+    \foreach \x/\t in {10.5/\minus1,12.3/0,14.1/{+1}}{\draw[axisline] (\x,-1.65) -- (\x,-1.85);\node[anchor=base,cell] at (\x,-2.3) {\t};}
+    \fill[cRed] (10.95,-1.68) -- ++(-0.17,0.36) -- ++(0.34,0) -- cycle;
+    \foreach \x/\t in {10.75/{falling\\line},12.3/{no\\line},13.85/{rising\\line}}{
+      \fill[white,rounded corners=3pt] (\x-0.62,-2.6) rectangle ++(1.24,-0.95);
+      \node[anchor=north,align=center,inner sep=0pt,font=\small,text=cGray] at (\x,-3.68) {\strut\t};}
+    \foreach \x/\y in {10.32/-2.75,10.5/-2.84,10.66/-2.99,10.82/-3.1,10.99/-3.24,11.17/-3.4}{\fill[cInk] (\x,\y) circle (1.3pt);}
+    \foreach \x/\y in {11.85/-3.05,12.05/-2.78,12.12/-3.35,12.32/-3.0,12.5/-3.32,12.62/-2.82,12.75/-3.12}{\fill[cInk] (\x,\y) circle (1.3pt);}
+    \foreach \x/\y in {13.43/-3.4,13.6/-3.26,13.77/-3.1,13.94/-3.0,14.1/-2.84,14.27/-2.74}{\fill[cInk] (\x,\y) circle (1.3pt);}
+  \end{canvas}
+  \punch{Long waits, low ratings: it looks clear. \textbf{Would you pay for a faster bot?}}
+  \source{Notebook 47, section 7. Made-up data}
+  \note{\textbf{About 4 minutes.} Now it is about question 4: where should we invest? A colleague says: ``Customers hate to wait. Let us buy a faster system.'' And the chart seems to prove it.\par
+  \textbf{Explain the number:} the correlation says how well the dots follow a straight line. Minus 1 is a perfect falling line, 0 means no straight line, plus 1 is a perfect rising line. Minus 0.75 is strong. A curve can be missed, so always look at the picture too.\par
+  \textbf{Question for the room:} ``Who would pay for a faster bot?'' Hands up, and do not solve it yet. Then ask: ``What are the dots on the far right?'' If somebody says ``one channel'', you have the bridge to the next slide. A second hint: ``What did we do on slide \aidalecno{cost} that is missing here?'' We looked at each channel alone.\par
+  \textbf{Good to know:} the rating axis starts at 3.8. All ratings lie between 3.8 and 4.5.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% correlation inside each channel: Notebook 47, section 7. Short lines: straight-line fit per channel (calc1.py, same slopes as in the notebook)
+\begin{frame}{Inside each channel, almost nothing is left}{The same 60 dots. Now every channel has its own colour and its own line.}
+  \slide{inside}\details{trapcode}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(0.95,-3.8)},x=0.55cm,y=4.7cm]
+      \foreach \v in {3.8,4.0,4.2,4.4}{\draw[cLine,line width=0.5pt] (0,\v-3.8) -- (15.3,\v-3.8);\node[anchor=east,tick] at (-0.25,\v-3.8) {\v};}
+      \draw[axisline] (0,0) -- (15.3,0);\draw[axisline] (0,0) -- (0,0.73);
+      \foreach \v in {0,5,10,15}{\draw[axisline] (\v,0) -- ++(0,-0.07cm);\node[anchor=base,tick] at (\v,-0.075) {\v};}
+      \node[anchor=base,tick] at (7.6,-0.165) {seconds until the first answer};
+      \node[anchor=west,tick] at (0.2,0.74) {average rating (1 to 5)};
+      \foreach \c/\lst in {cBlue/\dotschat,cPurple/\dotsemail,cTeal/\dotsweb,cOrange/\dotssocial,cRed/\dotsphone}{\edef\onelist{\lst}\foreach \x/\y in \onelist {\fill[\c!80] (\x,\y-3.8) circle (2.1pt);}}
+      \draw[cBlue,line width=2pt] (0.768,0.6072) -- (0.907,0.5780);
+      \draw[cPurple,line width=2pt] (2.855,0.3611) -- (3.631,0.3366);
+      \draw[cTeal,line width=2pt] (5.165,0.2088) -- (5.876,0.2422);
+      \draw[cOrange,line width=2pt] (2.044,0.2191) -- (2.588,0.1991);
+      \draw[cRed,line width=2pt] (11.904,0.0601) -- (14.153,0.0827);
+      \node[anchor=west,inner xsep=1.5pt,inner ysep=0pt,fill=white,font=\normalsize\bfseries,text=cBlue] at (1.35,0.6) {\strut Chat};
+      \node[anchor=west,inner xsep=1.5pt,inner ysep=0pt,fill=white,font=\normalsize\bfseries,text=cPurple] at (4.0,0.375) {\strut Email};
+      \node[anchor=west,inner xsep=1.5pt,inner ysep=0pt,fill=white,font=\normalsize\bfseries,text=cTeal] at (6.3,0.225) {\strut Web Form};
+      \node[anchor=west,inner xsep=1.5pt,inner ysep=0pt,fill=white,font=\normalsize\bfseries,text=cOrange] at (2.95,0.09) {\strut Social};
+      \node[anchor=south,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (13.0,0.17) {\strut Phone};
+    \end{scope}
+    % the same measure once for all rows and once per channel
+    \fill[cGrayL,rounded corners=6pt] (9.9,0) rectangle (14.7,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.15,-0.47) {Correlation};
+    \begin{scope}[shift={(13.72,0)},x=0.72cm,y=1cm]
+      \foreach \v/\t in {-1/\minus1,0/0,1/{+1}}{\draw[cLine,line width=0.7pt] (\v,-0.98) -- (\v,-3.62);\node[anchor=base,tick] at (\v,-0.87) {\t};}
+      \foreach \n/\r/\v/\c [count=\k from 0] in {{All rows}/-0.747/\minus0.75/cInk,Chat/-0.235/\minus0.24/cBlue,Email/-0.229/\minus0.23/cPurple,Social/-0.076/\minus0.08/cOrange,Phone/0.220/0.22/cRed,{Web Form}/0.236/0.24/cTeal}{
+        \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (-4.9583,-1.32-\k*0.445) {\n};
+        \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (-1.18,-1.32-\k*0.445) {\v};
+        \draw[\c!60,line width=1.4pt] (0,-1.2-\k*0.445) -- (\r,-1.2-\k*0.445);
+        \fill[\c] (\r,-1.2-\k*0.445) circle (3pt);}
+    \end{scope}
+    \draw[cLine,line width=0.7pt] (10.15,-1.43) -- (14.45,-1.43);
+    \node[anchor=north west,align=left,inner sep=0pt,font=\small,text=cGray] at (10.15,-3.74) {\strut Only 12 rows each: a real\\ \strut effect could stay hidden.};
+  \end{canvas}
+  \punch{The falling line compares \textbf{slow channels with fast ones}. They differ in more than speed.}
+  \source{Notebook 47, section 7. Made-up data}
+  \note{\textbf{About 5 minutes.} Same dots, new colours. Now you see five separate clouds. Phone is slow and gets lower ratings, Chat is fast and gets high ones. That is a difference between channels. Inside a cloud there is no clear direction: three numbers are a little below zero, two a little above.\par
+  \textbf{The point:} before you report a pattern, look inside the groups. We have no sign that a faster system would raise the ratings.\par
+  \textbf{Misconception:} ``So speed does not matter.'' We do not know that. Each channel has only 12 rows. The honest sentence is: ``We found no effect in this data.''\par
+  \textbf{Question for the room:} ``What else could be different about the phone?'' Perhaps harder problems, longer talks, people who are already angry. The appendix has the name of this mistake and the code: slide \aidaid{trapcode}.}
+\end{frame}
+
+% ==================================================================
+\section{Text into a report}
+\partnote{\textbf{About 1 minute.} The second project is Notebook 48. It is the same company, seen from the other side: in Part 1 somebody had already counted the tickets for us. Now we get the messages themselves.\par
+A manager cannot read every message, and nobody can calculate with free text. So a language model first turns every message into a few fixed words. Then the rest is normal programming.\par
+\textbf{Question for the room:} ``How long would you need to read and sort 50 messages?'' Perhaps 20 minutes. For one night nobody needs a program. For every night, or for 5,000 messages, it looks different.}
+\partslide[cOrange]{\faComments}{Fifty messages came in last night. The manager wants a report.}{%
+  \goal{Follow one message from the inbox to the report}%
+  \goal{Find out which messages get lost, and why}%
+  \goal{Decide when the program has to stop itself}}
+
+% ------------------------------------------------------------------
+% message no. 4 of FEEDBACK and its row in the trace (Notebook 48, section 7): negative, billing, p1_negative, first page found:
+% billing.refunds. The model works twice: classify (section 3) and rag_answer (section 6, answer from the page). Report: 50 / 1 / 5 (section 9)
+\begin{frame}{Every station has one job}{Orange is the language model, blue is normal code.}
+  \slide{stations}\details{rules,sources,report}
+  \begin{canvas}{4.72}
+    \fill[cGrayL,rounded corners=5pt] (0,0) rectangle (14.7,-0.72);
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (0.35,-0.36) {\strut{\color{cGray}\faEnvelope}\ \ \ My invoice doesn't match my plan, please refund the difference of \$45.};
+    \foreach \i/\c/\ic/\n in {0/cOrange/\faTags/Classify,1/cNavy/\faCheckDouble/Validate,2/cNavy/\faSortAmountDown/Prioritise,3/cOrange/\faBook/Answer,4/cNavy/\faFile*/Report}{
+      \fill[\c!9,rounded corners=5pt] (\i*3.02,-1.4) rectangle ++(2.62,-3.25);
+      \fill[\c,rounded corners=5pt] (\i*3.02,-0.95) rectangle ++(2.62,-1.15);
+      \node[text=white,font=\Large,inner sep=0pt] at (\i*3.02+1.31,-1.32) {\ic};
+      \node[anchor=base,text=white,font=\normalsize\bfseries,inner sep=0pt] at (\i*3.02+1.31,-1.93) {\n};}
+    \foreach \i in {0,...,3}{\node[inner sep=0pt,text=cGray,font=\normalsize] at (\i*3.02+2.82,-1.52) {\faCaretRight};}
+    % what comes out of each station
+    \foreach \x/\y/\c/\t in {0/-2.62/cOrange/negative,0/-3.24/cOrange/billing,6.04/-3.7/cNavy/{handle today},9.06/-2.62/cNavy/{page: refunds},9.06/-3.24/cOrange/{draft answer}}{
+      \fill[\c,rounded corners=3pt] (\x+0.2,\y) rectangle ++(2.22,-0.48);
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=white] at (\x+1.31,\y-0.33) {\t};}
+    \foreach \y/\t in {-2.42/negative,-3.02/billing}{
+      \fill[white,draw=cNavy!50,line width=0.7pt,rounded corners=3pt] (3.22,\y) rectangle ++(2.22,-0.48);
+      \node[anchor=base,inner sep=0pt,font=\small] at (4.33,\y-0.33) {{\color{cGreen}\faCheck}\ \ \t};}
+    \node[anchor=north,align=center,inner sep=0pt,font=\small] at (7.35,-2.3) {\strut negative\\ \strut and billing?};
+    \node[inner sep=0pt,text=cNavy,font=\small] at (7.35,-3.4) {\faArrowDown};
+    \node[anchor=north,align=center,inner sep=0pt,font=\small,text=cGray] at (4.33,-3.62) {\strut allowed words,\\ \strut maybe wrong};
+    \foreach \n/\t/\c [count=\k from 0] in {50/messages/cInk,1/now/cRed,5/today/cOrange}{
+      \node[anchor=base east,inner sep=0pt,font=\large\bfseries,text=\c] at (12.98,-2.8-\k*0.66) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=\c] at (13.13,-2.8-\k*0.66) {\t};}
+  \end{canvas}
+  \punch{The model reads and writes. \textbf{Your rules}, written in code, decide what is urgent.}
+  \source{Notebook 48, sections 3 to 9. Its small practice model does not write real answers, a real model does}
+  \note{\textbf{About 5 minutes.} Follow the message from left to right. The language model gives two labels: negative, and billing. A simple check makes sure that both words are on the list of allowed words. It cannot see whether they are true. Then come your rules: negative and billing means that somebody answers today. The next station finds a help page, and the model writes a first answer from it. The report counts everything for the manager.\par
+  \textbf{The point:} the model works only at the two orange stations. All the rest is normal code that you can read and test.\par
+  \textbf{Question for the room:} ``Why do we not let the model decide what is urgent?'' Nobody can check its reasons, and tomorrow it may decide differently.\par
+  \textbf{Good to know:} first look up, then answer. This is called RAG, see slide \aidaid{sources}. The model in the notebook is only a stand-in (a mock): it repeats the question instead of answering it. The report is on slide \aidaid{report}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% priority mix 1 / 5 / 8 / 36 (Notebook 48, section 8). The two messages have the label neutral and p3_acknowledge (trace of section 7,
+% section 10.1 quotes them). Word list of the mock: section 1 (crash, cancel, bill; not crashed, cancelling, billed)
+\begin{frame}{36 of 50 messages can wait. Really?}{The practice model in the notebook is no real AI. It only looks for single words.}
+  \slide{lastbin}\details{rules}
+  \begin{canvas}{4.72}
+    \fill[cGray!14] (7.1,-3.0) -- (7.7,-0.17) -- (7.95,-4.65) -- (7.1,-4.65) -- cycle;
+    \foreach \y/\h/\c/\t/\n in {0/0.92/cRed/{A person, now}/1,-1.0/0.92/cOrange/{Handle today}/5,-2.0/0.92/cBlue/{Product team}/8,-3.0/1.65/cGray/{Say thank you}/36}{
+      \fill[\c!12,rounded corners=5pt] (0,\y) rectangle ++(7.2,-\h);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (0.3,\y-\h/2) {\strut\t};
+      \node[anchor=east,inner sep=0pt,font=\Large\bfseries,text=\c] at (3.45,\y-\h/2) {\strut\n};
+      \foreach \k in {1,...,\n}{\pgfmathtruncatemacro{\row}{(\k-1)/12}\pgfmathtruncatemacro{\col}{mod(\k-1,12)}
+        \pgfmathsetmacro{\top}{\y-\h/2+(\n>12 ? 0.42 : 0.115)}
+        \fill[\c!85,rounded corners=0.8pt] (3.75+\col*0.275,\top-\row*0.31) rectangle ++(0.21,-0.23);}}
+    \fill[cGray!14,rounded corners=6pt] (7.7,0) rectangle (14.7,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (8.05,-0.5) {\faBoxOpen\ \ We open the last box:};
+    \bubble{8.35}{-0.82}{4.85}{0.7}{cGray}{Got billed twice, please fix.}
+    \bubble{8.35}{-1.7}{5.95}{1.1}{cGray}{The app crashed three times today, I'm so frustrated.}
+    \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (8.05,-3.02) {\strut Both got the label \textbf{neutral}.\\[3pt] \strut More than a dozen others\\ \strut are complaints, too.};
+  \end{canvas}
+  \punch{It knows ``crash'', but not ``crashed''. \textbf{Read some messages from the last box.}}
+  \source{Notebook 48, sections 1, 7, 8 and 10.1}
+  \note{\textbf{About 4 minutes.} The program has sorted 50 messages into four boxes. One needs a person now: somebody reports a security problem. Five are for today, eight go to the product team. The other 36 get a friendly answer.\par
+  \textbf{Question for the room:} ``Does this look like a good night?'' Most say yes. Then point at the right side. People were charged twice, and the app crashes. Nobody will call them back.\par
+  \textbf{The point:} no error message appeared. All 50 rows have valid labels. You only find this mistake if you read some messages yourself.\par
+  \textbf{Good to know:} a real language model understands ``crashed''. But it makes other mistakes, and it hides them just as well. The mock is a free, simple stand-in for practice.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% golden set: 7 of 7 right (Notebook 48, section 10). Baseline 0.70, tolerance 0.10: the run stops below 0.60 (section 10.1 also marks 0.60 to 0.70 as tolerated).
+% 7 of 12 = 58.3 per cent: calculated with run_golden_eval of the notebook after adding five messages of FEEDBACK with own labels
+% (the exercise that section 10.1 suggests), see the listing on the appendix slide gatecode
+\begin{frame}{An easy test lets a weak program pass}{Before every run, the program labels sentences with known answers. Below 60\,\% it stops.}
+  \slide{gate}\details{gatecode}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(0.3,0)},x=0.141cm,y=1cm]
+      \begin{scope}\clip[rounded corners=5pt] (0,0) rectangle (100,-0.72);
+        \fill[cRed!16] (0,0) rectangle (60,-0.72);\fill[cOrange!28] (60,0) rectangle (70,-0.72);\fill[cGreen!20] (70,0) rectangle (100,-0.72);\end{scope}
+      \node[inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (30,-0.36) {\strut\faHandPaper[regular]\ \ Stop};
+      \node[inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (85,-0.36) {\strut\faCheck\ \ Go};
+      \node[inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (65,-0.36) {\strut Look};
+      \foreach \y in {-1.0,-2.42}{\fill[cGrayL,rounded corners=2pt] (0,\y) rectangle (100,\y-1.08);}
+      \draw[cRed,line width=1.6pt] (60,-0.72) -- (60,-3.75);
+      \foreach \y/\v/\p/\t in {-1.0/100/100/{The 7 sentences in the notebook: 7 of 7 right},-2.42/58.33/58/{Plus 5 complaints that it missed: 7 of 12}}{
+        \fill[cInk!88,rounded corners=2pt] (0,\y) rectangle (\v,\y-1.08);
+        \node[anchor=west,inner sep=0pt,text=white,font=\normalsize] at (1.8,\y-0.54) {\strut\t};
+        \node[anchor=east,inner sep=0pt,text=white,font=\Large\bfseries] at (\v-1.6,\y-0.54) {\strut\p\,\%};}
+      \draw[axisline] (0,-3.75) -- (100,-3.75);
+      \foreach \v in {0,20,40,60,80,100}{\draw[axisline] (\v,-3.75) -- ++(0,-0.08);\node[anchor=base,tick] at (\v,-4.13) {\v\,\%};}
+      \node[anchor=base,tick] at (50,-4.55) {share of sentences with the right labels};
+    \end{scope}
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (9.05,-2.96) {\strut\faArrowLeft\ \ Below 60\,\%:\\ \strut\phantom{\faArrowLeft\ \ }no report goes out};
+  \end{canvas}
+  \punch{Put \textbf{real, difficult cases} into your test. Easy ones prove little.}
+  \source{Notebook 48, section 10. Second bar: calculated for this slide, five mistakes added on purpose}
+  \note{\textbf{About 5 minutes.} Somebody edits the instruction, or the provider changes the model. So the notebook has a gate: before every run, the program labels a few sentences for which we know the answer. The team already trusts a result of 70 per cent and accepts up to 10 points less. Below 60 nothing goes out. From 60 to 70 it runs, but somebody should look.\par
+  \textbf{Question for the room:} ``100 per cent. Are you happy?'' After the last slide, no. The seven sentences use exactly the words that the mock knows.\par
+  \textbf{What we did:} we added five missed complaints. We chose them on purpose, so 58 per cent is no surprise. It is also not the quality on all 50 messages. The gate stops the run, and this is good.\par
+  \textbf{The point:} the gate is only as strict as its sentences.}
+\end{frame}
+
+% ==================================================================
+\section{A good project}
+\partnote{\textbf{About 1 minute.} The last part is not about code. It is about how to work, so that you finish in time and somebody can use the result.\par
+The five bullet points, the milestones and the honest doubt come from the notebooks. The text with gaps, the log and the plan for five minutes are suggestions of this lecture. They also help with a bachelor thesis or a project at work.\par
+\textbf{Question for the room:} ``What went wrong in your last group project?'' Typical answers: started too late, too much work at the end, nobody knew any more why something was done. All three come back on the next slides.}
+\partslide[cTeal]{\faFlagCheckered}{Plan it backwards, build it in small steps, present it in five minutes.}{%
+  \goal{Begin with the sentence that you want to say at the end}%
+  \goal{Have something that runs after every step}%
+  \goal{Tell a manager what to do next}}
+
+% ------------------------------------------------------------------
+% values per channel: Notebook 47, sections 4.1 (automation, mean of 12 months) and 5 (cost per ticket, satisfaction).
+% sentence: shortened from bullet 3 of the model summary in section 9
+\begin{frame}{Start with the last page}{One of the five bullet points for the manager}
+  \slide{backwards}\details{channels,summary}
+  \begin{canvas}{4.72}
+    \foreach \x/\n/\t in {0/1/{First the text, gaps in colour},7.6/2/{Then the table that fills them}}{
+      \node[circle,fill=cTeal,text=white,font=\normalsize\bfseries,minimum size=0.6cm,inner sep=0pt] at (\x+0.3,-0.3) {\n};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.8,-0.3) {\strut\t};}
+    \fill[cGray!20] (0.1,-0.88) rectangle (6.6,-3.82);
+    \fill[white,draw=cLine,line width=0.8pt] (0,-0.78) rectangle (6.5,-3.72);
+    \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (0.4,-2.25) {%
+      Our weakest channel is \gap{cRed}{Phone}:\\[1pt]
+      \gap{cBlue}{22\,\%} solved by the bot on average,\\[1pt]
+      \gap{cOrange}{\$4.35} per ticket, rating \gap{cPurple}{3.87} of 5.\\[1pt]
+      Test: \gap{cTeal}{can callers move to chat?}};
+    \draw[barr] (6.78,-2.25) -- (7.42,-2.25);
+    \begin{scope}[shift={(7.6,-0.78)}]
+      \fill[cTeal,rounded corners=2pt] (0,0) rectangle (7.1,-0.52);
+      \foreach \x/\a/\t in {0.3/west/Channel,3.35/east/By bot,5.38/east/Per ticket,6.8/east/Rating}{\node[anchor=base \a,head] at (\x,-0.36) {\t};}
+      \fill[cRed!10] (0,-2.46) rectangle (7.1,-2.945);
+      \foreach \c/\b/\k/\r [count=\n from 0] in {Chat/78\,\%/\$1.38/4.40,Web Form/74\,\%/\$1.63/4.03,Email/65\,\%/\$2.10/4.15,Social/51\,\%/\$2.83/4.01}{
+        \node[anchor=base west,cell] at (0.3,-0.88-\n*0.485) {\c};\node[anchor=base east,cell] at (3.35,-0.88-\n*0.485) {\b};
+        \node[anchor=base east,cell] at (5.38,-0.88-\n*0.485) {\k};\node[anchor=base east,cell] at (6.8,-0.88-\n*0.485) {\r};
+        \draw[cLine,line width=0.5pt] (0,-1.005-\n*0.485) -- (7.1,-1.005-\n*0.485);}
+      \node[anchor=base west,cell,font=\normalsize\bfseries,text=cRed] at (0.3,-2.82) {Phone};
+      \node[anchor=base east,cell,font=\normalsize\bfseries,text=cBlue] at (3.35,-2.82) {22\,\%};
+      \node[anchor=base east,cell,font=\normalsize\bfseries,text=cOrange] at (5.38,-2.82) {\$4.35};
+      \node[anchor=base east,cell,font=\normalsize\bfseries,text=cPurple] at (6.8,-2.82) {3.87};
+    \end{scope}
+    \fill[cGrayL,rounded corners=5pt] (0,-4.0) rectangle (14.7,-4.68);
+    \node[circle,fill=cTeal,text=white,font=\normalsize\bfseries,minimum size=0.6cm,inner sep=0pt] at (0.4,-4.34) {3};
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (0.95,-4.34) {\strut\textbf{Last the data:} only the columns you need};
+  \end{canvas}
+  \punch{Numbers that fill no gap stay out. \textbf{Another result? Change the text.}}
+  \source{Notebook 47, sections 4, 5 and 9. Average of twelve months, cost per ticket in dollars}
+  \note{\textbf{About 4 minutes.} Many people load the data, calculate everything they can think of, and look for a story at the end. Turn it around. Write the five bullet points on the first day, with empty coloured fields. Then you know which table you need.\par
+  \textbf{Be careful with the table:} the cheapest channel, Chat, also has the best rating. But this compares channels, like the trap on slide \aidalecno{inside}. Slide \aidalecno{cost} compares each channel with itself, and that is the better answer to question 3.\par
+  \textbf{Misconception:} ``Then I decide the result before I look.'' No. If the numbers say something else, change the text.\par
+  \textbf{Question for the room:} ``Why do we ask `can callers move?' and not `move all callers to chat'?'' Because callers may have harder problems. So test it with a few of them.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% steps = sections 2/3, 4/5, 6, 7 and 9 of Notebook 47. Log: Notebook 47, sections 5 and 7, and run_pipeline in Notebook 48, section 7
+\begin{frame}{Five small steps, and each one gives a result}{After the text with gaps: the way through Notebook 47}
+  \slide{steps}\details{checklist}
+  \begin{canvas}{4.72}
+    \foreach \ic/\v/\n/\w [count=\i from 0] in {\faDatabase/Load/60/rows,\faUsers/Compare/5/channels,\faChartLine/Draw/4/charts,\faSearch/Test/1/pattern,\faPen/Fill/5/{bullet\\ \strut points}}{
+      \fill[cTeal,rounded corners=3pt] (\i*1.82,-4.65) rectangle ++(1.72,1.72+\i*0.52);
+      \node[text=cTeal,font=\fontsize{17}{17}\selectfont,inner sep=0pt] at (\i*1.82+0.86,-2.55+\i*0.52) {\ic};
+      \node[anchor=base,text=white,font=\normalsize\bfseries,inner sep=0pt] at (\i*1.82+0.86,-3.32+\i*0.52) {\v};
+      \node[anchor=base,text=white,font=\LARGE\bfseries,inner sep=0pt] at (\i*1.82+0.86,-3.95+\i*0.52) {\n};
+      \node[anchor=north,align=center,text=white,font=\small,inner sep=0pt] at (\i*1.82+0.86,-4.08+\i*0.52) {\strut\w};}
+    \fill[cGray!20] (9.6,-0.1) rectangle (14.7,-4.68);
+    \fill[white,draw=cLine,line width=0.8pt] (9.5,0) rectangle (14.6,-4.58);
+    \fill[cNavy] (9.5,0) rectangle (14.6,-0.7);
+    \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (9.8,-0.35) {\strut\faBook\ \ Decision log};
+    \foreach \y/\a/\b in {-0.93/{Look at each channel alone}/{One line for all misleads},-2.16/{Cost per ticket and per year}/{Cheap tickets add up},-3.39/{Suggest a small test first}/{Callers may be different}}{
+      \node[anchor=north west,align=left,inner sep=0pt] at (9.8,\y) {\strut{\normalsize\bfseries\a}\\[2pt]\strut{\small\color{cGray}Why? \b}};}
+    \foreach \y in {-2.0,-3.23}{\draw[cLine,line width=0.6pt] (9.8,\y) -- (14.3,\y);}
+  \end{canvas}
+  \punch{Write down \textbf{what} you decided and \textbf{why}. In two weeks you will not remember.}
+  \source{Notebook 47, sections 2 to 9. The log is a suggestion of this lecture}
+  \note{\textbf{About 3 minutes.} Every section in the notebooks is a milestone. Build one step, run it, look at the result, go on. If you run out of time, you still have something that works.\par
+  \textbf{Load} includes a check: 60 rows, no gaps, sensible values. \textbf{Test} is the step that most people forget: does the pattern hold inside each channel? \textbf{Fill:} now the gaps in your five bullet points get their numbers.\par
+  \textbf{The log:} one line for every decision, with a reason. The three examples come from this project. The second one: Chat is the cheapest channel per ticket. But in the year it costs almost as much as Phone, because it has three times as many tickets.\par
+  \textbf{Question for the room:} ``Who reads this log?'' You, before the presentation. And the person who takes over your project.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% 58 and 72 per cent, twelve months, pilot: Notebook 47, section 9. The plan for the five minutes is a suggestion of this lecture
+\begin{frame}{Five minutes: the result comes first}{A plan for your presentation, with one bullet point as the example}
+  \slide{present}\details{summary,checklist}
+  \begin{canvas}{4.72}
+    \foreach \v in {0,...,5}{\node[anchor=base,tick] at (0.02+\v*2.932,-0.3) {\ifnum\v=0\else\ifnum\v=5\else\v\fi\fi};}
+    \node[anchor=base west,tick] at (0,-0.3) {0};\node[anchor=base east,tick] at (14.7,-0.3) {5 minutes};
+    \foreach \x/\w/\c/\t/\ic in {0/2.932/cTeal/Result/\faBullseye,2.932/5.864/cBlue/Evidence/\faChartBar,8.796/2.932/cOrange/{Open point}/\faQuestionCircle,11.728/2.972/cGreen/{Next step}/\faArrowCircleRight}{
+      \fill[\c] (\x,-0.48) rectangle ++(\w,-0.78);
+      \draw[white,line width=2pt] (\x,-0.48) -- ++(0,-0.78);
+      \node[text=white,font=\normalsize\bfseries,inner sep=0pt] at (\x+\w/2,-0.87) {\strut\ic\ \ \t};
+      \fill[\c!9] (\x+0.035,-1.26) rectangle (\x+\w-0.035,-4.65);}
+    \node[inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=cTeal] at (1.466,-2.0) {\$4.35};
+    \node[anchor=north,align=center,inner sep=0pt,font=\normalsize] at (1.466,-2.6) {\strut per ticket\\ \strut on the phone.\\ \strut In the chat\\ \strut it is \$1.38.};
+    \node[anchor=base east,tick] at (6.95,-1.68) {cost per ticket};\node[anchor=base east,tick] at (8.5,-1.68) {rating};
+    \foreach \n/\k/\r/\c [count=\i from 0] in {Phone/4.35/3.87/cRed,Social/2.83/4.01/cGray!55,Email/2.10/4.15/cGray!55,{Web Form}/1.63/4.03/cGray!55,Chat/1.38/4.40/cBlue}{
+      \node[anchor=base west,inner sep=0pt,font=\small] at (3.15,-2.13-\i*0.43) {\n};
+      \fill[\c] (4.8,-1.93-\i*0.43) rectangle ++(\k*0.42,-0.28);
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (4.9+\k*0.42,-2.13-\i*0.43) {\$\k};
+      \node[anchor=base east,inner sep=0pt,font=\small\bfseries] at (8.5,-2.13-\i*0.43) {\r};}
+    \node[inner sep=0pt,font=\normalsize] at (5.864,-4.3) {\strut One chart is enough.};
+    \node[inner sep=0pt,font=\fontsize{25}{25}\selectfont,text=cOrange] at (10.262,-2.0) {\faQuestion};
+    \node[anchor=north,align=center,inner sep=0pt,font=\normalsize] at (10.262,-2.6) {\strut Do callers\\ \strut have harder\\ \strut problems? We\\ \strut do not know.};
+    \node[inner sep=0pt,font=\fontsize{20}{20}\selectfont,text=cGreen] at (13.2,-2.0) {\faPhone*\ {\normalsize\faArrowRight}\ \faComments};
+    \node[anchor=north,align=center,inner sep=0pt,font=\normalsize] at (13.2,-2.6) {\strut A small test:\\ \strut can some\\ \strut callers move\\ \strut to chat?};
+  \end{canvas}
+  \punch{Begin with the \textbf{result}. End with \textbf{one decision} that the manager can take.}
+  \source{Notebook 47, sections 5 and 9. The plan for the five minutes is a suggestion of this lecture}
+  \note{\textbf{About 4 minutes.} Many students present their work in the order in which they did it: first the data, then the code, and the result in the last minute. A manager stops listening before that. So begin with the result.\par
+  \textbf{Minute 1:} the most important number. \textbf{Minutes 2 and 3:} one chart that shows it. \textbf{Minute 4:} what you do not know. This makes the rest more credible. \textbf{Minute 5:} one suggestion that somebody can say yes or no to.\par
+  \textbf{Exercise, if there is time:} in pairs, one plays the manager. The other has 30 seconds for the result and the next step. Then change roles.\par
+  \textbf{Good to know:} the notebook asks for five bullet points as text. This plan is for the presentation in class.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Look inside groups}{One line through all the\\ dots can mislead you.}
+    \remembercard{1}{0}{2}{cBlue}{Say how much}{``Better'' is no answer.\\ ``From 58 to 72\,\%'' is one.}
+    \remembercard{2}{0}{3}{cOrange}{Rules stay in code}{The model reads and\\ writes. Your rules decide.}
+    \remembercard{0}{1}{4}{cOrange}{Test the hard cases}{100\,\% on easy sentences\\ proves little.}
+    \remembercard{1}{1}{5}{cTeal}{Start at the end}{First the text with gaps,\\ then the table.}
+    \remembercard{2}{1}{6}{cTeal}{Name your doubts}{``We found no effect'' is\\ not ``there is none''.}
+  \end{canvas}
+  \punch{A project is finished when \textbf{somebody can decide something} with it.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that they will need first in their project, and to explain to the person next to them why.\par
+  \textbf{The common thread:} numbers 1, 4 and 6 say the same thing. Look for the place where you could be wrong, before somebody else finds it.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix. Slide \aidaid{checklist} has ten questions for the day before you hand in.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% times and prerequisites: README of Module 15
+\begin{frame}{Now it is your turn: two projects}{They run in the browser. Click a row to open it in Google Colab.}
+  \slide{notebooks}\details{checklist,further}
+  \begin{canvas}{4.85}
+    \nbrow[cBlue]{0}{NB 47}{\colab{15_capstones/47_capstone_analytics.ipynb}}{Capstone A: support analytics}{60 rows, four charts on one page, five bullet points}{75 to 120 min}
+    \nbrow[cOrange]{-1.23}{NB 48}{\colab{15_capstones/48_capstone_ai_assistant.ipynb}}{Capstone B: feedback assistant}{50 messages, five stations, one report every night}{90 to 120 min}
+    \crow[cBlue]{0}{-2.55}{7.2}{1.4}{\faChartBar}{You like to explain numbers?}{Take A: it needs Modules 1 to 5.}
+    \crow[cOrange]{7.5}{-2.55}{7.2}{1.4}{\faTools}{You like to build things?}{Take B: it needs Modules 1 to 13.}
+    \fill[cGrayL,rounded corners=5pt] (0,-4.15) rectangle ++(14.7,-0.68);
+    \node[inner sep=0pt,font=\normalsize] at (7.35,-4.49) {\strut\textbf{With your own ideas,} each one grows into a full project of 6 to 10 hours};
+  \end{canvas}
+  \punch{\textbf{Start today:} choose one project and write its last page first, with gaps.}
+  \source{README of Module 15}
+  \note{\textbf{About 3 minutes.} Open Notebook 47 and show two places: the table in section 2 and the empty summary in section 9. Between these two lies the whole project.\par
+  \textbf{How to work with it:} every section is a milestone. Run it, change something, run it again. Write your own five bullet points before you open the example.\par
+  \textbf{What you get at the end:} for A one page with four charts (a dashboard) and five bullet points, for B a program that writes the report of the night. If you have time, do both. If not, choose the one that fits the job you would like to have.\par
+  \textbf{For the lecturer:} the notebooks contain no grades. The README says: whoever finishes one of the two projects has passed. If your rules are different, say so here.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then choose a project and write its last page first.}{15_capstones}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Think of a table or a pile of messages from your last job. Who would like to have five bullet points about it?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faTable}{Numbers into a decision}{all columns, one row per channel, the trap in code}
+  \appcard{cOrange}{7.5}{0}{B}{\faComments}{Text into a report}{rules and boxes, help pages, the gate, the report}
+  \appcard{cTeal}{0}{-2.6}{C}{\faFlagCheckered}{A good project}{a complete summary, ten questions before you hand in}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{modules and next levels, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the numbers come from:} the printed outputs of Notebooks 47 and 48. Both create their data themselves, so everybody gets the same results.}
+
+% ==================================================================
+\appsection[cBlue]{\faTable}{Numbers into a decision}{all columns, one row per channel, the trap in code}
+
+% ------------------------------------------------------------------
+% example values: first row of df, Notebook 47, section 2
+\begin{frame}{Nine columns answer four questions}{One row is one channel in one month. The last column says which question it helps to answer.}
+  \app{columns}{desk}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{3.1cm}YrL{2.6cm}@{}}
+    \toprule
+    \textbf{Column} & \textbf{Meaning} & \textbf{Example} & \hspace{0.5em}\textbf{Question} \\
+    \midrule
+    \cmd{channel} & Email, Chat, Phone, Web Form or Social & Email & \hspace{0.5em}all four \\
+    \cmd{month}, \cmd{month\_num} & name and number of the month & Jan, 1 & \hspace{0.5em}2 better? \\
+    \cmd{tickets\_total} & all tickets of this channel in this month & 4{,}068 & \hspace{0.5em}4 invest where? \\
+    \cmd{tickets\_auto} & tickets that the bot solved, no human involved & 2{,}255 & \hspace{0.5em}1 works well? \\
+    \cmd{automation\_rate} & share of tickets that the bot solved & 0.555 & \hspace{0.5em}1 and 2 \\
+    \cmd{latency\_ms} & time until the first answer in milliseconds (median) & 3{,}631 & \hspace{0.5em}4 invest where? \\
+    \cmd{satisfaction} & average customer rating of the month, 1 to 5 & 4.15 & \hspace{0.5em}1 and 3 \\
+    \cmd{cost\_per\_ticket} & average cost in dollars, bot and humans together & 2.42 & \hspace{0.5em}3 saving money? \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Check before you calculate: 60 rows, no gaps, twelve months for every channel.}
+  \source{Notebook 47, sections 2 and 3. Made-up data, the bot improves because the notebook was written that way}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The question numbers are the four questions of the product manager on the first slide of Part~1.\par
+  \textbf{Median:} half of the first answers came faster than this, half came later.\par
+  \textbf{Good to know:} the numbers are simulated. You can learn the method from them, but nothing about real companies. If you divide the two ticket columns yourself, you get 0.554 and not 0.555, because the number of tickets is cut to a whole number.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% by_channel (section 4.1) and cost_sat (section 5) of Notebook 47
+\begin{frame}{Expensive per ticket, or expensive in total?}{The whole year, one row per channel, sorted by the average automation rate}
+  \app{channels}{improve}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}Yrrrrrrr@{}}
+    \toprule
+     & & \multicolumn{3}{c}{\textbf{Solved by the bot}} & \multicolumn{2}{c}{\textbf{Cost in dollars}} & \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-7}
+    \textbf{Channel} & \textbf{Tickets} & \textbf{average} & \textbf{January} & \textbf{December} & \textbf{per ticket} & \textbf{in the year} & \textbf{Rating} \\
+    \midrule
+    Chat & 81{,}508 & 78.4\,\% & 69.5\,\% & 84.4\,\% & 1.38 & 111{,}392 & 4.40 \\
+    Web Form & 41{,}839 & 73.7\,\% & 67.0\,\% & 80.5\,\% & 1.63 & 68{,}050 & 4.03 \\
+    Email & 53{,}335 & 65.2\,\% & 55.5\,\% & 73.8\,\% & 2.10 & 111{,}705 & 4.15 \\
+    Social & 17{,}634 & 51.3\,\% & 33.7\,\% & 68.3\,\% & 2.83 & 49{,}651 & 4.01 \\
+    Phone & 26{,}600 & 22.1\,\% & 16.5\,\% & 27.1\,\% & 4.35 & 115{,}462 & 3.87 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{chan}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Per ticket or in total?]
+        \footnotesize A Phone ticket costs three times as much as a Chat ticket. But in the year both channels cost almost the same, because Chat has three times as many tickets.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Question 3: does cheaper mean unhappy?]
+        \footnotesize No sign of it: Chat is the cheapest channel and has the best rating. Inside each channel, the cost fell and the rating did not: slide \leclink{cost}.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 47, sections 4.1 and 5. Averages of the 12 months. Cost in the year: cost times tickets, month by month}
+  \note{\textbf{About 2 minutes, only if somebody asks.} This table has the numbers behind the lines of slide \aidalecno{improve} and the bullet point of slide \aidalecno{backwards}.\par
+  \textbf{The one point:} say which cost you mean, per ticket or in the year.\par
+  \textbf{A common mistake:} adding up twelve averages per ticket. That gives no amount of money. Multiply cost and tickets for every month first, and then add.\par
+  \textbf{Inside single channels} the notebook finds only weak relations between cost and rating, with Phone as the exception.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% listing: run with data/support_ops.csv (the same table as in Notebook 47). Slope for Phone and its range: calc1.py, straight-line fit, 95 per cent range
+\begin{frame}[fragile]{The trap in code: one number, then five}{Correlation between waiting time and rating, first for all rows, then inside each channel}
+  \app{trapcode}{inside}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.585\textwidth}
+\begin{lstlisting}[language=Python]
+# df: the table from section 2 of Notebook 47
+
+# one number for all 60 rows
+r = df["latency_ms"].corr(df["satisfaction"])
+print(round(r, 2))                 # -0.75
+
+# the same number inside each channel
+for name, part in df.groupby("channel"):
+    r = part["latency_ms"].corr(part["satisfaction"])
+    print(name, round(r, 2))
+# Chat -0.24
+# Email -0.23
+# Phone 0.22
+# Social -0.08
+# Web Form 0.24
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.385\textwidth}
+      \footnotesize
+      \begin{card}[cBlue]{\faTag\ \ The name of the trap}
+        \footnotesize \textbf{Aggregation bias:} a pattern \emph{between} groups is read as a pattern \emph{inside} them.
+        In the stronger case the direction turns around: that is \textbf{Simpson's paradox}.
+      \end{card}
+      \vspace{4pt}
+      \begin{card}[cOrange]{\faQuestionCircle\ \ How sure are we?}
+        \footnotesize One more second for Phone: between \minus0.02 and +0.04 rating points. Up or down? We cannot say.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Say ``we found no effect in this data''. Do not say ``there is no effect''.}
+  \source{Notebook 47, section 7. Range for Phone: calculated for this slide (95\,\% interval)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first calculation uses all rows. The loop does the same for each channel on its own. That is the whole difference.\par
+  \textbf{Is it only Phone?} No. Without Phone the number for the other four channels together is still minus 0.66.\par
+  \textbf{A second trap:} the bot also got a little faster during the year, and at the same time it solved more tickets. So even inside a channel, time and automation are mixed. The notebook shows it at the end of section 7.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faComments}{Text into a report}{rules and boxes, help pages, the gate, the report}
+
+% ------------------------------------------------------------------
+% rules: function priority, Notebook 48, section 5. Counts: section 8. Examples: trace of section 7 (calc2.py)
+\begin{frame}{Five rules, four boxes}{The rules are tried from top to bottom. The first one that fits decides.}
+  \app{rules}{lastbin}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}r@{\hspace{0.8em}}L{4.55cm}L{2.6cm}r@{\hspace{1.2em}}Y@{}}
+    \toprule
+     & \textbf{Rule} & \textbf{Box} & \textbf{Messages} & \textbf{Example from the inbox} \\
+    \midrule
+    1 & one of five words, such as \emph{security} & \textbf{p0} a person, now & 1 & Found a major security issue, ... \\
+    2 & VIP customer, and negative & \textbf{p0} a person, now & 0 & no VIP in this inbox \\
+    3 & negative, and billing or tech & \textbf{p1} handle today & 5 & Login is broken after the latest ... \\
+    4 & topic is feature & \textbf{p2} product team & 8 & Could you support SSO with Okta? \\
+    5 & everything else & \textbf{p3} say thank you & 36 & Great product. Five stars. \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rul}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Why not ask the model?]
+        \footnotesize You can read these rules, test them and change them. Rules in a prompt are hard to check, and they can work differently tomorrow.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A rule is only as good as its label]
+        \footnotesize The model gives fixed words (structured output), but they can be wrong. For the mock, ``support'' is a feature wish. So ``Fantastic support team'' goes to the product team.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 48, sections 1, 5, 7 and 8}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The boxes have short names in the code: p0, p1, p2 and p3. The smaller the number, the more urgent. The sorting itself uses no AI.\par
+  \textbf{Order matters:} a security problem is urgent, no matter how friendly the message sounds. That is why this rule comes first.\par
+  \textbf{If a label is not valid,} the message goes to p1, or stays in p0 if rule 1 fits. Then a person looks at it today, and it is not lost.\par
+  \textbf{Rule 1} looks for five words: urgent, security, lawyer, escalate and asap. It is very simple: ``not urgent'' counts too.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% retrieve(message) of Notebook 48, section 6, for each message; shared words: calc3.py
+\begin{frame}{An answer needs the right page}{The program looks for the two help pages that share the most words with the message (RAG).}
+  \app{sources}{stations}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{5.9cm}L{3.2cm}Yc@{}}
+    \toprule
+    \textbf{Message} & \textbf{Words in common} & \textbf{Pages that it finds} & \textbf{Right?} \\
+    \midrule
+    How do I cancel my subscription? & cancel, subscription & \file{billing.subscriptions} & \yesmark \\
+    Password reset email never arrives. & reset & \file{tech.password} & \yesmark \\
+    Great product. Five stars. & none & none & \yesmark \\
+    Could you support SSO with Okta? & support, with\newline sso, okta & \file{tech.errors}\newline \file{feature.integrations} & half \\
+    I want a full refund. This is unacceptable. & a\newline is & \file{tech.errors}\newline \file{feature.integrations} & \nomark \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{src}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Why it misses the refund page]
+        \footnotesize The customer writes ``refund'', the page says ``Refunds''. For this program these are two different words. But ``a'' and ``is'' count.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What a real system needs]
+        \footnotesize A search that compares the meaning (Notebook 29), and a check whether the message asks a question at all.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 48, section 6. The first message is the test question of the notebook, the others are from the inbox}
+  \note{\textbf{About 2 minutes, only if somebody asks.} RAG means: first look up a page in your own documents, then answer with this page only. The advantage: you can check the source.\par
+  \textbf{The mock does not write a real answer.} It repeats the question. So look at the pages, not at the text of the answer.\par
+  \textbf{Good to know:} our example on slide \aidalecno{stations} got the right page by luck. The invoice message and the refund page share only ``of'' and ``the''. This search is too simple for real customers.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% listing: run with classify (section 3) and GOLDEN (section 10) of Notebook 48 and the five messages in the card.
+% cost: 6,231 / 1000 x 0.0006 + 1,202 / 1000 x 0.0024 = 0.0066 dollars (Notebook 48, section 8)
+\begin{frame}[fragile]{The gate in code, and the cost of one night}{Add difficult cases to the golden set and run the check again, as the notebook suggests in section 10.1.}
+  \app{gatecode}{gate}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.545\textwidth}
+\begin{lstlisting}[language=Python]
+# HARD: the five messages on the right
+def share_right(cases):
+    right = 0
+    for text, sentiment, topic in cases:
+        label = classify(text)
+        if (label["sentiment"] == sentiment
+                and label["topic"] == topic):
+            right = right + 1
+    return right / len(cases)
+
+LIMIT = 0.70 - 0.10   # baseline - tolerance
+
+for cases in (GOLDEN, GOLDEN + HARD):
+    share = share_right(cases)
+    verdict = "go" if share >= LIMIT else "stop"
+    print(f"{share:.0%}", verdict)
+# 100% go
+# 58% stop
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.425\textwidth}
+      \footnotesize
+      \begin{card}[cRed]{\faExclamationTriangle\ \ HARD: five missed complaints}
+        \footnotesize
+        Got billed twice, please fix.\\
+        Charged twice for my subscription last month.\\
+        The app crashed three times today, ...\\
+        Password reset email never arrives.\\
+        Mobile app freezes whenever I try to ...\\[2pt]
+        \muted{Our labels: negative. The first two billing, the others tech.}
+      \end{card}
+      \vspace{4pt}
+      \begin{card}[cGreen]{\faCoins\ \ What 50 messages would cost}
+        \footnotesize 6{,}231 tokens in, 1{,}202 out: \$0.0066 at example prices, less than one cent. The mock is free.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 48, sections 3, 8 and 10. Example prices. The labels of the five messages were set for this slide}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{GOLDEN} is the golden set of the notebook: seven sentences with known labels. \texttt{HARD} has the five messages on the right. Both labels must be right.\par
+  \textbf{Is it fair?} We picked five messages that the mock gets wrong. So 58 per cent is not its quality on the whole inbox. It shows that the gate can stop a run at all. Here the code only prints ``stop''. In section 11 of the notebook the nightly run ends at this point, and no report is written.\par
+  \textbf{The cost:} with 50,000 messages it would be about 7 dollars. The price is not the problem. The missed complaints are.}
+\end{frame}
+
+% ------------------------------------------------------------------
+% the five lines of write_executive_summary, Notebook 48, section 9 (shortened). Missed: Charged twice for my subscription last month,
+% Bill is wrong again, Charged for a plan I never signed up to, Got billed twice (all labelled neutral, trace of section 7)
+\begin{frame}{The report of the night, line by line}{This is all that the manager gets from 50 messages. Read it with care.}
+  \app{report}{stations}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabularx}{\textwidth}{@{}L{4.5cm}L{4.3cm}Y@{}}
+    \toprule
+    \textbf{The report says} & \textbf{What the manager can do} & \textbf{What the report does not say} \\
+    \midrule
+    50 messages, \$0.0066 & nothing, all is normal & The price is an example, the mock is free. \\
+    1 message needs a person now & ask who takes care of it & A rule found the word ``security''. \\
+    5 negative ones, billing or tech & plan time for five answers today & ``Negative'' is a label, and labels can be wrong. \\
+    3 complaints about billing & look for one common cause & At least four more are in the last box, such as ``Got billed twice, please fix.'' \\
+    20\,\% positive, main topic ``other'' & nothing today & 29 of 50 messages got the topic ``other''. \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{A tidy report can still be wrong. Read a few of the messages next to it.}
+  \source{Notebook 48, sections 7 and 9 (shortened). The four complaints were counted for this slide}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The notebook sends these five lines to a chat channel, or rather, it pretends to. Next to the report it saves a table with every message, its labels and its cost. If a line looks strange, you can look up the messages behind it.\par
+  \textbf{Question for the room:} ``Which line would you change first?'' Many choose the one about billing: three complaints sound harmless, seven do not.\par
+  \textbf{The four missed ones:} charged twice, billed twice, a wrong bill for the third time, and a plan that the customer never ordered. The mock does not know the words ``charged'' and ``billed''.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faFlagCheckered}{A good project}{a complete summary, ten questions before you hand in}
+
+% ------------------------------------------------------------------
+% shortened from the model summary in Notebook 47, section 9 (numbers checked with calc1.py)
+\begin{frame}{A complete summary in five bullet points}{The executive summary of Capstone A: every point has a result and says what follows from it}
+  \app{summary}{backwards}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}r@{\hspace{0.8em}}L{7.7cm}Y@{}}
+    \toprule
+     & \textbf{What we found} & \textbf{What follows} \\
+    \midrule
+    1 & The bot solved \textbf{58\,\%} of all tickets in Q1 and \textbf{72\,\%} in Q4. The rate went up in all five channels. & A real improvement over the year. \\
+    2 & Chat and Web Form are the bot's strongest channels: \textbf{78\,\%} and \textbf{74\,\%} automation. Ratings: 4.4 and 4.0. & The next gains: Chat and Email. 61\,\% of all tickets, and Email is at 65\,\% on average. \\
+    3 & Phone is the weakest channel: under \textbf{30\,\%} automation, rating 3.9, \textbf{\$4.35} per ticket. & Test in a pilot whether callers can move to chat. \\
+    4 & We found \textbf{no effect} of waiting time on the rating inside any channel. & Twelve months are too few to rule it out. Look at the mix of channels first. \\
+    5 & Social doubled its automation from \textbf{34\,\%} to \textbf{68\,\%}. No other channel gained as much. & Only 8\,\% of the tickets, so little to save. Find out what worked and test it in Email. \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{One insight in each point, concrete numbers, no buzzwords.}
+  \source{Notebook 47, section 9 (shortened)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} This is the example of the notebook in short form. Points 2 and 5 show a common trap: the best rate and the largest gain are not always the place where the next step helps most. The number of tickets counts too. Students should write their own five points before they look at it.\par
+  \textbf{Three kinds of points:} a recommendation (3 and 5), praise for something that works (1 and 2), and an open question (4). All three are useful for a manager.\par
+  \textbf{Question for the room:} ``Which point could you leave out?'' There is no single right answer. The discussion shows what the manager has to decide.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Ten questions before you hand in}{Five questions for each project, from the notebooks and from this lecture}
+  \app{checklist}{steps}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]\eqboxes{chk}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut\faTable\ \ Capstone A: support analytics]
+        \footnotesize
+        \iconitem{\color{cBlue}\faSquare[regular]}{Are there 60 rows, no gaps, and sensible values?}\vspace{4pt}
+        \iconitem{\color{cBlue}\faSquare[regular]}{Do you say which cost you mean: per ticket, or in the year?}\vspace{4pt}
+        \iconitem{\color{cBlue}\faSquare[regular]}{Did you look inside each channel before you wrote about a correlation?}\vspace{4pt}
+        \iconitem{\color{cBlue}\faSquare[regular]}{Do you say that twelve rows per channel are few?}\vspace{4pt}
+        \iconitem{\color{cBlue}\faSquare[regular]}{Does each of the five points have a number, and say what follows from it?}
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut\faComments\ \ Capstone B: feedback assistant]
+        \footnotesize
+        \iconitem{\color{cOrange}\faSquare[regular]}{What happens to a message whose label is not valid?}\vspace{4pt}
+        \iconitem{\color{cOrange}\faSquare[regular]}{Did you read messages from every box, above all from the last one?}\vspace{4pt}
+        \iconitem{\color{cOrange}\faSquare[regular]}{Are there difficult cases from the inbox in your test (golden set)?}\vspace{4pt}
+        \iconitem{\color{cOrange}\faSquare[regular]}{Does the run really stop below the limit? Did you try it?}\vspace{4pt}
+        \iconitem{\color{cOrange}\faSquare[regular]}{Are the log and the report saved, and do you know the cost?}
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Let somebody else run your notebook from top to bottom. If an error stops it, it is not finished.}
+  \source{Notebook 47, sections 3, 5, 7 and 9, and Notebook 48, sections 4, 7, 8, 10 and 11}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Use this page on the day before you hand in. In class it works well in pairs: exchange the notebooks, and each checks the work of the other.\par
+  \textbf{The most useful question} for A is the third one, for B the second one. These are the two traps of this lecture.\par
+  \textbf{No points here:} these are questions for your own work, not a list for grades. What counts for the grade, your lecturer tells you.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{modules and next levels, glossary, eight questions}
+
+% ------------------------------------------------------------------
+% modules: titles of the notebooks and README of Module 15 (K-means is taught in Notebook 25). Right: bonus and stretch exercises of both notebooks and the list at the end of Notebook 48
+\begin{frame}{Every step has a module, and a next level}{Look up what you need. If you do the project for longer, go one level further.}
+  \app{further}{notebooks}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.19}
+  \begin{tabularx}{\textwidth}{@{}L{0.45cm}L{3.5cm}L{4.15cm}Y@{}}
+    \toprule
+     & \textbf{Step} & \textbf{You need} & \textbf{Next level} \\
+    \midrule
+    A & Compare the channels & Module 2, Notebook 7 & what does the bot save per dollar? \\
+    A & Draw the dashboard & Module 2, Notebook 9 & save the report as a CSV file \\
+    A & Test a pattern & Module 2, Notebook 10 & where could we be in month 15? \\
+    A & Group the channels & Module 7, Notebook 25 & K-means finds three groups \\
+    A & Predict the rating & Module 5, Notebooks 17 to 19 & a random forest instead of a line \\
+    \midrule
+    B & Classify and validate & Module 8, Notebook 28 & a real model instead of the mock \\
+    B & Look up a page & Module 8, Notebook 29 & a search that compares the meaning \\
+    B & Gate, log and cost & Module 8, Notebook 32 & a daily cost limit with an alert \\
+    B & Run it every night & Module 13, Notebook 46 & a small web page for the report \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Afterwards: Module 16 shows how such a project gets into a real company (Notebooks 49 to 52).}
+  \source{README of Module 15, exercises in Notebooks 47 and 48}
+  \note{\textbf{About 1 minute, only if somebody asks.} The column on the right has ideas for the full project of 6 to 10 hours. Most of them are exercises with solutions at the end of the two notebooks.\par
+  \textbf{A real model} costs money and needs a key, see guide A1 in Module 8. Run the gate first: the results will be different.\par
+  \textbf{Best first step for B:} add difficult messages to the golden set. It costs nothing, and it makes everything after it safer.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Aggregation bias}{A pattern between groups is read as one inside them.}{\applink{trapcode}}}
+          {\term{Golden set}{Examples with known answers, used as a test.}{\applink{gatecode}}}
+  \vfill
+  \pairrow{\term{Automation rate}{The share of tickets that the bot solves alone.}{\applink{columns}}}
+          {\term{Latency}{The time until the first answer, in milliseconds.}{\applink{columns}}}
+  \vfill
+  \pairrow{\term{Baseline}{The result that you already trust and compare with.}{\applink{gatecode}}}
+          {\term{Mock}{A small program that stands in for a language model.}{\applink{rules}}}
+  \vfill
+  \pairrow{\term{Correlation}{How well dots follow a straight line, \minus1 to +1.}{\applink{trapcode}}}
+          {\term{RAG}{Look up a page first, then answer from this page.}{\applink{sources}}}
+  \vfill
+  \pairrow{\term{Executive summary}{A few bullet points for the person who decides.}{\applink{summary}}}
+          {\term{Structured output}{An answer in fixed words that a program can use.}{\applink{rules}}}
+  \vfill
+  \pairrow{\term{Gate}{A check that stops the run if a result is too bad.}{\applink{gatecode}}}
+          {\term{Trace log}{A table with every message, its labels and its cost.}{\applink{gatecode}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} baseline and gate. The baseline is a number that you trust. The gate is the check that compares a new result with it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{Phone automation rises from 17 to 27 per cent in a year. Write one honest headline for the manager.}}
+          {\question{5}{Why do rules in code decide what is urgent, and not the language model?}}
+  \pairline
+  \pairrow{\question{2}{A Phone ticket costs three times as much as a Chat ticket. Why are the yearly costs almost the same?}}
+          {\question{6}{Your program gets 100 per cent in the test. Which two questions do you ask?}}
+  \pairline
+  \pairrow{\question{3}{The correlation of all rows is \minus0.75. Inside each channel it is close to 0. What has happened?}}
+          {\question{7}{The team trusts 70 per cent (baseline) and accepts 10 points less. Today: 58 per cent. Go or stop?}}
+  \pairline
+  \pairrow{\question{4}{Twelve months show no effect of speed. May you write ``speed does not matter''?}}
+          {\question{8}{You have five minutes with the manager. What do you say in the first one?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason and an example. ``Stop, because the limit is 60 per cent'' is better than ``stop''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{For example: ``Phone improves, but a human still solves almost three of four tickets.''}{\applink{channels}}}
+          {\answer{5}{You can read, test and change rules. A model can decide differently tomorrow.}{\applink{rules}}}
+  \pairline
+  \pairrow{\answer{2}{Chat has about three times as many tickets: 81{,}508 against 26{,}600.}{\applink{channels}}}
+          {\answer{6}{Which sentences are in the test? Are there difficult cases from the real inbox?}{\applink{gatecode}}}
+  \pairline
+  \pairrow{\answer{3}{The slow channels are also the ones with lower ratings. The channel explains the line.}{\applink{trapcode}}}
+          {\answer{7}{Stop. 70 minus 10 gives a limit of 60 per cent, and 58 is below it.}{\applink{gatecode}}}
+  \pairline
+  \pairrow{\answer{4}{No. With twelve rows per channel, even a real effect can stay hidden. Say that.}{\applink{trapcode}}}
+          {\answer{8}{The result, with a number: the bot solved 72 per cent of all tickets in Q4, up from 58 in Q1.}{\applink{summary}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 4 is the best one for a discussion.} ``We found nothing'' and ``there is nothing'' sound almost the same, and they are very different. Slide \aidaid{trapcode} has the numbers.\par
+  \textbf{A follow-up to question 1:} ``Which headline would the maker of the bot write?'' Then you see how much a choice of words can do.}
+\end{frame}
+
+\end{document}

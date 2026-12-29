@@ -1,0 +1,1366 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Real-World Data: APIs and Databases -- lecture deck for Module 3 (folder 03_real_world_io)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% Weather: Notebook 12 (forecast of 28 June 2026, Open-Meteo). Support tickets: Notebook 13 (synthetic data).
+% Large files: Notebook A2 (synthetic data). Order of the sources: Notebook A1.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\newcommand{\sq}{\textquotesingle}                 % straight single quotation mark in code
+\newcommand{\bigdot}[2][cTeal!85!black]{\tikz[baseline=(n.base)]\node[circle,fill=#1,text=white,font=\footnotesize\bfseries,inner sep=0pt,minimum size=14.5pt](n){\strut#2};}  % number of a step
+\tikzset{
+  code/.style={anchor=base west,inner sep=0pt,font=\ttfamily\small},
+  codeb/.style={anchor=base west,inner sep=0pt,font=\ttfamily\normalsize},
+  txt/.style={anchor=base west,inner sep=0pt,font=\normalsize},
+  txtb/.style={anchor=base west,inner sep=0pt,font=\normalsize\bfseries},
+  sub/.style={anchor=base west,inner sep=0pt,font=\small,text=cGray},
+  num/.style={anchor=base east,inner sep=0pt,font=\normalsize},
+  axis/.style={inner sep=0pt,font=\footnotesize,text=cGray},
+  tag/.style={signal,signal to=east,signal pointer angle=110,fill=#1,text=white,font=\normalsize\bfseries,
+    minimum height=0.8cm,inner sep=2pt,anchor=west,one},
+  brk/.style={decorate,decoration={brace,amplitude=5pt},line width=1.1pt,color=#1},
+}
+
+\lstdefinelanguage{SQLite}{sensitive=true,morekeywords={SELECT,FROM,WHERE,AND,OR,GROUP,BY,HAVING,ORDER,LIMIT,JOIN,LEFT,INNER,ON,AS,
+  WITH,OVER,PARTITION,RANK,ROW\_NUMBER,LAG,SUM,AVG,COUNT,MIN,MAX,DESC,ASC,IN,LIKE,BETWEEN,IS,NOT,NULL},morestring=[b]',morecomment=[l]{--}}
+
+\title[Real-World Data]{Real-World Data:\\ APIs and Databases}
+\subtitle{How a program asks other computers and brings home a clean table}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{3}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Real-World Data: APIs and Databases (Module 3)},pdfsubject={Lecture slides for Module 3 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={API, HTTP, JSON, status codes, SQL, JOIN, database, ETL, pipeline},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 12 in a second window and run it once. Copy the long weather address from section~3 into a browser tab, you need it on slide \aidalecno{address}.\par
+\textbf{Time:} about 57 minutes with questions. The natural break is after Part~1.\par
+\textbf{What the students need:} dictionaries from Module~1 and tables with pandas from Module~2. SQL is new for most of them.\par
+\textbf{What this lecture does:} it shows where business data live and how a program asks for them. The code comes in Notebooks 12 and 13, and the appendix has it in short form.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+% Berlin (all days) and London (first three days): printed output of Notebook 12, cell 50. The other points were read
+% from the pixels of the notebook's chart (cell 54); the ten printed values agree with this reading within 0.03 degrees.
+\begin{frame}{What will the weather do this week in our four cities?}{Suppose we run a café in each of them. A hot day needs more ice and more people.}
+  \slide{weather}\details{etlcode}
+  \begin{canvas}{4.65}
+    \node[axis,anchor=west] at (0.2,-0.1) {\strut Highest temperature of the day in °C};
+    \begin{scope}[shift={(1.15,-7.39)},y=0.172cm]
+      \foreach \t in {20,25,30,35,40}{
+        \draw[cLine,line width=0.5pt] (-0.15,\t) -- (6.95,\t);
+        \node[axis,anchor=east] at (-0.3,\t) {\strut\t};}
+      \foreach \d/\l in {0/28 June,1/29,2/30,3/1 July,4/2,5/3,6/4}{\node[axis,anchor=base] at (\d*1.12,17.75) {\strut\l};}
+      \begin{scope}[x=1.12cm,line width=2pt,mark size=2.6pt]
+        \draw[cTeal] plot[mark=*] coordinates {(0,25.0) (1,24.3) (2,24.0) (3,24.1) (4,24.2) (5,24.6) (6,28.3)};
+        \draw[cPurple] plot[mark=*] coordinates {(0,23.0) (1,23.4) (2,27.4) (3,27.5) (4,22.8) (5,26.7) (6,27.8)};
+        \draw[cOrange] plot[mark=*] coordinates {(0,28.5) (1,30.1) (2,29.2) (3,36.4) (4,38.6) (5,38.3) (6,36.4)};
+        \draw[cBlue] plot[mark=*] coordinates {(0,39.4) (1,31.3) (2,28.3) (3,23.0) (4,23.6) (5,22.3) (6,20.5)};
+        \foreach \t/\c/\l in {36.4/cOrange/New York,29.3/cTeal/London,26.8/cPurple/Tokyo,20.5/cBlue/Berlin}{
+          \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (6.2,\t) {\strut\l};}
+      \end{scope}
+    \end{scope}
+    \fill[cBlue!9,rounded corners=6pt] (10.2,0) rectangle (14.7,-4.62);
+    \foreach \y/\n/\l in {-0.78/4/cities,-1.45/{$\times$ 7}/days,-2.12/{$\times$ 3}/{high, low, rain}}{
+      \node[num,font=\Large\bfseries] at (11.7,\y) {\n};
+      \node[txt] at (11.95,\y) {\l};}
+    \draw[cBlue,line width=1.2pt] (10.7,-2.5) -- (14.2,-2.5);
+    \node[num,font=\fontsize{34}{34}\selectfont\bfseries,text=cBlue] at (11.7,-3.65) {84};
+    \node[txtb,text=cBlue] at (11.95,-3.65) {numbers};
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (12.45,-4.25) {every morning};
+  \end{canvas}
+  \punch{Would \textbf{you} type 84 numbers into a table, every morning?}
+  \source{Notebook 12, section 9: forecast of 28 June 2026. Three values per day: highest and lowest temperature, and rain}
+  \note{\textbf{About 3 minutes.} Suppose we run four cafés. Ask the room what changes on a day with 39 degrees: more ice, more cold drinks, more people behind the counter. So somebody in the office looks up the forecast every morning and types it into a table.\par
+  \textbf{The point:} that is 84 numbers. It takes time, it is boring, and people make typing errors. The weather service already has the numbers in its computer. Our program can simply ask for them.\par
+  \textbf{Question for the room:} ``Which numbers do people in a company copy by hand every week?'' Exchange rates, sales of the web shop, prices of suppliers.\par
+  \textbf{Good to know:} this is the forecast that the notebook received on 28 June 2026. If you run it today, you get other values.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: two places to ask, one pattern}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faGlobe}{Ask another computer}{an API gives data\\ to your program}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faDatabase}{Ask a database}{SQL: questions that\\ read like sentences}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faRoute}{Bring it together}{a small program asks,\\ checks and saves}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} two notebooks, and two more if you want to go further}
+  \end{canvas}
+  \punch{The pattern is always the same: \textbf{ask}, \textbf{check} the answer, \textbf{save} a table.}
+  \note{\textbf{About 2 minutes.} Business data rarely arrive as one clean file. They sit in two kinds of places: in the computers of other companies, and in the databases of our own company. Part~1 and Part~2 show how to ask there. Part~3 builds a small program that asks, checks and saves.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Appendix A, B and C belong to Parts 1, 2 and 3. The glossary and the self-test are in D.\par
+  \textbf{Say it clearly:} nobody has to remember commands today. The pattern counts: ask, check, save.}
+\end{frame}
+
+% ==================================================================
+\section{Ask another computer}
+\partnote{\textbf{This part: about 19 minutes.} It follows one question on its way: how is it sent, how does the answer look, and what do we do if no answer comes?\par
+\textbf{Start with a question:} ``Who has a weather app on the phone?'' Everybody. ``Does the phone know the weather?'' No. The app asks a computer somewhere else and shows the answer. In this part our own program does the same.\par
+\textbf{The slide that must stay} is slide \aidalecno{status}. Everybody who can read the three digits can find most mistakes alone.}
+\partslide[cBlue]{\faGlobe}{Somebody else has the data. Your program asks, and gets an answer.}{%
+  \goal{Read the address of a question to a web service}%
+  \goal{Tell where the mistake is when a request fails}%
+  \goal{Notice when a long list is not complete}}
+
+% ------------------------------------------------------------------
+\begin{frame}{You send a letter, the weather service writes back}{An API is the letter box of a service: here programs ask, and here they get an answer.}
+  \slide{letter}\details{anatomy}
+  \begin{canvas}{4.65}
+    \foreach \x/\ic/\t/\u in {0/\faLaptopCode/Your program/{Python},11.7/\faServer/The server/{Open-Meteo}}{
+      \fill[cNavy!8,rounded corners=6pt] (\x,0) rectangle ++(3.0,-3.45);
+      \node[anchor=base,inner sep=0pt,text=cNavy] at (\x+1.5,-1.65) {\tileicon[30]{\ic}};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x+1.5,-2.4) {\t};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x+1.5,-2.86) {\u};}
+    \foreach \y/\c/\st/\h/\t in {0/cBlue/GET/{Request: your question}/{How warm is it in Berlin?},%
+      -1.85/cGreen/200/{Response: the answer}/{31.2 °C}}{
+      \draw[\c,line width=1.5pt,rounded corners=2pt,fill=white] (3.95,\y) rectangle ++(6.8,-1.6);
+      \draw[\c,line width=1.1pt,dash pattern=on 2.2pt off 1.6pt] (9.2,\y-0.22) rectangle ++(1.3,-0.78);
+      \node[font=\ttfamily\large\bfseries,text=\c,inner sep=0pt] at (9.85,\y-0.61) {\strut\st};
+      \node[sub] at (4.25,\y-0.6) {\h};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (4.25,\y-1.18) {\t};}
+    \draw[barr,color=cBlue] (3.05,-0.8) -- (3.85,-0.8);
+    \draw[barr,color=cBlue] (10.85,-0.8) -- (11.65,-0.8);
+    \draw[barr,color=cGreen] (11.65,-2.65) -- (10.85,-2.65);
+    \draw[barr,color=cGreen] (3.85,-2.65) -- (3.05,-2.65);
+    \fill[cGrayL,rounded corners=5pt] (0,-3.75) rectangle ++(14.7,-0.9);
+    \node[codeb] at (0.35,-4.3) {response = requests.get(WEATHER\_API, params=params, timeout=8)};
+  \end{canvas}
+  \punch{The same kind of letter goes to \textbf{payment services, shops and AI models}.}
+  \source{Notebook 12, sections 1 and 3. {\upshape\ttfamily GET}: give me data. {\upshape\ttfamily WEATHER\_API}: the address. {\upshape\ttfamily params}: the details. {\upshape\ttfamily timeout}: maximum wait}
+  \note{\textbf{About 3 minutes.} Follow the two letters. Our program sends the first one, the \emph{request}. The stamp GET means: please give me something. The weather service writes back, the \emph{response}. The stamp 200 means that all is well, and the answer is 31.2 degrees.\par
+  \textbf{The point:} our program does not go anywhere. It writes a letter and waits. \texttt{requests} is the courier, a free library for Python. The server is the computer of the weather service.\par
+  \textbf{Question for the room:} ``Why the 8 at the end?'' It is a limit. Without it, the program may wait forever.\par
+  \textbf{Good to know:} the rules for these letters are called HTTP. API is short for application programming interface. Payment services, shops and AI models are asked in the same way. To send data, use \texttt{POST}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The question is in the address}{Try it in your browser. Free for learning, but a company needs a paid plan (December 2026).}
+  \slide{address}\details{getcode}
+  \begin{canvas}{4.65}
+    \fill[cGrayL,rounded corners=6pt] (0,-1.35) rectangle (14.7,-3.25);
+    \begin{scope}[every node/.style={anchor=base west,inner sep=0pt,font=\ttfamily\Large\bfseries}]
+      \node[text=cBlue] (a) at (0.55,-2.12) {https://api.open-meteo.com};
+      \node[text=cTeal] (b) at (a.base east) {/v1/forecast};
+      \node[text=cGray] (q) at (0.55,-2.88) {?};
+      \node[text=cOrange] (c) at (q.base east) {latitude=52.52\&longitude=13.41};
+      \node[text=cGray] (u) at (c.base east) {\&};
+      \node[text=cPurple] (d) at (u.base east) {current=temperature\_2m};
+    \end{scope}
+    \draw[brk=cBlue] ([yshift=5pt]a.north west) -- ([yshift=5pt]a.north east);
+    \draw[brk=cTeal] ([yshift=5pt]b.north west) -- ([yshift=5pt]b.north east);
+    \draw[brk=cOrange] ([yshift=-8pt]c.south east) -- ([yshift=-8pt]c.south west);
+    \draw[brk=cPurple] ([yshift=-8pt]d.south east) -- ([yshift=-8pt]d.south west);
+    \foreach \n/\y/\c/\t/\u in {a/-0.35/cBlue/Which service?/Open-Meteo,b/-0.35/cTeal/Which topic?/the weather,%
+      c/-4.0/cOrange/Where?/{Berlin, as a point on the map},d/-4.0/cPurple/Which value?/{the temperature now, at 2 metres}}{
+      \path (\n.center) coordinate (m);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (m |- 0,\y) {\t};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (m |- 0,\y-0.48) {\u};}
+  \end{canvas}
+  \punch{Change the \textbf{two numbers} in the middle, and you ask about Tokyo.}
+  \source{Notebook 12, section 3: the address as the notebook prints it. First line: {\upshape\ttfamily WEATHER\_API}, second line: {\upshape\ttfamily params}}
+  \note{\textbf{About 3 minutes. Show it live:} paste the address into the browser. The answer appears as plain text.\par
+  \textbf{Read the address aloud, piece by piece.} Which service? Which topic? After the question mark come the details: where, and which value. The service does not know city names, only points on the map: 52.52 north, 13.41 east. The value is the air temperature two metres above the ground.\par
+  \textbf{Question for the room:} ``How do I ask about Tokyo?'' With the other point: 35.68 and 139.65.\par
+  \textbf{Good to know:} in Python you do not build this address by hand. You write the details into a dictionary, and \texttt{requests} puts them together. Every service has its own words for the details. Its manual, the API documentation, lists them.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The answer is text. Two lines make it a table.}{This time we asked for seven days. Names and values: this form is called JSON.}
+  \slide{json}\details{getcode,etlcode}
+  \begin{canvas}{4.65}
+    \codecard[cNavy]{0}{0}{7.7}{3.15}{The answer of the service, shortened}{%
+      \{"daily": \{\\
+      \ "time": ["2026-06-28", ...],\\
+      \ \textcolor{cOrange}{\bfseries"temperature\_2m\_max": [39.4, 31.3, ...]},\\
+      \ \textcolor{cBlue}{\bfseries"temperature\_2m\_min": [26.6, 19.3, ...]},\\
+      \ \textcolor{cTeal}{\bfseries"precipitation\_sum": [0.0, 51.5, ...]}\}\}}
+    \draw[barr] (7.85,-1.85) -- (8.7,-1.85);
+    \fill[cBlue!7,rounded corners=6pt] (8.85,0) rectangle (14.7,-3.15);
+    \foreach \x/\t/\u/\c in {11.75/highest/°C/cOrange,13.15/lowest/°C/cBlue,14.4/rain/mm/cTeal}{
+      \node[num,font=\small\bfseries,text=\c] at (\x,-0.42) {\t};
+      \node[num,font=\footnotesize,text=cGray] at (\x,-0.78) {\u};}
+    \draw[cNavy,line width=0.9pt] (9.1,-0.97) -- (14.45,-0.97);
+    \foreach \i/\d/\a/\b/\r in {0/28 June/39.4/26.6/0.0,1/29 June/31.3/19.3/51.5,2/30 June/28.3/19.0/0.1,3/1 July/23.0/18.7/8.0}{
+      \node[txt] at (9.1,-1.4-\i*0.49) {\d};
+      \node[num] at (11.75,-1.4-\i*0.49) {\a};
+      \node[num] at (13.15,-1.4-\i*0.49) {\b};
+      \node[num] at (14.4,-1.4-\i*0.49) {\r};}
+    \fill[cGrayL,rounded corners=5pt] (0,-3.4) rectangle ++(14.7,-1.25);
+    \node[codeb] at (0.35,-3.86) {data\ \ = response.json()};
+    \node[codeb] at (0.35,-4.4) {table = pd.DataFrame(data["daily"])};
+    \node[txt,text=cGray] at (8.0,-3.86) {\faArrowRight\ \ text becomes a dictionary};
+    \node[txt,text=cGray] at (8.0,-4.4) {\faArrowRight\ \ the dictionary becomes a table};
+  \end{canvas}
+  \punch{From here on it is \textbf{pandas}, as in Module 2.}
+  \source{Notebook 12, section 9: Berlin, forecast of 28 June 2026, the first four of seven days}
+  \note{\textbf{About 3 minutes.} On the left is the answer of the weather service. It is only text. Point at the orange line: one name, and a list with the highest temperature of every day. On the right are the same numbers as a table. The colours show which list became which column.\par
+  \textbf{The two lines below} do the work. The first turns text into a dictionary, as in Module~1. The second takes the part called ``daily'' and makes a table.\par
+  \textbf{Question for the room:} ``On which day do we need umbrellas?'' On 29 June, with 51.5 millimetres.\par
+  \textbf{Good to know:} not every answer fits into a table so easily. If there are boxes in boxes, you first pick the values that you need (Notebook 12, exercise~2).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three digits tell you where the mistake is}{Every response has a status code, in Python \texttt{response.status\_code}. Read it first.}
+  \slide{status}\details{codes}
+  \begin{canvas}{4.65}
+    \foreach \x/\c/\a/\b/\t/\v in {0/cGreen/2/00/{No mistake}/{Use the data.},%
+      5.0/cRed/4/04/{Your request}/{Correct the question.},%
+      10.0/cOrange/5/03/The server/{Wait, then ask again.}}{
+      \fill[\c!9,rounded corners=6pt] (\x,0) rectangle ++(4.7,-3.45);
+      \node[anchor=base,inner sep=0pt,font=\fontsize{46}{46}\selectfont\bfseries] at (\x+2.35,-1.55) {\textcolor{\c}{\a}\textcolor{\c!45}{\b}};
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=\c] at (\x+2.35,-2.35) {\t};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (\x+2.35,-2.95) {\v};}
+    \fill[cGrayL,rounded corners=5pt] (0,-3.75) rectangle ++(14.7,-0.9);
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries] at (0.4,-4.32) {\textcolor{cGray}{429}};
+    \node[txt] at (1.75,-4.3) {\textbf{The exception:} you ask too often. Slow down, then ask again.};
+  \end{canvas}
+  \punch{Look at the \textbf{first digit}: 2 is good, 4 is your request, 5 is the server.}
+  \source{Notebook 12, sections 3 and 4}
+  \note{\textbf{About 3 minutes.} You know 404 from the browser: the page does not exist. Every web service answers with such a code.\par
+  \textbf{The point:} the code tells you what to do next. A 2 at the front: use the data. A 4: look at your own request. Is the address wrong, or is the key missing? Asking again does not help. A 5: the server has a problem, and waiting may help.\par
+  \textbf{Be fair:} the digit only shows where to look first. A page can also be gone because the owner has deleted it, and a 200 does not promise that the data are right.\par
+  \textbf{Question for the room:} ``You get 401, \texttt{Unauthorized}. Do you wait or correct?'' Correct. The key is missing or wrong.\par
+  \textbf{Good to know:} codes with a 3 send you to another address, and \texttt{requests} follows by itself in most cases. In code, one line checks the status: \texttt{raise\_for\_status()} stops at every 4 and 5.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{No answer? Try again, but wait longer each time}{Suppose the weather service is overloaded for three seconds. Longer pauses give it a rest.}
+  \slide{retry}\details{retrycode}
+  \begin{canvas}{4.65}
+    % 3.55 cm = 1 second; tries at 0, 0.5, 1.5 and 3.5 seconds (Notebook 12: base_delay = 0.5, the pause doubles)
+    \begin{scope}[shift={(0.95,0)},x=3.55cm]
+      \fill[cRed!9] (-0.2,-0.15) rectangle (3,-2.35);
+      \fill[cGreen!11] (3,-0.15) rectangle (3.86,-2.35);
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cRed] at (2.06,-0.53) {overloaded};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGreen] at (3.06,-0.53) {works again};
+      \draw[cGray,line width=1.2pt] (-0.2,-2.35) -- (3.86,-2.35);
+      \foreach \s in {0,1,2,3}{\draw[cGray,line width=1pt] (\s,-2.35) -- ++(0,-0.1); \node[axis,anchor=base] at (\s,-2.76) {\s};}
+      \node[axis,anchor=base east] at (3.86,-2.76) {seconds since try 1};
+      \foreach \a/\b/\l in {0/0.5/{0.5 s},0.5/1.5/{1 s},1.5/3.5/{2 s}}{
+        \draw[barr,shorten <=11pt,shorten >=11pt] (\a,-1.35) -- node[below,inner sep=4pt,font=\normalsize\bfseries,text=cInk] {\strut\l} (\b,-1.35);}
+      \foreach \t in {0,0.5,1.5}{\node[circle,fill=cRed,text=white,minimum size=0.72cm,inner sep=0pt,font=\normalsize] at (\t,-1.35) {\faTimes};}
+      \node[circle,fill=cGreen,text=white,minimum size=0.72cm,inner sep=0pt,font=\normalsize] at (3.5,-1.35) {\faCheck};
+    \end{scope}
+    \foreach \x/\c/\ic/\t/\u in {0/cGreen/\faRedo/{Try again}/{no reply, 429, or a 5 at the front},7.5/cRed/\faBan/{Do not try again}/{any other 4: correct the question}}{
+      \crow[\c]{\x}{-3.2}{7.2}{1.4}{\ic}{\t}{\u}}
+  \end{canvas}
+  \punch{After the last try the program \textbf{gives up and says so}. Never repeat a payment blindly.}
+  \source{Notebook 12, section 7: up to four tries, the pause doubles each time. The length of a try itself is left out}
+  \note{\textbf{About 3 minutes.} The first try fails. We wait half a second and try again. It fails, so we wait one second, and then two. The fourth try gets an answer. The pauses double each time.\par
+  \textbf{The point:} an overloaded server needs quiet. If a thousand programs ask again at once, it may never recover. Longer pauses help everybody.\par
+  \textbf{Question for the room:} ``Why do we not try again after a 404?'' The page does not exist. Two seconds later it still does not exist.\par
+  \textbf{Be careful with orders and payments:} maybe only the reply got lost, and a second try books twice. Some services offer a protection against this, see appendix slide \aidaid{retrycode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Half a list looks like a whole list}{Long lists come in pages. This service has 100 posts and sends 25 at a time.}
+  \slide{pages}\details{pagecode}
+  \begin{canvas}{4.65}
+    \foreach \y/\c/\t/\u in {0/cGreen/All pages arrive/{an empty page says: finished},-2.4/cRed/Page 3 fails/{the program uses what it has}}{
+      \fill[\c!8,rounded corners=6pt] (0,\y) rectangle ++(14.7,-2.2);
+      \node[txtb,text=\c] at (0.35,\y-0.95) {\t};
+      \node[anchor=north west,inner sep=0pt,align=left,text width=2.7cm,font=\small,text=cGray] at (0.35,\y-1.15) {\strut\u};}
+    \foreach \x/\y/\n/\c/\k in {0/0/1/cGreen/25,1/0/2/cGreen/25,2/0/3/cGreen/25,3/0/4/cGreen/25,4/0/5/cGray/0,0/-2.4/1/cGreen/25,1/-2.4/2/cGreen/25}{
+      \begin{scope}[shift={(3.45+\x*1.52,\y-0.3)}]
+        \draw[\c,line width=1.1pt,fill=white] (0,0) -- (0.95,0) -- (1.25,-0.3) -- (1.25,-1.6) -- (0,-1.6) -- cycle;
+        \draw[\c,line width=1.1pt] (0.95,0) -- (0.95,-0.3) -- (1.25,-0.3);
+        \node[anchor=base,inner sep=0pt,font=\Large\bfseries,text=\c] at (0.625,-0.95) {\k};
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.625,-1.38) {page \n};
+      \end{scope}}
+    \begin{scope}[shift={(3.45+2*1.52,-2.7)}]
+      \draw[cRed,line width=1.1pt,dash pattern=on 3pt off 2pt,fill=white] (0,0) -- (0.95,0) -- (1.25,-0.3) -- (1.25,-1.6) -- (0,-1.6) -- cycle;
+      \node[inner sep=0pt,font=\LARGE,text=cRed] at (0.625,-0.75) {\faTimes};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.625,-1.38) {page 3};
+    \end{scope}
+    \draw[barr,color=cGreen!80] (11.0,-1.1) -- ++(0.7,0);
+    \draw[barr,color=cRed!80] (7.95,-3.5) -- (11.7,-3.5);
+    \foreach \y/\c/\n in {0/cGreen/100,-2.4/cRed/50}{
+      \node[anchor=base,inner sep=0pt,font=\fontsize{30}{30}\selectfont\bfseries,text=\c] at (13.2,\y-1.15) {\n};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (13.2,\y-1.85) {posts};}
+  \end{canvas}
+  \punch{A page still fails? \textbf{Stop with an error.} Otherwise the total is wrong and looks right.}
+  \source{Notebook 12, section 8. The posts are invented: it is a service for practice}
+  \note{\textbf{About 3 minutes.} Long lists do not fit into one letter. The service sends 25 entries and waits for the next question. An empty page means: that was all.\par
+  \textbf{Now the lower row.} Page~3 does not arrive. The function in the notebook prints a short message and returns the 50 entries that it has. The next step of the program does not know that half is missing.\par
+  \textbf{The point:} nothing looks broken. The report has a total and a nice chart. Only the number is wrong.\par
+  \textbf{Question for the room:} ``How could we notice it?'' Compare with a number that we know, for example the count of last week.\par
+  \textbf{Good to know:} first try the page again. Stop only if it still fails.}
+\end{frame}
+
+% ==================================================================
+\section{Ask a database}
+\partnote{\textbf{This part: about 18 minutes.} We leave the weather. The new example is the support of a company with an AI bot, an old friend from Module~1.\par
+\textbf{Start with a question:} ``Where does the university keep your marks?'' Not in an Excel file on somebody's desk. They are in a database: many offices use it at the same time, and everybody sees the same numbers.\par
+\textbf{The slide that must stay} is slide \aidalecno{sql}. Everybody who can read this question aloud can start with Notebook~13.}
+\partslide[cOrange]{\faDatabase}{Your own company has data too. They live in tables, and the language of tables is SQL.}{%
+  \goal{Read an SQL question like a sentence}%
+  \goal{Get one line per channel, per customer or per month}%
+  \goal{Join two tables, and notice when rows are missing}}
+
+% ------------------------------------------------------------------
+\begin{frame}{New example: on which channel does the bot do the most?}{Customers write or call on five channels. An AI bot handles some of these tickets alone.}
+  \slide{tables}\details{operators}
+  % satisfaction: the code of Notebook 13, cell 5, limits the values to 1.0 to 5.0
+  \begin{canvas}{4.65}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (10.15,-4.62);
+      \fill[cOrange!7] (0,0) rectangle (10.15,-4.62);
+      \fill[cOrange] (0,0) rectangle (10.15,-0.62);
+      \fill[cOrange!28] (0,-2.62) rectangle (10.15,-3.14);\end{scope}
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=white] at (0.3,-0.42) {support\_ops};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=white] at (9.85,-0.42) {60 rows, 5 of the 9 columns};
+    \foreach \x/\t in {0.3/channel,1.8/month}{\node[anchor=base west,inner sep=0pt,font=\ttfamily\footnotesize,text=cGray] at (\x,-1.05) {\t};}
+    \foreach \x/\t in {4.95/tickets\_total,7.6/automation\_rate,9.85/satisfaction}{\node[anchor=base east,inner sep=0pt,font=\ttfamily\footnotesize,text=cGray] at (\x,-1.05) {\t};}
+    \draw[cOrange,line width=0.9pt] (0.3,-1.2) -- (9.85,-1.2);
+    \foreach \i/\a/\b/\c/\d/\e in {0/Email/Jan/4068/0.555/4.15,1/Email/Feb/4258/0.548/4.10,3/Chat/Dec/7260/0.844/4.48,4/Phone/Jan/2111/0.165/3.91,6/Social/Dec/1566/0.683/4.00}{
+      \pgfmathsetmacro\yy{-1.57-\i*0.476}
+      \node[txt] at (0.3,\yy) {\a}; \node[txt] at (1.8,\yy) {\b};
+      \node[num] at (4.95,\yy) {\c}; \node[num] at (7.6,\yy) {\d}; \node[num] at (9.85,\yy) {\e};}
+    \foreach \i in {2,5}{\foreach \x in {0.5,2.0,4.75,7.4,9.65}{\node[anchor=base,inner sep=0pt,text=cGray,font=\footnotesize] at (\x,-1.57-\i*0.476) {...};}}
+    \draw[barr,color=cOrange] (10.2,-2.88) -- (10.8,-2.88);
+    \draw[cOrange,line width=1.3pt,rounded corners=6pt] (10.95,-0.75) rectangle (14.7,-4.62);
+    \node[txtb,text=cOrange] at (11.25,-1.3) {Read one row};
+    \foreach \y/\t/\u in {-1.95/{Chat, December}/{7{,}260 tickets},-2.95/{84\,\% automated}/{without a person},-3.95/{4.48 of 5 points}/{from the customers}}{
+      \node[txtb] at (11.25,\y) {\t};
+      \node[sub] at (11.25,\y-0.42) {\u};}
+  \end{canvas}
+  \punch{One row is \textbf{one channel in one month}: 5 channels, 12 months, 60 rows.}
+  \source{Notebook 13, sections 2 and 3. The numbers are made up for the course}
+  \note{\textbf{About 2 minutes.} Customers use five channels: email, chat, phone, a web form and social media. Every question or complaint is one ticket. An AI bot handles part of them without a person.\par
+  \textbf{Read one row aloud,} from left to right. An automation rate of 0.844 means 84 per cent of the tickets. Satisfaction is a mark from 1 to 5, and 5 is the best.\par
+  \textbf{The point:} a database keeps many such tables, for many people at the same time. Each table has a name and fixed columns. Everybody asks the same table, so everybody gets the same number.\par
+  \textbf{Question for the room:} ``Which channel will be at the bottom?'' Collect guesses. The answer comes in two slides.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{SQL reads almost like a sentence}{A question in SQL is called a query. When were rate and satisfaction both high?}
+  \slide{sql}\details{clauses,operators,injection}
+  \begin{canvas}{4.65}
+    \foreach \i/\k/\r/\t in {0/SELECT/{channel, month, automation\_rate}/{Show channel, month and rate},1/FROM/{support\_ops}/{from the support table,},%
+      2/WHERE/{automation\_rate >= 0.80}/{where the rate is at least 0.80},3/{\ \ AND}/{satisfaction >= 4.30}/{and satisfaction at least 4.30,},%
+      4/{ORDER BY}/{automation\_rate DESC}/{highest rate first.}}{
+      \pgfmathsetmacro\sh{ifthenelse(mod(\i,2)==0,11,5)}
+      \fill[cOrange!\sh] (0,-\i*0.62) rectangle ++(14.7,-0.62);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=pyKw] at (0.3,-\i*0.62-0.42) {\k};
+      \node[codeb] at (2.2,-\i*0.62-0.42) {\r};
+      \node[txt] at (8.9,-\i*0.62-0.42) {\t};}
+    \begin{scope}[shift={(0,-3.42)}]
+      \fill[cOrange,rounded corners=5pt] (0,0) rectangle ++(2.25,-1.2);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=white] at (1.125,-0.52) {Answer:};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=white] at (1.125,-0.98) {Chat in ...};
+      \foreach \i/\m/\v in {1/Nov/0.847,2/Dec/0.844,3/Oct/0.825,4/Sep/0.810,5/Jul/0.802}{
+        \fill[cOrange!11,rounded corners=5pt] (\i*2.49,0) rectangle ++(2.25,-1.2);
+        \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\i*2.49+1.125,-0.45) {\m};
+        \node[anchor=base,inner sep=0pt,font=\large\bfseries] at (\i*2.49+1.125,-0.95) {\v};}
+    \end{scope}
+  \end{canvas}
+  \punch{Only \textbf{Chat} passes both limits, in five of twelve months.}
+  \source{Notebook 13, section 4, shortened by one column}
+  \note{\textbf{About 4 minutes.} Read the right side first, as a normal sentence. Then show that every part has its own line on the left. \texttt{SELECT}: which columns. \texttt{FROM}: which table. \texttt{WHERE}: which rows. \texttt{ORDER BY}: in which order, and \texttt{DESC} puts the largest first.\par
+  \textbf{The point:} you say \emph{what} you want. The database finds out \emph{how} to get it. You write no loop.\par
+  \textbf{Question for the room:} ``How do I ask for the months below 0.20?'' \texttt{WHERE automation\_rate < 0.20}. There are four, all on the phone.\par
+  \textbf{Good to know:} \texttt{pd.read\_sql} sends the query to the database, and the answer is a pandas table. Never build a query from words that a user typed, see appendix slide \aidaid{injection}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{If your question says ``per'', you need GROUP BY}{What share of the tickets does the bot handle in an average month, per channel?}
+  \slide{groupby}\details{clauses,window}
+  \begin{canvas}{4.65}
+    \fill[cGrayL,rounded corners=5pt] (0,0) rectangle ++(14.7,-0.78);
+    \node[code] at (0.3,-0.49) {\pykw{SELECT} channel, \pykw{AVG}(automation\_rate) \pykw{FROM} support\_ops \textbf{\color{cOrange}GROUP BY channel}};
+    % squares: the 60 values of automation_rate (Notebook 13, cells 3 and 5, run again); bars: printed averages of cell 21
+    \foreach \i/\n/\v/\p/\c in {0/Chat/0.784/78/cOrange!50,1/Web Form/0.737/74/cOrange!50,2/Email/0.652/65/cOrange!50,3/Social/0.513/51/cOrange!50,4/Phone/0.221/22/cOrange!50}{
+      \node[txtb] at (0,-1.4-\i*0.55) {\n};
+      \draw[barr,line width=1.4pt] (6.4,-1.27-\i*0.55) -- (7.05,-1.27-\i*0.55);
+      \fill[\c] (7.3,-1.07-\i*0.55) rectangle ++(6.4*\v,-0.4);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (7.45+6.4*\v,-1.4-\i*0.55) {\p\,\%};}
+    \foreach \r/\l in {0/{70,74,73,77,78,79,80,78,81,83,85,84},1/{67,69,71,68,72,72,75,77,77,79,78,81},2/{56,55,60,59,62,64,69,69,71,72,73,74},%
+      3/{34,36,40,45,47,52,52,57,60,61,65,68},4/{17,19,19,19,22,21,23,26,23,24,25,27}}{
+      \foreach \q [count=\j from 0] in \l {\fill[cOrange!\q] (1.95+\j*0.36,-1.11-\r*0.55) rectangle ++(0.31,-0.31);}}
+    \draw[cOrange,line width=1.4pt,rounded corners=4pt] (-0.1,-3.19) rectangle (9.75,-3.73);
+    \draw[cGray,line width=0.9pt] (7.3,-1.0) -- (7.3,-3.8) -- (13.75,-3.8);
+    \foreach \t/\l in {0/0,0.25/25,0.5/50,0.75/75,1/{100\,\%}}{
+      \draw[cGray,line width=0.9pt] (7.3+6.4*\t,-3.8) -- ++(0,-0.09);
+      \node[axis,anchor=base] at (7.3+6.4*\t,-4.18) {\l};}
+    \node[axis,anchor=base] at (10.5,-4.58) {share handled by the bot, average of the 12 months};
+    \node[axis,anchor=base west] at (1.95,-4.18) {one square is one month,};
+    \node[axis,anchor=base west] at (1.95,-4.58) {darker means a larger share};
+  \end{canvas}
+  \punch{60 rows become \textbf{5}. On the phone, the bot does the least.}
+  \source{Notebook 13, sections 5 and 9. The rows are sorted for the chart}
+  \note{\textbf{About 3 minutes.} Every small square is one month of one channel. \texttt{GROUP BY} puts the twelve months of a channel into one box, and \texttt{AVG} calculates the average of the box. So 60 rows become five.\par
+  \textbf{The point:} managers ask with ``per'': sales per customer, costs per month, tickets per channel. In SQL this is \texttt{GROUP BY}.\par
+  \textbf{Question for the room:} ``Is the phone team bad?'' No. The number says how much the bot does, not how good the people are. It does not say why either.\par
+  \textbf{Good to know:} every month counts the same here. If busy months count more, the shares change by less than half a point. \texttt{SUM}, \texttt{COUNT}, \texttt{MIN} and \texttt{MAX} work in the same way.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Who leads the phone team? JOIN looks it up}{The numbers are in one table, the names in another.}
+  \slide{join}\details{report}
+  \begin{canvas}{4.65}
+    \foreach \x/\t in {0/{support\_ops, only December},9.1/{channel\_meta}}{
+      \begin{scope}\clip[rounded corners=6pt] (\x,0) rectangle ++(5.6,-3.4);
+        \fill[cOrange!7] (\x,0) rectangle ++(5.6,-3.4);
+        \fill[cOrange] (\x,0) rectangle ++(5.6,-0.6);\end{scope}
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries,text=white] at (\x+0.3,-0.4) {\t};}
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small,text=cGray] at (0.3,-0.98) {automation\_rate};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries] at (3.6,-0.98) {channel};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries] at (9.4,-0.98) {channel};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small,text=cGray] at (12.1,-0.98) {team\_lead};
+    \foreach \a/\b in {0/1,1/3,2/0,3/4}{\draw[cGray!45,line width=1.2pt] (5.35,-1.31-\a*0.46) -- (9.25,-1.31-\b*0.46);}
+    \draw[cOrange,line width=2.4pt] (4.75,-1.31-4*0.46) -- (9.25,-1.31-2*0.46);
+    \foreach \i/\n/\v in {0/Chat/0.844,1/Web Form/0.805,2/Email/0.738,3/Social/0.683}{
+      \node[txt] at (0.3,-1.45-\i*0.46) {\v}; \node[txt] at (3.6,-1.45-\i*0.46) {\n};}
+    \foreach \i/\n/\v in {0/Email/Anna,1/Chat/Bilal,3/Web Form/Diego,4/Social/Elena}{
+      \node[txt] at (9.4,-1.45-\i*0.46) {\n}; \node[txt] at (12.1,-1.45-\i*0.46) {\v};}
+    \node[txtb,text=cOrange] at (0.3,-1.45-4*0.46) {0.271}; \node[txtb,text=cOrange] at (3.6,-1.45-4*0.46) {Phone};
+    \node[txtb,text=cOrange] at (9.4,-1.45-2*0.46) {Phone}; \node[txtb,text=cOrange] at (12.1,-1.45-2*0.46) {Carla};
+    \fill[cGrayL,rounded corners=5pt] (0,-3.56) rectangle ++(14.7,-1.14);
+    \node[codeb] at (0.3,-3.99) {\pykw{SELECT} automation\_rate, team\_lead \pykw{FROM} support\_ops};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (14.4,-3.99) {\faArrowRight\ \ 0.271, Carla};
+    \node[codeb] at (0.3,-4.47) {\pykw{JOIN} channel\_meta \pykw{ON} support\_ops.channel = channel\_meta.channel};
+  \end{canvas}
+  \punch{The shared column is the \textbf{join key}. Its values must be spelled the same in both tables.}
+  \source{Notebook 13, section 7. The query is shown without the filter for December and Phone}
+  \note{\textbf{About 3 minutes.} We want to talk about the bot on the phone. Whom do we call? The first table has the results, but no names. The second table has the names. Both have the column ``channel''. The database looks for equal values and puts the two rows side by side: Phone, 0.271, Carla.\par
+  \textbf{The point:} companies split their data on purpose. The name of a team lead is stored once. If Carla leaves, you change one cell and not twelve rows.\par
+  \textbf{Question for the room:} ``What happens if one table says Phone and the other one phone?'' In our database they do not match, and the row disappears. That is the next slide.\par
+  \textbf{Good to know:} companies often use numbers as join keys, for example the customer number.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A JOIN can lose rows, and nobody tells you}{A tiny example from a shop: four orders. Customer 999 is missing in the customer table.}
+  \slide{lostrows}\details{jointypes}
+  \begin{canvas}{4.65}
+    \foreach \x/\w/\t in {0/4.4/orders,5.6/3.0/customers}{
+      \begin{scope}\clip[rounded corners=6pt] (\x,0) rectangle ++(\w,-4.62);
+        \fill[cOrange!7] (\x,0) rectangle ++(\w,-4.62);
+        \fill[cOrange] (\x,0) rectangle ++(\w,-0.62);\end{scope}
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=white] at (\x+0.3,-0.42) {\t};}
+    \fill[cRed!15] (0,-3.62) rectangle (4.4,-4.3);
+    \foreach \x/\t in {1.05/id,2.45/amount,4.1/cust\_id}{\node[anchor=base east,inner sep=0pt,font=\ttfamily\small,text=cGray] at (\x,-1.1) {\t};}
+    \foreach \x/\t in {5.9/cust\_id,7.4/name}{\node[anchor=base west,inner sep=0pt,font=\ttfamily\small,text=cGray] at (\x,-1.1) {\t};}
+    \foreach \i/\a/\b/\c in {0/1/40/100,1/2/15/100,2/3/99/200,3/4/10/999}{
+      \node[num] at (1.05,-1.85-\i*0.75) {\a}; \node[num] at (2.45,-1.85-\i*0.75) {\b}; \node[num] at (4.1,-1.85-\i*0.75) {\c};}
+    \foreach \i/\a/\b in {0/100/Anna,1/200/Bilal,2/300/Carla}{
+      \node[txt] at (5.9,-1.85-\i*0.75) {\a}; \node[txt] at (7.4,-1.85-\i*0.75) {\b};}
+    \foreach \a/\b in {0/0,1/0,2/1}{\draw[cGray!60,line width=1.3pt] (4.45,-1.71-\a*0.75) -- (5.55,-1.71-\b*0.75);}
+    \draw[cRed,line width=1.3pt,dash pattern=on 3pt off 2pt] (4.45,-3.96) -- (5.75,-3.96);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (5.9,-4.1) {no 999 here};
+    \foreach \y/\c/\k/\n/\t/\u in {0/cRed/JOIN/154/3 rows/order 4 is lost,-2.42/cGreen/LEFT JOIN/164/4 rows/{keeps the left table}}{
+      \fill[\c!9,rounded corners=6pt] (9.5,\y) rectangle ++(5.2,-2.2);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\large\bfseries,text=\c] at (9.8,\y-0.65) {\k};
+      \node[txtb] at (9.8,\y-1.2) {\t};
+      \node[sub] at (9.8,\y-1.75) {\u};
+      \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (14.4,\y-0.65) {total amount};
+      \node[anchor=base east,inner sep=0pt,font=\fontsize{26}{26}\selectfont\bfseries,text=\c] at (14.4,\y-1.75) {\n};}
+    \draw[barr,color=cRed!70] (8.7,-1.1) -- (9.4,-1.1);
+    \draw[barr,color=cGreen!70] (8.7,-3.3) -- (9.4,-3.3);
+  \end{canvas}
+  \punch{Compare the \textbf{number of rows} and \textbf{one total}, before and after a JOIN. Every time.}
+  \source{Notebook 13, section 7. Totals: 40 + 15 + 99 = 154, and with order 4 it is 164}
+  \note{\textbf{About 3 minutes.} Four orders, but the customer table does not know customer 999. Perhaps it is a typing error, perhaps somebody deleted the customer. A normal \texttt{JOIN} keeps only rows that find a partner. So order~4 disappears, and the total is 154 instead of 164.\par
+  \textbf{The point:} there is no error message. The database did exactly what we asked for. \texttt{LEFT JOIN} keeps every row of the first table and leaves the name empty.\par
+  \textbf{Question for the room:} ``Can a JOIN also give too many rows?'' Yes. If customer 100 is in the customer table twice, the orders 1 and 2 appear twice, and the total is too high.\par
+  \textbf{Rule for practice:} count the rows and compare one total, before and after.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{SQL or pandas? Use both, one after the other}{pandas can group and join too, but as a rule it fetches all the rows first. Imagine 60 million.}
+  \slide{sqlpandas}\details{translate,bigdata}
+  \begin{canvas}{4.65}
+    \fill[cOrange!9,rounded corners=6pt] (0,0) rectangle (6.2,-4.62);
+    \fill[cBlue!9,rounded corners=6pt] (8.5,0) rectangle (14.7,-4.62);
+    \node[txtb,text=cOrange] at (0.35,-0.6) {\faDatabase\ \ In the database};
+    \node[txtb,text=cBlue] at (8.85,-0.6) {\faLaptopCode\ \ In your notebook};
+    \foreach \i in {0,...,14}{\fill[cOrange!60] (0.5,-1.1-\i*0.145) rectangle ++(1.9,-0.09);}
+    \foreach \i in {0,...,4}{\fill[cOrange] (4.3,-1.7-\i*0.18) rectangle ++(1.7,-0.12); \fill[cBlue] (8.95,-1.7-\i*0.18) rectangle ++(1.6,-0.12);}
+    \draw[barr,color=cOrange] (2.6,-2.1) -- node[above,inner sep=3pt,font=\normalsize\bfseries,text=cOrange] {SQL} (4.15,-2.1);
+    \draw[barr,color=cNavy,line width=2.4pt] (6.1,-2.1) -- node[above,inner sep=5pt,font=\ttfamily\small\bfseries,text=cNavy] {pd.read\_sql} (8.8,-2.1);
+    \draw[barr,color=cBlue] (10.7,-2.1) -- node[above,inner sep=3pt,font=\normalsize\bfseries,text=cBlue] {pandas} (12.15,-2.1);
+    \foreach \i/\v in {0/0.784,1/0.737,2/0.652,3/0.513,4/0.221}{\fill[cBlue] (12.45+\i*0.38,-3.15) rectangle ++(0.28,2.35*\v);}
+    \draw[cGray,line width=0.9pt] (12.35,-3.15) -- (14.4,-3.15);
+    \foreach \x/\t in {1.45/60 rows,5.15/5 rows,9.75/5 rows,13.35/1 chart}{\node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x,-3.65) {\t};}
+    \node[sub] at (0.35,-4.25) {finds, groups and joins the rows};
+    \node[sub] at (8.85,-4.25) {reshapes, draws, calculates};
+  \end{canvas}
+  \punch{Do the \textbf{heavy work} in the database, and fetch only the small result.}
+  \source{Notebook 13, section 9. The chart shows the shares per channel}
+  \note{\textbf{About 2 minutes.} Both tools can filter, group and join. With our 60 rows you feel no difference. Suppose the table has 60 million rows. pandas would first load all of them into the memory of your computer. The database groups them where they are and sends only five rows.\par
+  \textbf{The point:} SQL for the heavy work, pandas for the last mile: reshaping, charts, models.\par
+  \textbf{Question for the room:} ``When is pandas alone enough?'' When the data are already in your notebook and fit into the memory.\par
+  \textbf{Good to know:} \texttt{pd.read\_sql} brings an answer into pandas, and \texttt{to\_sql} writes a table back. Appendix slide \aidaid{translate} shows the same tasks in both languages.}
+\end{frame}
+
+% ==================================================================
+\section{Bring it together}
+\partnote{\textbf{This part: about 11 minutes.} Back to the weather. The single steps of Part~1 become one small program. Then we talk about two decisions that every company has to make: where the keys live, and which source to use.\par
+\textbf{Start with a question:} ``The program asks four cities, and Tokyo does not answer. What should it do?'' Stop, try again, or go on with three? All three can be right. But somebody must notice.\par
+\textbf{The slide that must stay} is slide \aidalecno{secrets}. A key that got out can cost real money.}
+\partslide[cTeal]{\faRoute}{Back to the weather. One small program asks, checks and saves.}{%
+  \goal{Explain the words extract, transform and load}%
+  \goal{Keep keys and passwords out of the code}%
+  \goal{Choose the best source for a question}}
+
+% ------------------------------------------------------------------
+% Berlin and London: printed output of Notebook 12, cell 50. New York and Tokyo: read from the chart of cell 54 (see slide "weather")
+\begin{frame}{Extract, transform, load: four answers become one file}{The weather program of Notebook 12. Companies call this an ETL pipeline.}
+  \slide{pipeline}\details{etlcode,bigdata}
+  \begin{canvas}{4.65}
+    \foreach \x/\w/\t in {0/4.5/{Extract: ask},4.95/4.95/{Transform: tidy up},10.35/4.35/{Load: into a file}}{
+      \node[tag=cTeal,minimum width=\w cm] at (\x,-0.42) {\t};}
+    \foreach \i/\n in {0/Berlin,1/London,2/New York,3/Tokyo}{
+      \fill[cTeal!10,rounded corners=4pt] (0,-1.08-\i*0.9) rectangle ++(4.1,-0.77);
+      \node[inner sep=0pt,font=\large,text=cTeal] at (0.55,-1.465-\i*0.9) {\faEnvelopeOpenText};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.1,-1.6-\i*0.9) {\n};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (3.85,-1.6-\i*0.9) {7 days};}
+    \draw[barr,color=cTeal!75] (4.2,-2.82) -- (4.85,-2.82);
+    \fill[cTeal!10,rounded corners=6pt] (4.95,-1.08) rectangle (9.5,-4.55);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (5.2,-1.5) {city};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (6.9,-1.5) {date};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (9.25,-1.5) {highest};
+    \draw[cTeal,line width=0.9pt] (5.2,-1.66) -- (9.25,-1.66);
+    \foreach \y/\a/\b/\c in {-2.05/Berlin/28 June/39.4,-2.5/Berlin/29 June/31.3,-3.4/London/28 June/25.0,-4.3/Tokyo/4 July/27.8}{
+      \node[txt] at (5.2,\y) {\a}; \node[txt] at (6.9,\y) {\b}; \node[num] at (9.25,\y) {\c};}
+    \foreach \y in {-2.91,-3.81}{\foreach \x in {5.45,7.15,9.0}{\node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\x,\y) {...};}}
+    \draw[barr,color=cTeal!75] (9.6,-2.82) -- (10.25,-2.82);
+    \fill[cTeal!10,rounded corners=6pt] (10.35,-1.08) rectangle (14.4,-4.55);
+    \node[inner sep=0pt,anchor=base,text=cTeal] at (12.375,-2.12) {\tileicon[26]{\faFileCsv}};
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\normalsize\bfseries] at (12.375,-2.7) {forecast.csv};
+    \node[anchor=base,inner sep=0pt,font=\Large\bfseries,text=cTeal] at (12.375,-3.4) {28 rows};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (12.375,-4.15) {\faCheck\ \ 4 $\times$ 7 = 28};
+  \end{canvas}
+  \punch{4 cities $\times$ 7 days = \textbf{28 rows}. Only 21? Then one city is missing.}
+  \source{Notebook 12, section 9: forecast of 28 June 2026. Shown: 3 of 5 columns}
+  \note{\textbf{About 4 minutes.} \emph{Extract}: the program sends four letters, one per city, and tries again if necessary. \emph{Transform}: it puts the answers below each other, one row per city and day. \emph{Load}: it saves the table as a file. Nobody types the 84 numbers from the first slide.\par
+  \textbf{The point:} the word is new, the pattern is not. Many reports in a company are built like this.\par
+  \textbf{Question for the room:} ``Tokyo does not answer. What does the file look like?'' It would have 21 rows and look fine. So the program in the notebook counts the rows first. If one city is missing, it prints a warning and saves nothing. The version on appendix slide \aidaid{etlcode} stops with an error.\par
+  \textbf{Good to know:} 28 rows are a first check. It does not find a day that is there twice. And here a person starts the program. Module~13 shows how it starts alone.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A key in the code is a key for everybody}{An API key is a password for programs. Whoever has it acts in your name.}
+  \slide{secrets}\details{keycode}
+  \begin{canvas}{4.65}
+    \foreach \x/\c/\ic/\t/\co in {0/cRed/\faTimes/{The key is in the code}/{API\_KEY = \pystr{"sk-fake-1234"}},%
+      7.5/cGreen/\faCheck/{The key is on your computer}/{API\_KEY = os.getenv(\pystr{"API\_KEY"})}}{
+      \fill[\c!8,rounded corners=6pt] (\x,0) rectangle ++(7.2,-4.62);
+      \node[txtb,text=\c] at (\x+0.35,-0.6) {\ic\ \ \t};
+      \fill[white,rounded corners=3pt] (\x+0.35,-0.92) rectangle ++(6.5,-0.75);
+      \node[codeb] at (\x+0.6,-1.4) {\co};}
+    \foreach \x/\ic/\t/\c in {1.2/\faFileCode/notebook/cNavy,3.6/\faCodeBranch/Git history/cNavy,6.0/\faUserSecret/a stranger/cRed}{
+      \node[inner sep=0pt,anchor=base,text=\c] at (\x,-2.75) {\tileicon[24]{\ic}};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (\x,-3.35) {\t};}
+    \draw[barr,color=cRed!70] (1.85,-2.45) -- (2.95,-2.45); \draw[barr,color=cRed!70] (4.25,-2.45) -- (5.35,-2.45);
+    \node[sub] at (0.35,-4.15) {Git keeps every old version.};
+    \foreach \x/\ic/\t/\c in {8.7/\faLock/the key/cGreen,11.1/\faFileCode/notebook/cNavy,13.5/\faUsers/the team/cNavy}{
+      \node[inner sep=0pt,anchor=base,text=\c] at (\x,-2.75) {\tileicon[24]{\ic}};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (\x,-3.35) {\t};}
+    \draw[barr,color=cGreen!70] (11.75,-2.45) -- (12.85,-2.45);
+    \draw[cGreen,line width=1.4pt,dash pattern=on 3pt off 2pt] (9.9,-2.0) -- (9.9,-3.5);
+    \node[sub] at (7.85,-4.15) {The code contains only the name of the key.};
+  \end{canvas}
+  \punch{The code may travel, the key stays at home. Is it out? \textbf{Switch it off.}}
+  \source{Notebook 12, sections 5 and 10. The key is invented}
+  \note{\textbf{About 3 minutes.} The weather service needs no key. Payment services and AI models do, and they send the bill to the owner of the key.\par
+  \textbf{Left:} somebody types the key into the notebook. Git keeps every version of the code. Later the notebook is shared, and strangers can read the key, also from old versions. Then switch the key off at the provider and make a new one.\par
+  \textbf{Right:} the key lives outside the code, in a setting of the computer, an \emph{environment variable}. The word in the brackets is only its name.\par
+  \textbf{Question for the room:} ``I send a colleague my notebook with the key by email. Is this a problem?'' Yes. An email is a copy, too.\par
+  \textbf{Careful with the word:} the join key on slide \aidalecno{join} is something else. It is a shared column, not a secret.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which source first? The web page comes last}{Go down the stairs, and stop at the first yes. Scraping: a program reads the web page.}
+  \slide{source}
+  \begin{canvas}{4.65}
+    \foreach \i/\q/\c/\t/\u in {0/{Is it in our own database?}/cTeal/SQL/{support tickets},1/{Does the owner offer an API?}/cTeal/requests/{weather, payments},%
+      2/{Is there a file to download?}/cTeal/pandas/{reports, statistics},3/{Is it only on a web page?}/cOrange/scraping/{Module 4: rules first}}{
+      \fill[\c!12,rounded corners=5pt] (\i*0.6,-\i*1.24) rectangle ++(6.4,-0.9);
+      \node[circle,fill=\c,text=white,font=\normalsize\bfseries,inner sep=0pt,minimum size=0.6cm] at (\i*0.6+0.5,-\i*1.24-0.45) {\strut\the\numexpr\i+1\relax};
+      \node[txtb] at (\i*0.6+1.0,-\i*1.24-0.59) {\q};
+      \fill[\c,rounded corners=5pt] (9.35,-\i*1.24) rectangle ++(5.35,-0.9);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=white] at (9.65,-\i*1.24-0.59) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=white] at (14.4,-\i*1.24-0.59) {\u};
+      \draw[barr,color=\c!75] (\i*0.6+6.5,-\i*1.24-0.45) -- (9.25,-\i*1.24-0.45);
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=\c] at (8.75,-\i*1.24-0.29) {yes};}
+    \foreach \i in {0,1,2}{\draw[barr,color=cGray!60] (\i*0.6+1.1,-\i*1.24-0.92) -- ++(0,-0.3);
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cGray] at (\i*0.6+1.35,-\i*1.24-1.16) {no};}
+  \end{canvas}
+  \punch{An \textbf{API} is made for programs. A web page is made for people.}
+  \source{Notebook A1, sections 1 and 7, and Notebook 13, section 9}
+  \note{\textbf{About 3 minutes.} Four questions, always in this order. Our own database is the best source: we know what the numbers mean, and we do not depend on another company. But check that they are complete and up to date. An official API comes next. The owner wants programs to ask there, so the form rarely changes. A file is fine too, but often somebody has to look for the new one every month.\par
+  \textbf{The last step} is reading a web page with a program. The owner made it for people and can change it tomorrow. There are also rules: terms of use, copyright, personal data. That is the topic of Module~4.\par
+  \textbf{Question for the room:} ``We need the dollar rate every morning. Where do you start?'' In our own database. Perhaps accounting stores it already.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Ask, do not type}{An API is the place\\ where programs ask.}
+    \remembercard{1}{0}{2}{cBlue}{Read the first digit}{2 is good, 4 is your\\ request, 5 the server.}
+    \remembercard{2}{0}{3}{cBlue}{Try again, slowly}{Wait longer each time,\\ then give up and say so.}
+    \remembercard{0}{1}{4}{cOrange}{SQL is a sentence}{SELECT from a table.\\ ``Per'' needs GROUP BY.}
+    \remembercard{1}{1}{5}{cOrange}{Count the rows}{Missing rows and pages\\ give no error.}
+    \remembercard{2}{1}{6}{cTeal}{Keys stay at home}{Never in the code,\\ never in an email.}
+  \end{canvas}
+  \punch{A program that stops is annoying. A table with \textbf{missing rows} is dangerous.}
+  \note{\textbf{About 2 minutes.} Read the six titles slowly. Then ask the students to close their eyes and say them in their own words.\par
+  \textbf{The most important one} is number~5. A program that stops is annoying, but you see it. A table with missing rows looks perfect, and somebody makes a decision with it. So compare the number of rows with the number that you expect.\par
+  \textbf{If you have only one minute:} numbers 2, 5 and~6.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: two notebooks}{They run in the browser, without a key or a database server. Click a row to open it.}
+  \slide{notebooks}
+  \begin{canvas}{4.7}
+    \nbrow[cBlue]{0}{NB 12}{\colab{03_real_world_io/12_apis_and_http.ipynb}}{APIs and HTTP}{Ask the weather service, handle errors, save forecast.csv}{45 to 60 min}
+    \nbrow[cOrange]{-1.2}{NB 13}{\colab{03_real_world_io/13_sql_fundamentals.ipynb}}{SQL with pandas}{Ask the support database: filter, group, join, report}{50 to 70 min}
+    \nbrow[cTeal]{-2.4}{A1, A2}{\repofolder{03_real_world_io}}{If you want to go further}{A1: a first look at web pages. A2: files with millions of rows}{about 2 hours}
+    \nbrow[cGray]{-3.6}{Quiz}{\colab{quizzes/quiz_03_real_world_io.ipynb}}{Check yourself}{Five questions with answers}{10 min}
+  \end{canvas}
+  \punch{Start with \textbf{Notebook 12} and change the four cities to your own.}
+  \note{\textbf{About 2 minutes.} Show how to open Notebook~12: click on its row. The first task for home is small. Look up the position of your home town, write it into the list of cities, and run the pipeline again.\par
+  \textbf{Say it clearly:} the weather needs the internet. If the service does not answer, the notebook uses a recorded answer for the first request, and a message appears. Notebook~13 needs no internet at all.\par
+  \textbf{For fast students:} A1 is a preview of Module~4. A2 shows what to do when a table has six million rows. The quiz has a question about data checking that goes beyond this lecture. It is optional.}
+\end{frame}
+
+\moduleclosing{Ask, check the answer, save a table. The rest is practice.}{03_real_world_io}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: sections A, B and C belong to Parts 1, 2 and 3, and section D has the words and the self-test.\par
+  \textbf{If nobody asks,} ask yourself: ``Which list in your company does somebody type by hand every week, and who owns the original data?'' Then use slide \aidalecno{source} and find the best source together.\par
+  \textbf{Next time:} Module~4 reads web pages, politely and within the rules.}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faGlobe}{Ask another computer}{requests in code, status codes, retries, pages}
+  \appcard{cOrange}{7.5}{0}{B}{\faDatabase}{Ask a database}{SQL in detail: filter, group, join, rank}
+  \appcard{cTeal}{0}{-2.6}{C}{\faRoute}{Bring it together}{the pipeline in code, keys, large files}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{twelve words, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions, and tell the students to keep it open while they work on the notebooks.\par
+  \textbf{Where the code comes from:} it is taken from Notebooks 12 and 13 and shortened. All of it was run again. The code that asks a web service was tested with a small local server that answers like the real service.}
+
+% ==================================================================
+\appsection[cBlue]{\faGlobe}{Ask another computer}{requests in code, status codes, retries, pages}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A request has four parts, a response has three}{The shape is the same for a weather service, a payment service or an AI model.}
+  \app{anatomy}{letter}
+  \begin{columns}[T,onlytextwidth]\eqboxes{ana}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Request: what you send]
+        \footnotesize\renewcommand{\arraystretch}{1.25}%
+        \begin{tabularx}{\linewidth}{@{}L{1.45cm}Y@{}}
+          \textbf{Method} & \cmd{GET}: give me something. \cmd{POST}: here is something. \\
+          \textbf{Address} & which service, which topic, which details \\
+          \textbf{Headers} & notes on the envelope: your key, your program (\cmd{User-Agent}) \\
+          \textbf{Body} & data that you send, with \cmd{POST} \\
+        \end{tabularx}
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Response: what comes back]
+        \footnotesize\renewcommand{\arraystretch}{1.25}%
+        \begin{tabularx}{\linewidth}{@{}L{1.45cm}Y@{}}
+          \textbf{Status} & three digits: 200, 404, 503 \\
+          \textbf{Headers} & notes on the answer: its format, its size, how long to wait \\
+          \textbf{Body} & the content. It arrives as text, often in the form JSON. \\
+        \end{tabularx}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{3pt}
+\begin{lstlisting}[language=Python]
+import requests
+
+ticket = {"title": "Login button does not react", "userId": 42}
+r = requests.post("https://jsonplaceholder.typicode.com/posts", json=ticket, timeout=8)
+r.raise_for_status()
+print(r.status_code, r.json()["id"])      # 201 101
+\end{lstlisting}
+  \source{Notebook 12, sections 1, 3 and 6. The service is made for practice: it answers, but it stores nothing}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The lecture used only \texttt{GET}. The example uses \texttt{POST}: it puts a letter into the envelope, here a support ticket. The answer is 201, created, and the ticket gets the number 101.\par
+  \textbf{The one point:} \texttt{json=ticket} turns the dictionary into text and tells the service which format it is.\par
+  \textbf{Question for the room:} ``Why is it dangerous to send a \texttt{POST} twice?'' Perhaps two tickets exist, or two payments.\par
+  \textbf{Good to know:} \texttt{PUT} changes something, and \texttt{DELETE} removes it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The first question in Python}{The same question as on slide \aidalecno{address}. Copy it into a cell and run it.}
+  \app{getcode}{address}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+import requests
+
+WEATHER_API = "https://api.open-meteo.com/v1/forecast"
+params = {"latitude": 52.52, "longitude": 13.41,  # Berlin
+          "current": "temperature_2m"}   # 2 m above ground
+
+response = requests.get(WEATHER_API, params=params,
+                        timeout=8)
+response.raise_for_status()           # stops at 4xx, 5xx
+data = response.json()                # text -> dictionary
+
+print(response.url)                   # the whole address
+print(data["current"]["temperature_2m"])    # 31.2
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cBlue]{\faMapMarker*\ \ \texttt{params}}
+        \footnotesize The details. \cmd{requests} writes them into the address.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faHourglassHalf\ \ \texttt{timeout=8}}
+        \footnotesize The longest silence, in seconds. Without it, the program may wait forever.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faHandPaper\ \ \texttt{raise\_for\_status()}}
+        \footnotesize It stops at 4xx and 5xx. Codes: \applink{codes}.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Three habits for every request: a time limit, a check of the status, then the data.}
+  \source{Notebook 12, sections 3 and 4. The temperature is the one of the day when the notebook was run}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the program from top to bottom: the question, the letter, the check, the answer.\par
+  \textbf{The one point:} the check comes before \texttt{response.json()}. An error page is often not JSON, and then the message about JSON hides the real problem.\par
+  \textbf{Question for the room:} ``How do you get the unit?'' It is in the answer too, under \texttt{current\_units}.\par
+  \textbf{Good to know:} the notebook adds \texttt{try} and \texttt{except}, so that it also runs without the internet.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Status codes that you will meet}{The first digit gives the direction, the other two the details.}
+  \app{codes}{status}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.13}
+  \begin{tabularx}{\textwidth}{@{}L{0.9cm}L{4.35cm}L{4.9cm}Y@{}}
+    \toprule
+    \textbf{Code} & \textbf{Name} & \textbf{What happened} & \textbf{What you do} \\
+    \midrule
+    \textcolor{cGreen}{\textbf{200}} & OK & all is well & use the data \\
+    \textcolor{cGreen}{\textbf{201}} & Created & your new entry exists & keep its number \\
+    \textcolor{cGreen}{\textbf{204}} & No Content & all is well, nothing to send & do not look for data \\
+    \textcolor{cRed}{\textbf{400}} & Bad Request & the question has a mistake & check names and values \\
+    \textcolor{cRed}{\textbf{401}} & Unauthorized & the key is missing or wrong & check the key \\
+    \textcolor{cRed}{\textbf{403}} & Forbidden & you are not allowed to do this & ask for permission \\
+    \textcolor{cRed}{\textbf{404}} & Not Found & this address does not exist & check the address \\
+    \textcolor{cRed}{\textbf{429}} & Too Many Requests & you ask too often & wait, then ask again \\
+    \textcolor{cOrange}{\textbf{500}} & Internal Server Error & a mistake inside the service & wait, then ask again \\
+    \textcolor{cOrange}{\textbf{503}} & Service Unavailable & overloaded or under repair & wait, then ask again \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Ask again only after 429, after a code with a 5, or if no answer came at all.}
+  \source{Notebook 12, sections 3, 4 and 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Nobody learns this table by heart. Read one line of each colour aloud and stop.\par
+  \textbf{A pair that is often mixed up:} 401 means ``I do not know who you are''. 403 means ``I know you, but you may not do this''. A new key helps only in the first case.\par
+  \textbf{Question for the room:} ``You mistype the name of a value in the weather address. Which code do you expect?'' 400, because the question has a mistake.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Try again in code}{The function from Notebook 12, a little shorter. It gives back the data or \texttt{None}.}
+  \app{retrycode}{retry}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+import time, requests
+
+def fetch_with_retry(url, params=None, max_attempts=4):
+    for attempt in range(1, max_attempts + 1):
+        try:
+            r = requests.get(url, params=params, timeout=8)
+            code = r.status_code
+            if 400 <= code < 500 and code != 429:
+                print(code, "is our mistake, no new try")
+                return None
+            r.raise_for_status()     # error at 429 and 5xx
+            return r.json()
+        except requests.exceptions.RequestException as e:
+            print("try", attempt, "failed:", e)
+            if attempt < max_attempts:   # 0.5, 1, 2 s
+                time.sleep(0.5 * 2 ** (attempt - 1))
+    return None
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cBlue]{\faClock\ \ To add: \texttt{Retry-After}}
+        \footnotesize If the response has this header, wait at least that long.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cTeal]{\faDice\ \ To add: a random extra}
+        \footnotesize It keeps many programs from coming back at the same moment.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faExclamationTriangle\ \ Careful with \texttt{POST}}
+        \footnotesize Perhaps only the answer got lost. A second try books twice. Repeat only if the service offers an \emph{idempotency key}: it books each key once.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 12, section 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The first \texttt{if} catches our own mistakes and stops at once. After that, \texttt{raise\_for\_status} turns 429 and all codes with a 5 into an error, and \texttt{except} waits.\par
+  \textbf{Not perfect:} an address with a typing error or an answer that is not JSON is also tried again. That costs a few seconds, but it does no harm.\par
+  \textbf{Read the waiting time aloud:} half a second times 2 to the power of 0, 1, 2. That is 0.5, 1 and 2 seconds.\par
+  \textbf{Question for the room:} ``What must the program do with \texttt{None}?'' Stop, or say which data are missing. It must not go on silently.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Page by page, until a page is empty}{This version is stricter than the one in the notebook: a failed page stops the program.}
+  \app{pagecode}{pages}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+import requests
+
+def fetch_all_pages(url, per_page=25, max_pages=20):
+    all_items = []
+    for page in range(1, max_pages + 1):
+        details = {"_page": page, "_limit": per_page}
+        r = requests.get(url, params=details, timeout=8)
+        r.raise_for_status()       # a failed page: error
+        items = r.json()
+        if not items:              # an empty page: finished
+            return all_items
+        all_items.extend(items)
+    raise RuntimeError("more pages than expected")
+
+POSTS = "https://jsonplaceholder.typicode.com/posts"
+print(len(fetch_all_pages(POSTS)))      # 100
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cBlue]{\faListOl\ \ Page numbers}
+        \footnotesize You ask for page 1, then 2, then 3. The names differ: here \cmd{\_page}, elsewhere \cmd{page}.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cTeal]{\faBookmark\ \ Cursor}
+        \footnotesize The answer contains a bookmark, for example \cmd{next\_cursor}. You send it with the next question.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faStopCircle\ \ \texttt{max\_pages}}
+        \footnotesize A safety limit, in case a service sends the same page again and again.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 12, section 8}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The function in the notebook stops at a failed page and returns what it has. This one lets the error through, so nobody works with half a list.\par
+  \textbf{The one point:} there are three ways out of the loop. An empty page means success. A bad status is an error. Too many pages are an error, too.\par
+  \textbf{Question for the room:} ``How many requests does the program send for 100 posts?'' Five: four full pages and the empty one.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faDatabase}{Ask a database}{SQL in detail: filter, group, join, rank}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{You write it in one order, the database runs it in another}{A tiny table \texttt{sales} with five rows. Which channel has the most tickets?}
+  \app{clauses}{sql}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.385\textwidth}
+\begin{lstlisting}[language=SQLite]
+SELECT   channel,
+         SUM(tickets) AS total
+FROM     sales
+WHERE    tickets >= 100
+GROUP BY channel
+HAVING   SUM(tickets) > 250
+ORDER BY total DESC
+LIMIT    1
+\end{lstlisting}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.12}
+      \begin{tabularx}{\linewidth}{@{}YYr@{}}
+        \toprule
+        \cmd{channel} & \cmd{month} & \cmd{tickets} \\
+        \midrule
+        Email & Jan & 120 \\
+        Email & Feb & 200 \\
+        Chat & Jan & 50 \\
+        Phone & Jan & 300 \\
+        Phone & Feb & 280 \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.575\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.22}
+      \begin{tabularx}{\linewidth}{@{}c@{\hspace{7pt}}L{1.75cm}YL{2.35cm}@{}}
+        \toprule
+        & \textbf{Clause} & \textbf{What it does} & \textbf{What is left} \\
+        \midrule
+        \numdot[cOrange]{1} & \cmd{FROM} & takes the table & 5 rows \\
+        \numdot[cOrange]{2} & \cmd{WHERE} & keeps some rows & 4 rows \\
+        \numdot[cOrange]{3} & \cmd{GROUP BY} & makes groups & 2 groups \\
+        \numdot[cOrange]{4} & \cmd{HAVING} & keeps some groups & both groups stay \\
+        \numdot[cOrange]{5} & \cmd{SELECT} & chooses the columns & name and total \\
+        \numdot[cOrange]{6} & \cmd{ORDER BY} & sorts & 580, then 320 \\
+        \numdot[cOrange]{7} & \cmd{LIMIT} & cuts off & Phone, 580 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{6pt}
+      \begin{warnbox}[\strut Two rules]
+        \footnotesize \cmd{WHERE} looks at single rows, \cmd{HAVING} at whole groups. With \mbox{\cmd{GROUP BY}}, every other column needs \cmd{SUM}, \cmd{AVG} and so on. SQLite does not warn you if you forget it.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 13, sections 1 and 5}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Go through the seven steps with the small table. \texttt{WHERE} removes the Chat row with 50 tickets. The groups are Email with 320 and Phone with 580.\par
+  \textbf{Why this helps:} many error messages become clear. The name \texttt{total} is born in step 5. Step 2 cannot know it, and most databases refuse it there.\par
+  \textbf{Question for the room:} ``What changes if the limit in \texttt{HAVING} is 400?'' Email drops out already in step 4. The answer stays the same.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Choose rows, and mind the empty value}{All examples work with the table \texttt{support\_ops}.}
+  \app{operators}{sql}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.26}
+  \begin{tabularx}{\textwidth}{@{}L{2.75cm}L{7.4cm}Y@{}}
+    \toprule
+    \textbf{You want} & \textbf{You write} & \textbf{Rows} \\
+    \midrule
+    one value & \cmd{WHERE channel = \sq Chat\sq} & 12 \\
+    several values & \cmd{WHERE channel IN (\sq Email\sq, \sq Chat\sq)} & 24 \\
+    a range & \cmd{WHERE month\_num BETWEEN 4 AND 6} & 15 (both ends count) \\
+    a beginning & \cmd{WHERE channel LIKE \sq E\%\sq} & 12 (\cmd{\%}: any text) \\
+    two conditions & \cmd{WHERE tickets\_total > 4000 AND month\_num = 1} & 2 \\
+    no value missing & \cmd{WHERE satisfaction IS NOT NULL} & 60 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{nul}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut \texttt{NULL} means: no value]
+        \footnotesize It is not zero and not empty text. Ask with \mbox{\cmd{IS NULL}}. The condition \mbox{\cmd{= NULL}} never finds a row, and there is no error.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Averages leave it out]
+        \footnotesize Four rows with 10, 20, 30 and \cmd{NULL}: \cmd{COUNT(*)} gives 4, \cmd{COUNT(amount)} gives 3, and \cmd{AVG(amount)} gives 20.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 13, sections 2, 4 and 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Text needs single quotation marks, numbers do not. The marks are easy to forget in the first queries.\par
+  \textbf{The trap is on the right:} an average with missing values uses only the rows that have a value. Always show the number of values next to an average.\par
+  \textbf{Question for the room:} ``Four customers, one gave no mark. Is the average wrong?'' No, but it describes only three customers. Say so in the report.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which rows survive a JOIN?}{The tables from slide \aidalecno{lostrows}: four orders, and three customers. Carla has no order.}
+  \app{jointypes}{lostrows}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}YL{2.35cm}L{2.35cm}L{2.35cm}L{2.9cm}@{}}
+    \toprule
+    & \cmd{JOIN} & \cmd{LEFT JOIN} & \cmd{RIGHT JOIN} & \cmd{FULL OUTER JOIN} \\
+    \midrule
+    orders 1, 2 and 3 & \yesmark & \yesmark & \yesmark & \yesmark \\
+    order 4, no customer & \nomark & \yesmark\ \ no name & \nomark & \yesmark\ \ no name \\
+    Carla, no order & \nomark & \nomark & \yesmark\ \ no amount & \yesmark\ \ no amount \\
+    \midrule
+    \textbf{rows in the answer} & \textbf{3} & \textbf{4} & \textbf{4} & \textbf{5} \\
+    \textbf{total amount} & \textbf{154} & \textbf{164} & \textbf{154} & \textbf{164} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{jn}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Which JOIN should I use?]
+        \footnotesize \mbox{\cmd{LEFT JOIN}} to keep every row of the first table, for example every order. \cmd{JOIN} if a row without a partner is of no use.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Too many rows are possible too]
+        \footnotesize Suppose Anna is in the customer table twice. Then her two orders appear twice, and the total is 209 instead of 154.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 13, section 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} \texttt{JOIN} alone means \texttt{INNER JOIN}. Left and right refer to the order in which you write the tables.\par
+  \textbf{Look at the last line of the table:} \texttt{RIGHT JOIN} has four rows too, but the total is again too low. The number of rows alone is not enough. Compare a total as well.\par
+  \textbf{The box on the right:} 40 plus 15 is counted twice, so the total is 154 plus 55. A double customer is a common mistake in real data.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A whole report in one query}{Step 1 groups, step 2 adds the names. \texttt{WITH} gives the first step a name.}
+  \app{report}{join}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}[language=SQLite]
+WITH agg AS (
+    SELECT channel,
+           SUM(tickets_total) AS total_tickets,
+           AVG(automation_rate) AS mean_auto,
+           AVG(cost_per_ticket) AS mean_cost
+    FROM   support_ops
+    GROUP BY channel
+)
+SELECT a.channel, m.team_lead,
+       a.total_tickets, a.mean_auto, a.mean_cost
+FROM   agg AS a
+JOIN   channel_meta AS m
+       ON a.channel = m.channel
+ORDER BY a.total_tickets DESC
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.24}
+      \begin{tabularx}{\linewidth}{@{}YL{1.05cm}rrr@{}}
+        \toprule
+        \textbf{Channel} & \textbf{Lead} & \textbf{Tickets} & \textbf{Rate} & \textbf{Cost} \\
+        \midrule
+        Chat & Bilal & 81{,}508 & 0.784 & 1.377 \\
+        Email & Anna & 53{,}335 & 0.652 & 2.105 \\
+        Web Form & Diego & 41{,}839 & 0.737 & 1.633 \\
+        Phone & Carla & 26{,}600 & 0.221 & 4.347 \\
+        Social & Elena & 17{,}634 & 0.513 & 2.834 \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{4pt}
+      \begin{infobox}[\strut Short names]
+        \footnotesize \cmd{AS a} gives a table a short name. \cmd{a.channel} means: the column \cmd{channel} from table \cmd{a}.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{Read it from top to bottom: first the summary per channel, then the names.}
+  \source{Notebook 13, section 8 and bonus mini-project. Made-up data. Rate and cost: average of the 12 months}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The first block makes one row per channel and calls the result \texttt{agg}. The second block treats \texttt{agg} like a table and joins the team leads. A block with \texttt{WITH} is called a CTE, a common table expression.\par
+  \textbf{Question for the room:} ``Which channel costs most per ticket?'' Phone. The bot does least there.\par
+  \textbf{Be careful:} in this made-up table, the cost was calculated from the share of the bot. Real data are not so clear.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Keep every row, and still rank it}{\texttt{GROUP BY} makes one row per channel. A window function keeps all twelve.}
+  \app{window}{groupby}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.475\textwidth}
+\begin{lstlisting}[language=SQLite]
+SELECT channel, month, automation_rate,
+       RANK() OVER (
+           PARTITION BY channel
+           ORDER BY automation_rate DESC
+       ) AS auto_rank
+FROM   support_ops
+ORDER BY channel, auto_rank
+\end{lstlisting}
+      \vspace{2pt}
+      \begin{infobox}[\strut How to read it]
+        \footnotesize \cmd{PARTITION BY channel}: one ranking for each channel. \cmd{ORDER BY}: what counts for the ranking. \cmd{RANK()} writes the place next to the rows. Equal values share one.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{4pt}
+      \begin{tabularx}{\linewidth}{@{}L{1.3cm}Yrr@{}}
+        \toprule
+        \cmd{channel} & \cmd{month} & \cmd{automation\_rate} & \cmd{auto\_rank} \\
+        \midrule
+        Chat & Nov & 0.847 & 1 \\
+        Chat & Dec & 0.844 & 2 \\
+        ... & ... & ... & ... \\
+        Chat & Jan & 0.695 & 12 \\
+        Email & Dec & 0.738 & 1 \\
+        \bottomrule
+      \end{tabularx}\par\vspace{12pt}
+      \renewcommand{\arraystretch}{1.3}
+      \begin{tabularx}{\linewidth}{@{}L{2.75cm}Y@{}}
+        \toprule
+        \textbf{Other functions} & \textbf{What they give you} \\
+        \midrule
+        \cmd{ROW\_NUMBER()} & 1, 2, 3, even for equal rows \\
+        \cmd{SUM(x) OVER (...)} & a running total, with \cmd{ORDER BY} \\
+        \cmd{LAG(x) OVER (...)} & the value of the row before \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \source{Notebook 13, section 10}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The question is: ``Was this the best month of the channel, or the worst?'' A normal group forgets the months. The window function writes a rank next to every month, and all rows stay.\par
+  \textbf{A typical use in a company:} the three best products per country. Rank inside each country, then keep the ranks 1 to 3.\par
+  \textbf{Good to know:} the filter needs a second step with \texttt{WITH}, because \texttt{WHERE} runs before the rank exists (exercise~3).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Text from outside never belongs in the SQL text}{Somebody types a strange channel name into your form. The attack is called SQL injection.}
+  \app{injection}{sql}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+wanted = "x' OR '1'='1"      # typed by a stranger
+
+# wrong: the input becomes a part of the query
+q = ("SELECT * FROM support_ops "
+     f"WHERE channel = '{wanted}'")
+print(len(pd.read_sql(q, conn)))       # 60: every row
+
+# right: the query has a gap, the value comes extra
+q = "SELECT * FROM support_ops WHERE channel = ?"
+answer = pd.read_sql(q, conn, params=(wanted,))
+print(len(answer))                     # 0: no such name
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cRed]{\faUserSecret\ \ What happens?}
+        \footnotesize The quotation mark after the \cmd{x} ends the text. The rest becomes a new condition that is always true.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cGreen]{\faShield*\ \ Why the gap helps}
+        \footnotesize The database treats the value as plain text, whatever is in it.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vspace{4pt}
+  \begin{graybox}[\strut The sign for the gap]
+    \footnotesize SQLite uses \cmd{?}, the usual drivers for PostgreSQL and MySQL use \cmd{\%s}. An f-string is fine for a printed sentence, but never for a query.
+  \end{graybox}
+  \source{Notebook 13, section 4, and quiz of Module 3, question 2. Run the setup of Notebook 13 first: it creates the table and the connection}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Write the wrong query on the board, with the input in its place: channel equals x, or 1 equals 1. The second part is always true, so the stranger sees the whole table.\par
+  \textbf{Why this matters in a company:} the table could contain salaries or addresses. In some systems, an attacker can also change or delete rows.\par
+  \textbf{Question for the room:} ``Is a form inside the company safe?'' No. A name like O'Brien already breaks the wrong version, without any bad intention.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The same task in SQL and in pandas}{In pandas, the table is called \texttt{df}. Both ways do the same job.}
+  \app{translate}{sqlpandas}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\textwidth}{@{}L{2.35cm}L{4.4cm}Y@{}}
+    \toprule
+    \textbf{You want} & \textbf{SQL} & \textbf{pandas} \\
+    \midrule
+    two columns & \cmd{SELECT channel, month} & \cmd{df[["channel", "month"]]} \\
+    some rows & \cmd{WHERE channel = \sq Chat\sq} & \cmd{df[df["channel"] == "Chat"]} \\
+    the smallest first & \cmd{ORDER BY latency\_ms} & \cmd{df.sort\_values("latency\_ms")} \\
+    the first five & \cmd{LIMIT 5} & \cmd{df.head(5)} \\
+    one row per ... & \cmd{AVG} with \cmd{GROUP BY channel} & \cmd{df.groupby("channel")["latency\_ms"].mean()} \\
+    a second table & \cmd{JOIN channel\_meta ON ...} & \cmd{df.merge(channel\_meta, on="channel")} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{brd}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The bridge]
+        \footnotesize An answer into pandas: \mbox{\cmd{pd.read\_sql(q, conn)}}.\\ A table into the database:\\ \mbox{\cmd{df.to\_sql("name", conn, index=False)}}.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut How to decide]
+        \footnotesize SQL if the data live in a database, or if others need the query too. pandas if the data are in your notebook and you explore or draw.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 13, sections 2, 3 and 9, and Module 2, Notebook 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The six lines are the vocabulary for most questions. Cover one side with your hand and let the students translate.\par
+  \textbf{The one point:} the ideas are the same: choose columns, choose rows, sort, group, join. Whoever knows pandas from Module~2 learns SQL quickly.\par
+  \textbf{Question for the room:} ``Which side can a colleague from controlling read?'' Probably the SQL side. In many companies, people outside the IT department use it too.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faRoute}{Bring it together}{the pipeline in code, keys, large files}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The weather pipeline, with a check}{The program of Notebook 12, shorter, and with two extra stops.}
+  \app{etlcode}{pipeline}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+def fetch_forecast(city, lat, lon):
+    params = {"latitude": lat, "longitude": lon,
+              "daily": "temperature_2m_max,"   # one text
+                       "temperature_2m_min,"
+                       "precipitation_sum",
+              "timezone": "auto", "forecast_days": 7}
+    data = fetch_with_retry(WEATHER_API, params=params)
+    if data is None:
+        raise RuntimeError(f"no answer for {city}")
+    return pd.DataFrame(data["daily"]).assign(city=city)
+
+frames = [fetch_forecast(*c) for c in CITIES]   # extract
+forecast = pd.concat(frames, ignore_index=True)  # transform
+
+if len(forecast) != 7 * len(CITIES):
+    raise RuntimeError("rows are missing")
+forecast.to_csv("forecast.csv", index=False)    # load
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cGray]{\faPlay\ \ Run this first}
+        \footnotesize \cmd{fetch\_with\_retry} from slide \applink{retrycode}, and the cells of Notebook 12 with \cmd{WEATHER\_API} and \cmd{CITIES}.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faStopCircle\ \ Two stops}
+        \footnotesize One city does not answer, or the number of rows is wrong: the old file stays, and you see an error.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cTeal]{\faDatabase\ \ Another place to load}
+        \footnotesize \cmd{to\_sql} writes the table into a database instead of a file.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 12, section 9. The notebook prints a warning instead of the two stops}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The function asks for one city and makes a small table. The three lines below it are the pipeline: extract, transform, load.\par
+  \textbf{What is different from the notebook?} There, the program prints a warning and saves nothing if a city is missing. That is enough while somebody is watching. A program that runs alone at night should stop with an error. Then the scheduler can send somebody a message.\par
+  \textbf{Question for the room:} ``Is it better to stop, or to save three cities?'' Both can be right. If you save them, write into the report which city is missing.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Where the key lives, and how the program finds it}{The name and the address of the shop service are invented.}
+  \app{keycode}{secrets}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+import os, requests
+from getpass import getpass
+
+SHOP_API = "https://api.example.com/v1/orders"
+
+# once per session: type the key, nobody sees it
+os.environ["SHOP_API_KEY"] = getpass("Key: ")
+
+# in the program: read the key, never print it
+key = os.getenv("SHOP_API_KEY")    # None if missing
+if not key:
+    raise RuntimeError("SHOP_API_KEY is missing")
+
+headers = {"Authorization": f"Bearer {key}"}
+r = requests.get(SHOP_API, headers=headers, timeout=8)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cTeal]{\faFile*\ \ For your own computer}
+        \footnotesize A small file \cmd{.env} holds the key, and the package \cmd{python-dotenv} reads it. Add \cmd{.env} to the file \cmd{.gitignore} first, so that Git leaves it out.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faBell\ \ The key got out?}
+        \footnotesize Cancel it at the provider, create a new one, and look at the bill. Deleting the line in the code is not enough.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Write your code as if a stranger could read it. Then the key cannot be in it.}
+  \source{Notebook 12, sections 5 and 10}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{getpass} asks for the key and does not show it on the screen. \texttt{os.environ} keeps it for this session, outside the text of the notebook. The key travels in the header \texttt{Authorization}, and ``Bearer'' means: whoever carries this key may come in.\par
+  \textbf{A common mistake:} \texttt{print(headers)} while searching for an error. The output of a cell is saved with the notebook, and so is the key.\par
+  \textbf{If the service answers 401,} the key is missing or wrong.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{When a CSV file gets slow}{The same table as CSV and as Parquet: 6 million order lines with 7 columns.}
+  \app{bigdata}{sqlpandas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.4\textwidth}
+      % printed output of Notebook A2, cell 7: 312 MB and 2.6 s against 105 MB and 0.1 s
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \path[use as bounding box] (0,0) rectangle (5.85,-3.75);
+        \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (0,-0.3) {Size on disk};
+        \fill[cGray!45] (1.35,-0.55) rectangle ++(3.12,-0.45); \fill[cTeal] (1.35,-1.1) rectangle ++(1.05,-0.45);
+        \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (0,-2.2) {Time to read it};
+        \fill[cGray!45] (1.35,-2.45) rectangle ++(3.12,-0.45); \fill[cTeal] (1.35,-3.0) rectangle ++(0.12,-0.45);
+        \foreach \y/\t in {-0.86/CSV,-1.41/Parquet,-2.76/CSV,-3.31/Parquet}{\node[anchor=base west,inner sep=0pt,font=\footnotesize] at (0,\y) {\t};}
+        \foreach \x/\y/\t in {4.6/-0.86/312 MB,2.53/-1.41/105 MB,4.6/-2.76/2.6 s,1.6/-3.31/0.1 s}{\node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (\x,\y) {\t};}
+      \end{tikzpicture}
+      \footnotesize
+      A CSV file is text, row by row: the computer reads every character. Parquet stores the columns one after the other, compressed. So you can load just the columns that you need.
+    \end{column}
+    \begin{column}{0.555\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabularx}{\linewidth}{@{}YL{4.35cm}@{}}
+        \toprule
+        \textbf{Your situation} & \textbf{Take} \\
+        \midrule
+        fewer than about 1 million rows & pandas is fine \\
+        the file is slow to load & pandas with Parquet: \cmd{to\_parquet}, \cmd{read\_parquet} \\
+        questions to many files, or more data than memory & DuckDB: your SQL, directly on the files \\
+        long chains of steps, speed counts & Polars: like pandas, but it plans first \\
+        many users, permissions, always on & a real database or a data warehouse \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \takeaway{Change the file format first. It is two lines of code, and often it is enough.}
+  \source{Notebook A2, sections 2 and 6. One run on one computer, pandas 3.0.3, made-up data. With pandas 3.1 the gap in reading time is smaller}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Nothing changes except the file format, and reading takes a tenth of a second instead of 2.6 seconds.\par
+  \textbf{Be careful with such numbers:} they come from one run on one computer. Here the factor is about 27. With a newer version of pandas it is about 7, says the notebook.\par
+  \textbf{Question for the room:} ``What do you lose with Parquet?'' You cannot open it in a text editor.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{twelve words, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The label on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{API}{The official way for a program to ask another program.}{\applink{anatomy}}}
+          {\term{Join key}{The shared column that connects two tables.}{\applink{jointypes}}}
+  \vfill
+  \pairrow{\term{API key}{A password for programs. Never write it into the code.}{\applink{keycode}}}
+          {\term{Pagination}{A long list comes in pages. You ask for each one.}{\applink{pagecode}}}
+  \vfill
+  \pairrow{\term{Database}{Many tables in one place, for many users at once.}{\applink{clauses}}}
+          {\term{Request, response}{The question to a service, and its answer.}{\applink{anatomy}}}
+  \vfill
+  \pairrow{\term{ETL pipeline}{Extract, transform, load: ask, tidy up, save.}{\applink{etlcode}}}
+          {\term{SQL}{The language of databases. One question is a query.}{\applink{clauses}}}
+  \vfill
+  \pairrow{\term{JOIN}{Puts rows with the same key side by side.}{\applink{jointypes}}}
+          {\term{Status code}{Three digits. They say whether a request worked.}{\applink{codes}}}
+  \vfill
+  \pairrow{\term{JSON}{Text with names and values, like boxes in boxes.}{\applink{getcode}}}
+          {\term{Timeout}{A limit for the time that your program waits.}{\applink{getcode}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} the join key and an API key. The first one is a column that everybody may see. The second one is a secret.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{What does \cmd{response.json()} do, and what do you check before?}}
+          {\question{5}{Write the SQL query: average \cmd{cost\_per\_ticket} per channel, from the table \cmd{support\_ops}.}}
+  \pairline
+  \pairrow{\question{2}{A service answers with 401. Do you wait, or do you correct something?}}
+          {\question{6}{500 orders before a \cmd{JOIN}, 480 rows after it. What happened, and what do you do?}}
+  \pairline
+  \pairrow{\question{3}{Three tries failed. A colleague says: ``Then ask ten times per second.'' What do you answer?}}
+          {\question{7}{A colleague sends you a notebook with an API key in it. What has to happen now?}}
+  \pairline
+  \pairrow{\question{4}{A list has eight pages, and page 5 fails. Why is it dangerous to go on without it?}}
+          {\question{8}{You need a list of all branches of a supplier. Where do you look first, and where last?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``Correct, because the key is missing or wrong'' is better than ``correct''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{It turns the text of the answer into dictionaries and lists. Check the status first.}{\applink{getcode}}}
+          {\answer{5}{\cmd{SELECT channel, AVG(cost\_per\_ticket) FROM support\_ops GROUP BY channel}}{\applink{clauses}}}
+  \pairline
+  \pairrow{\answer{2}{Correct something: the key is missing or wrong. The same question fails again.}{\applink{codes}}}
+          {\answer{6}{At least 20 orders found no partner. Take a \mbox{\cmd{LEFT JOIN}}, and look for the missing keys.}{\applink{jointypes}}}
+  \pairline
+  \pairrow{\answer{3}{No. The service is probably overloaded and needs quiet. Wait longer after each try.}{\applink{retrycode}}}
+          {\answer{7}{Cancel the key, create a new one, and keep it outside the code.}{\applink{keycode}}}
+  \pairline
+  \pairrow{\answer{4}{The list is incomplete, but it looks normal. The number of entries is too low.}{\applink{pagecode}}}
+          {\answer{8}{First our own database, then an API or a file from the supplier. The web page comes last.}{slide \leclink{source}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 6 is the best one for a discussion.} There is no error message, and 96 per cent of the orders are there. Ask who would have noticed it.\par
+  \textbf{A follow-up to question 8:} ``Whom do you ask before you write a program?'' The supplier. An email with a file is often faster than any code.}
+\end{frame}
+
+\end{document}

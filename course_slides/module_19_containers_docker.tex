@@ -1,0 +1,1241 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Containers and Docker -- lecture deck for Module 19 (folder 19_containers_docker)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from the chapters and from Lab 1 of the module (chapter numbers as in the README).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% dark terminal window: \shellwin{x}{y}{w}{h}{header colour}{icon and name}{lines}
+\newcommand{\shellwin}[7]{%
+  \fill[cDeep,rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);
+  \begin{scope}\clip[rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);\fill[#5] (#1,#2) rectangle ++(#3,-0.7);\end{scope}
+  \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at ($(#1,#2)+(0.3,-0.35)$) {\strut#6};
+  \node[anchor=north west,inner sep=0pt,align=left,font=\ttfamily\small,text=white] at ($(#1,#2)+(0.3,-0.95)$) {\strut#7\strut};}
+\lstdefinelanguage{Dockerfile}{morekeywords={FROM,RUN,COPY,ENV,CMD,USER,WORKDIR,AS},sensitive=true,morecomment=[l]{\#},morestring=[b]"}
+
+\title[Containers and Docker]{Containers\\ and Docker}
+\subtitle{Pack a program together with everything it needs, and run it the same way on every computer}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{19}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Containers and Docker (Module 19)},pdfsubject={Lecture slides for Module 19 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={containers, Docker, images, layers, volumes, reproducibility},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Lab 1 in Colab in a second window. It needs no Docker, so you can show the first cells on any computer.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~1.\par
+\textbf{What the students need:} Module 1 and a first contact with a command line. No knowledge of Linux.\par
+\textbf{What this lecture does:} Module 14 uses Docker as a tool on the way to a running website. This lecture opens the box and shows how it works. Both orders are fine. Names of commands and technical terms are in the appendix.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{``It works on my machine''}{The same program and the same command. Two computers, two results.}
+  \slide{hook}
+  \begin{canvas}{4.7}
+    \shellwin{0}{0}{7.2}{2.1}{cGreen}{\faLaptop\ \ Your laptop}{\$ python report.py\\[3pt] \textcolor{cGreen!45!white}{Report finished.}}
+    \shellwin{7.5}{0}{7.2}{2.1}{cRed}{\faServer\ \ The company server}{\$ python report.py\\[3pt] \textcolor{cRed!42!white}{ImportError: libpq library not found}}
+    \foreach \i/\l/\m/\r in {0/3.12/Python version/3.10,1/installed long ago/database library/{\textbf{\color{cRed}missing}},2/macOS/operating system/Ubuntu}{
+      \fill[cGrayL,rounded corners=4pt] (0,-2.5-\i*0.74) rectangle ++(14.7,-0.64);
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (3.6,-2.92-\i*0.74) {\l};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (7.35,-2.92-\i*0.74) {\m};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (11.1,-2.92-\i*0.74) {\r};}
+  \end{canvas}
+  \punch{The code is identical. \textbf{Everything around it} is different.}
+  \source{Chapter 2 (Why containers), section 1, and Module 14 (docker.md), section 1. The report is an invented example}
+  \note{\textbf{About 3 minutes.} Read the two windows aloud. It is the same file and the same command. On your laptop the report is finished. On the server the program stops at once: it wants to talk to a database and needs a small system library for this, called libpq. You installed it months ago and forgot about it.\par
+  \textbf{The point:} the code is fine. Everything around it is different.\par
+  \textbf{Question for the room:} ``Who has ever sent a file that did not open on the other computer?'' An old version of Office, a missing font, a missing plug-in: it is the same problem.\par
+  \textbf{Good to know:} a crash is the harmless case, because everybody sees it. It is worse if the program runs and quietly gives other numbers. We come back to this on slide \aidalecno{tower}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: we open the box}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faBox}{Why containers?}{the problem, the idea,\\ and when not to use one}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faLayerGroup}{A stack of layers}{what an image shares,\\ and what it never forgets}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faPlay}{Run it, use it}{a budget, a shelf, a door,\\ and five rules}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} rebuild the core of Docker, in plain Python}
+  \end{canvas}
+  \punch{Module 14 \textbf{drives the car}. This module \textbf{looks at the engine}.}
+  \note{\textbf{About 1 minute.} Part~1 explains what a container is and what it is not. Part~2 looks into the package. Most surprises with Docker come from there. Part~3 starts a container and shows how to work with it in data science.\par
+  \textbf{If you know Module 14 already:} there you wrote a recipe, and a server ran it. Here you see why it works. If you do not know it yet, you lose nothing.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.}
+\end{frame}
+
+% ==================================================================
+\section{Why containers?}
+\partnote{\textbf{This part: about 16 minutes.} It needs no technical knowledge. One idea carries it: a program is never alone. It needs a certain environment, and a container takes this environment along.\par
+\textbf{Start with a picture:} you cook a dish perfectly at home. You give the recipe to a friend, and the dish fails: another oven, another flour. Nothing is wrong with the recipe. With a container you send the whole kitchen.\par
+\textbf{If time is short:} leave out slide \aidalecno{inside} and mention it in one sentence on slide \aidalecno{budget}.}
+\partslide[cBlue]{\faBox}{Do not send the recipe. Send the whole kitchen.}{%
+  \goal{Name what a program needs besides its code}%
+  \goal{Tell a container from a virtual machine}%
+  \goal{Say when a container is the wrong tool}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A program stands on a tower}
+  \slide{tower}
+  \begin{canvas}{4.75}
+    \foreach \i/\t/\s in {0/Your code/report.py,1/Python packages/{pandas, psycopg},2/Python/version 3.12,3/System libraries/{database, maths, images},4/Operating system/{files, tools, settings}}{
+      \fill[cBlue!14,rounded corners=4pt] (0,-\i*0.8) rectangle ++(7.7,-0.7);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-\i*0.8-0.46) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (7.4,-\i*0.8-0.46) {\s};}
+    \fill[cGray,rounded corners=4pt] (8.05,-0.8) rectangle ++(3.05,-0.7);
+    \node[anchor=base,inner sep=0pt,text=white,font=\normalsize] at (9.575,-1.26) {a package list};
+    \node[anchor=north,align=center,inner sep=0pt,font=\small,text=cGray] at (9.575,-1.72) {\strut covers one floor};
+    \fill[cBlue,rounded corners=6pt] (11.45,0) rectangle ++(3.25,-3.9);
+    \node[text=white,inner sep=0pt] at (13.075,-1.15) {\tileicon[30]{\faBox}};
+    \node[anchor=north,align=center,inner sep=0pt,text=white,font=\normalsize\bfseries] at (13.075,-1.95) {\strut a container};
+    \node[anchor=north,align=center,inner sep=0pt,text=white,font=\small] at (13.075,-2.45) {\strut covers the tower};
+    \fill[cGray!28,rounded corners=4pt] (0,-4.08) rectangle (14.7,-4.7);
+    \node[anchor=base,inner sep=0pt,font=\small] at (7.35,-4.47) {the ground: the computer itself and the core of its system};
+  \end{canvas}
+  \punch{Change one floor, and the program \textbf{stops}. Or it runs and gives \textbf{other numbers}.}
+  \source{Chapter 2 (Why containers), section 1}
+  \note{\textbf{About 3 minutes.} Climb the tower from the bottom to the top. Your code is only the last floor. On your laptop all floors happen to fit together. Another computer has slightly different floors.\par
+  \textbf{The usual fixes} cover a part. A list of packages (\texttt{requirements.txt}) covers exactly one floor. A long guide with 14 steps covers none: it only describes the tower, and people skip steps.\par
+  \textbf{Question for the room:} ``Which floors were different in our example?'' Python, the system library and the operating system. The list of packages would not have helped.\par
+  \textbf{Good to know:} in data science the quiet case is the dangerous one. A model that was trained with one major version of NumPy and is used with the next one may not crash. It may just be wrong.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Build once, run the same package everywhere}{Docker is the program that builds, shares and runs these packages.}
+  \slide{flow}\details{history,tools}
+  \begin{canvas}{4.7}
+    \foreach \x/\t/\s in {2.15/Dockerfile/{the recipe, a text file},7.35/Image/{the package, frozen},12.4/Containers/{the running programs}}{
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=cBlue] at (\x,-0.4) {\t};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x,-0.88) {\s};}
+    \fill[white,draw=cLine,line width=0.9pt,rounded corners=4pt] (0,-1.3) rectangle (4.3,-4.55);
+    \foreach \i/\t in {0/take Python 3.12,1/install the packages,2/add report.py,3/say how to start}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.35,-1.95-\i*0.72) {\makebox[1.4em][l]{\color{cBlue}\bfseries\the\numexpr\i+1\relax}\t};}
+    \draw[barr] (4.55,-2.92) -- node[above=2pt,font=\small,text=cGray] {build} ++(1.15,0);
+    \fill[cBlue,rounded corners=7pt] (5.95,-1.52) rectangle ++(2.8,-2.8);
+    \node[text=white,inner sep=0pt] at (7.35,-2.92) {\fontsize{46}{46}\selectfont\faBox};
+    \draw[barr] (9.0,-2.92) -- node[above=2pt,font=\small,text=cGray] {run} ++(1.0,0);
+    \foreach \i/\ic/\t in {0/\faLaptop/your laptop,1/\faServer/the server,2/\faCalendar*[regular]/in eight months}{
+      \fill[cBlue!10,rounded corners=5pt] (10.2,-1.3-\i*1.13) rectangle ++(4.5,-0.99);
+      \fill[cBlue,rounded corners=5pt] (10.2,-1.3-\i*1.13) rectangle ++(0.99,-0.99);
+      \node[text=white,font=\fontsize{14}{14}\selectfont] at (10.695,-1.795-\i*1.13) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (11.42,-1.795-\i*1.13) {\strut\t};}
+  \end{canvas}
+  \punch{Every computer gets the \textbf{finished environment}. Nobody follows a long guide.}
+  \source{Chapter 2 (Why containers), section 2, and README}
+  \note{\textbf{About 3 minutes.} The \textbf{Dockerfile} is a short text file with the recipe. Docker builds an \textbf{image} from it: a package with your code, Python, the packages and the system files. When you run it, you get a \textbf{container}: the running program.\par
+  \textbf{How does the image get to the server?} You upload it to a warehouse for images, the \emph{registry}. The server downloads it.\par
+  \textbf{Why companies like this:} a result from March can still be calculated in November, because the package has not aged.\par
+  \textbf{Question for the room:} ``What is easier to check for the IT department: a guide with 14 steps or one finished package?'' The package: it is always the same.\par
+  \textbf{Good to know:} the type of processor must fit. An image for Intel runs slowly on a new Mac, or not at all.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Containers share one kernel, virtual machines do not}{The kernel is the core of the operating system. It starts programs and hands out memory.}
+  \slide{vm}\details{vmtable}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\t/\a/\b/\d in {%
+      0/cGray/Virtual machine/seconds to minutes/gigabytes/tens,
+      7.5/cBlue/Container/milliseconds/MB to 10 GB/hundreds}{
+      \fill[\c!9,rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.65);
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (\x+0.35,-0.58) {\t};
+      \foreach \y/\l/\v in {-1.35/starts in/\a,-2.5/size/\b,-3.65/on one computer/\d}{
+        \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+3.65,\y) {\l};
+        \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+3.65,\y-0.45) {\v};}
+      \fill[\c!85!black,rounded corners=4pt] (\x+0.35,-3.6) rectangle ++(3.0,-0.74);
+      \node[anchor=base,inner sep=0pt,text=white,font=\normalsize] at (\x+1.85,-4.06) {kernel};}
+    \foreach \i in {0,1}{
+      \foreach \y/\l/\f/\tc in {-0.9/app/cGray!38/cInk,-1.62/system/cGray!25/cInk,-2.34/kernel/cGray!85!black/white}{
+        \fill[\f,rounded corners=4pt] (0.35+\i*1.55,\y) rectangle ++(1.45,-0.64);
+        \node[anchor=base,inner sep=0pt,text=\tc,font=\normalsize] at (1.075+\i*1.55,\y-0.42) {\l};}}
+    \fill[white,draw=cGray!60,rounded corners=4pt,line width=0.7pt] (0.35,-3.06) rectangle ++(3.0,-0.46);
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (1.85,-3.37) {virtual hardware};
+    \foreach \i in {0,1,2}{
+      \foreach \y/\l/\f in {-2.16/app/cBlue!42,-2.88/files/cBlue!24}{
+        \fill[\f,rounded corners=4pt] (7.85+\i*1.04,\y) rectangle ++(0.92,-0.64);
+        \node[anchor=base,inner sep=0pt,font=\normalsize] at (8.31+\i*1.04,\y-0.42) {\l};}}
+  \end{canvas}
+  \punch{A virtual machine boots a \textbf{second computer}. A container starts a \textbf{program}.}
+  \source{Chapter 2 (Why containers), section 3. Typical orders of magnitude}
+  \note{\textbf{About 4 minutes.} Compare the dark boxes. On the left there are three kernels: one of the computer and one in each virtual machine. A virtual machine imitates a complete computer, with virtual hardware, and boots its own operating system on it. On the right there is only one dark box. The containers use the kernel of the computer and bring only their files.\par
+  \textbf{The price:} the wall is thinner. A security hole in the shared kernel concerns all containers.\par
+  \textbf{Question for the room:} ``Can a Linux container run on Windows?'' Not directly, because there is no Linux kernel. Docker Desktop starts a hidden virtual machine with Linux on Windows and on a Mac.\par
+  \textbf{Good to know:} most images have less than 1 GB. The large ones contain PyTorch and the software for graphics cards. Milliseconds is the start itself. Your program still needs its own time to load.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Inside, every container thinks it is alone}{Without walls, two programs fight about ports, libraries and memory.}
+  \slide{inside}\details{namespaces}
+  \begin{canvas}{4.75}
+    \fill[cGray!9,rounded corners=7pt] (0,0) rectangle (7.3,-4.7);
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (0.35,-0.58) {What the computer sees};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-1.1) {number};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.75,-1.1) {program};
+    \fill[cBlue!22,rounded corners=4pt] (0.2,-3.27) rectangle (7.1,-3.89);
+    \fill[cPurple!22,rounded corners=4pt] (0.2,-3.94) rectangle (7.1,-4.56);
+    \foreach \i/\n/\p in {0/100/systemd,1/101/sshd,2/102/dockerd,3/103/python -m uvicorn app:app,4/104/python train.py}{
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize] at (0.35,-1.67-\i*0.67) {\ifnum\i<3 \color{cGray}\fi\n};
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize] at (1.75,-1.67-\i*0.67) {\ifnum\i<3 \color{cGray}\fi\p};}
+    \foreach \i/\w in {0/starts the system,1/remote login,2/Docker itself}{
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (3.75,-1.67-\i*0.67) {\w};}
+    \foreach \y/\c/\t/\p/\v in {0/cBlue/What the web service sees/python -m uvicorn app:app/1.1,-2.55/cPurple/What the training sees/python train.py/3.0}{
+      \fill[\c!10,rounded corners=6pt] (8.85,\y) rectangle ++(5.85,-2.15);
+      \begin{scope}\clip[rounded corners=6pt] (8.85,\y) rectangle ++(5.85,-2.15);\fill[\c] (8.85,\y) rectangle ++(5.85,-0.8);\end{scope}
+      \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (9.15,\y-0.4) {\strut\t};
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize] at (9.15,\y-1.32) {\textbf{1}\ \p};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.15,\y-1.82) {its own files, with libssl \v};}
+    \draw[barr,cBlue] (7.1,-3.58) -- (7.72,-3.58) |- (8.8,-1.5);
+    \draw[barr,cPurple] (7.1,-4.25) -- (8.12,-4.25) |- (8.8,-3.95);
+  \end{canvas}
+  \punch{There is \textbf{no second computer}. The kernel only \textbf{hides} the rest.}
+  \source{Lab 1, section 6 (the containers are called api and train). The library libssl: Chapter 2, section 1}
+  \note{\textbf{About 3 minutes.} The first problem was the tower. This is the second one: two programs on one computer get in each other's way. Both want port 8000.\par
+  On the left, the computer gives every running program a number. Two of them run in containers. On the right is the view from inside: each one sees only itself, with the number 1, and its own files.\par
+  \textbf{The point:} it is the same program both times. Only the view is different, like a horse with blinkers. The technical word is \emph{namespace}. Memory is limited separately, see slide \aidalecno{budget}.\par
+  \textbf{Question for the room:} ``What happens if somebody stops program 104 on the computer?'' The container called train ends.\par
+  \textbf{Good to know:} network and computer name are hidden in the same way, see appendix slide \aidaid{namespaces}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{When is a container the wrong tool?}
+  \slide{wrongtool}\details{vmtable,tools}
+  \begin{canvas}{4.7}
+    \foreach \y/\n/\q in {0/1/{Another kernel (Windows),\\ or code from strangers?},-1.7/2/{Only you, only this computer,\\ only Python packages?}}{
+      \fill[cBlue!10,rounded corners=6pt] (0,\y) rectangle ++(6.6,-1.25);
+      \node[circle,fill=cBlue,text=white,font=\normalsize\bfseries,minimum size=0.72cm,inner sep=0pt] at (0.7,\y-0.625) {\n};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (1.35,\y-0.625) {\q};}
+    \foreach \y/\c/\ic/\t/\s in {%
+      0/cPurple/\faDesktop/Virtual machine/{a Windows test, unknown code},
+      -1.7/cGray/\faLeaf/Virtual environment/a quick analysis with pandas,
+      -3.4/cBlue/\faBox/Container/{an app and a database for a team}}{
+      \fill[\c,rounded corners=6pt] (8.1,\y) rectangle ++(6.6,-1.25);
+      \node[text=white,inner sep=0pt] at (8.8,\y-0.625) {\fontsize{18}{18}\selectfont\ic};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (9.5,\y-0.55) {\t};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\small] at (9.5,\y-0.99) {\s};}
+    \draw[barr] (6.6,-0.625) -- node[above=1pt,font=\normalsize,text=cGray] {yes} (8.0,-0.625);
+    \draw[barr] (6.6,-2.325) -- node[above=1pt,font=\normalsize,text=cGray] {yes} (8.0,-2.325);
+    \draw[barr] (3.3,-1.25) -- (3.3,-1.66); \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (3.5,-1.46) {no};
+    \draw[barr] (3.3,-2.95) |- node[pos=0.75,above=1pt,font=\normalsize,text=cGray] {no} (8.0,-4.025);
+  \end{canvas}
+  \punch{Take the \textbf{smallest tool} that solves your problem.}
+  \source{Chapter 2 (Why containers), section 4 and exercise 3}
+  \note{\textbf{About 3 minutes.} Follow the questions from the top.\par
+  \textbf{First:} a container always uses the kernel of the computer. If you need another one, for example Windows, you need a virtual machine. The same is true for code that you do not trust, because the wall of a container is not thick enough against attackers. \textbf{Second:} if you work alone and need only Python packages, a virtual environment is simpler and faster.\par
+  \textbf{Question for the room:} ``A university runs the programs that students hand in and marks them automatically. Which tool?'' A virtual machine, or a container inside a virtual machine: it is code from strangers.\par
+  \textbf{Good to know:} programs with windows and buttons are also a bad fit. Web pages such as Jupyter are fine.}
+\end{frame}
+
+% ==================================================================
+\section{An image is a stack of layers}
+\partnote{\textbf{This part: about 16 minutes. It is the heart of the lecture.} Most surprises with Docker come from here: images that are far too large, builds that take minutes, passwords that everybody can read.\par
+\textbf{Start with an object:} hold three transparent sheets on top of each other, each with a small drawing. From above you see one picture. An image works in the same way.\par
+\textbf{The slide that must stay} is \aidalecno{deleted} (deleted, but still there).\par
+\textbf{If time is short:} leave out slide \aidalecno{shared}.}
+\partslide[cOrange]{\faLayerGroup}{Once you see the layers, the surprises disappear.}{%
+  \goal{Explain why twelve projects can share one base}%
+  \goal{Put the lines of a recipe into a good order}%
+  \goal{Know why a deleted file is still in the image}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every line that adds files makes a new layer}
+  \slide{layers}\details{overlay}
+  \begin{canvas}{4.75}
+    \fill[cGrayL,rounded corners=6pt] (0,-0.15) rectangle (7.55,-4.4);
+    \begin{scope}\clip[rounded corners=6pt] (0,-0.15) rectangle (7.55,-4.4);\fill[cNavy] (0,-0.15) rectangle (7.55,-0.85);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (0.3,-0.5) {\strut Dockerfile};
+    \foreach \i/\t in {1/{\pykw{FROM} python:3.12-slim},2/{\pykw{COPY} requirements.txt .},3/{\pykw{RUN} pip install -r requirements.txt},4/{\pykw{COPY} app ./app}}{
+      \node[circle,fill=cOrange,text=white,font=\small\bfseries,minimum size=0.56cm,inner sep=0pt] at (0.55,-0.62-\i*0.8) {\i};
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\small] at (1.05,-0.62-\i*0.8) {\strut\t};}
+    \foreach \i/\y/\f/\n/\s in {1/-4.35/cOrange!62/{Debian, Python}/about 120 MB,2/-3.3/cOrange!20/package list/tiny,3/-2.25/cOrange!44/the packages/50 MB to 10 GB,4/-1.2/cOrange!20/your code/a few KB}{
+      \ifnum\i=1 \foreach \o in {-0.16,-0.08}{\filldraw[fill=\f,draw=cOrange!80!black,line width=0.7pt,line join=round] (8.2,\y+\o) -- ++(2.6,0) -- ++(0.9,0.8) -- ++(-2.6,0) -- cycle;}\fi
+      \filldraw[fill=\f,draw=cOrange!80!black,line width=0.7pt,line join=round] (8.2,\y) -- ++(2.6,0) -- ++(0.9,0.8) -- ++(-2.6,0) -- cycle;
+      \node[circle,fill=cOrange,text=white,font=\small\bfseries,minimum size=0.56cm,inner sep=0pt] at (9.95,\y+0.4) {\i};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (12.0,\y+0.5) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (12.0,\y+0.04) {\s};}
+  \end{canvas}
+  \punch{A finished layer \textbf{never changes}. Every change is a new layer on top.}
+  \source{Lab 1, sections 2 and 4. Sizes: Chapter 3, section 2, and Chapter 5, introduction}
+  \note{\textbf{About 3 minutes.} Read the recipe from top to bottom, and the sheets from bottom to top: line 1 brings the lowest sheets, a small Debian system and Python. Line 2 copies the list of packages, line 3 installs them, line 4 adds your own code.\par
+  \textbf{A picture that helps:} transparent sheets on an overhead projector. From above, the program sees one complete picture.\par
+  \textbf{Look at the sizes:} your code is the smallest part. For a web application the packages take 50 to 200 MB. With PyTorch and the software for graphics cards, 2 to 10 GB are normal.\par
+  \textbf{Question for the room:} ``Which sheet changes every day, and which one almost never?'' Your code changes daily, the base almost never.\par
+  \textbf{Good to know:} lines that only set something, for example the start command, add no weight.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Twelve projects, one base}{Suppose the twelve images on your computer use exactly the same base.}
+  \slide{shared}\details{digest}
+  \begin{canvas}{4.7}
+    \foreach \i in {0,...,11}{
+      \fill[cNavy,rounded corners=4pt] (\i*1.2372,-0.1) rectangle ++(1.09,-1.0);
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (\i*1.2372+0.545,-0.6) {\the\numexpr\i+1\relax};}
+    \fill[cOrange,rounded corners=5pt] (0,-1.22) rectangle (14.7,-2.32);
+    \node[text=white,inner sep=0pt,font=\large\bfseries] at (7.35,-1.77) {\strut the shared base: Debian and Python, about 120 MB};
+    \foreach \x/\c/\n/\t in {0/cGray/{1{,}440 MB}/{if every image had\\ its own copy},7.5/cOrange/{120 MB}/{with one shared\\ copy for all}}{
+      \fill[\c!10,rounded corners=6pt] (\x,-2.85) rectangle ++(7.2,-1.75);
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=\c] at (\x+0.4,-3.98) {\n};
+      \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (\x+3.75,-3.725) {\t};}
+  \end{canvas}
+  \punch{The same layer is stored \textbf{once} and downloaded \textbf{once}.}
+  % 12 x 120 MB = 1,440 MB
+  \source{Chapter 3 (Images and layers), section 2. 1{,}440 MB is twelve times 120 MB}
+  \note{\textbf{About 2 minutes.} The small boxes are the parts that belong to one project only: its packages and its code. Below them lies the base that all twelve have in common. Docker recognises that it is the same layer and keeps it once.\par
+  \textbf{The point:} this is why containers are cheap. The first download takes a while. For the next project, the base is already there.\par
+  \textbf{In the lab} you program this download yourself.\par
+  \textbf{Question for the room:} ``You start 100 containers from one image. How much space do they need?'' Almost nothing extra: all of them use the same layers, and each one only gets an empty sheet of its own.\par
+  \textbf{Good to know:} the saving is even larger for PyTorch, where one layer can have 5 GB.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The order of the lines: 3 minutes or 3 seconds}{You change one line of your own code and build the image again.}
+  \slide{order}\details{cache}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\t in {0/cRed/Code first,7.5/cGreen/Packages first}{
+      \fill[\c!7,rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.65);
+      \begin{scope}\clip[rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.65);\fill[\c] (\x,0) rectangle ++(7.2,-0.78);\end{scope}
+      \node[anchor=west,inner sep=0pt,text=white,font=\large\bfseries] at (\x+0.35,-0.39) {\strut\t};}
+    \foreach \x/\y/\l/\s in {%
+      0/0/{\pykw{FROM} python:3.12-slim}/1, 0/1/{\pykw{COPY} . .}/0, 0/2/{\pykw{RUN} pip install -r requirements.txt}/0,
+      7.5/0/{\pykw{FROM} python:3.12-slim}/1, 7.5/1/{\pykw{COPY} requirements.txt .}/1, 7.5/2/{\pykw{RUN} pip install -r requirements.txt}/1, 7.5/3/{\pykw{COPY} app ./app}/0}{
+      \ifnum\s=1
+        \fill[white,rounded corners=3pt] (\x+0.2,-0.95-\y*0.65) rectangle ++(6.8,-0.57);
+        \node[inner sep=0pt,text=cGreen,font=\normalsize] at (\x+6.65,-1.235-\y*0.65) {\faCheck};
+      \else
+        \fill[cOrange!24,rounded corners=3pt] (\x+0.2,-0.95-\y*0.65) rectangle ++(6.8,-0.57);
+        \node[inner sep=0pt,text=cOrange,font=\normalsize] at (\x+6.65,-1.235-\y*0.65) {\faRedo};
+      \fi
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\footnotesize] at (\x+0.4,-1.235-\y*0.65) {\strut\l};}
+    \foreach \x/\c/\t in {0/cRed/3 minutes,7.5/cGreen/3 seconds}{
+      \node[anchor=base west,inner sep=0pt,text=\c] at (\x+0.4,-4.24) {{\small about}\ {\fontsize{19}{19}\selectfont\bfseries\t}};}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cOrange!90!black] at (4.75,-4.24) {\faRedo\ \ built again};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGreen] at (12.55,-4.24) {\faCheck\ \ reused};
+  \end{canvas}
+  \punch{After the first changed line, Docker builds \textbf{everything below} again.}
+  % right side: printed table "BUILD 2" of Lab 1. Left side: calculated with build() of Lab 1, COPY . . before the installation
+  \source{Lab 1, section 4. Times: typical values for a web application, Module 14 (docker.md), section 5}
+  \note{\textbf{About 4 minutes.} Docker goes through the recipe from the top. As long as nothing has changed, it reuses the finished layer. After the first change it builds everything below again.\par
+  Left: line 2 copies the whole folder, and your code is in it. So the packages are installed again, although none has changed. Right: only the list of packages is copied first. Your code comes last, so only the last line is built again.\par
+  \textbf{Question for the room:} ``What happens on the right if you add a package?'' Then the list changes, and the installation has to run.\par
+  \textbf{Good to know:} with PyTorch, the left version costs about 20 minutes instead of 3.\par
+  \textbf{Rule of thumb:} what changes rarely comes first, what changes often comes last.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Deleted, but still in the package}
+  \slide{deleted}\details{overlay,multistage}
+  \begin{canvas}{4.75}
+    \node[inner sep=0pt,text=cGray,font=\fontsize{20}{20}\selectfont] at (4.45,-0.26) {\faEye};
+    \foreach \i/\y/\f/\t in {1/-4.55/cOrange!50/the base,2/-3.2/cOrange!22/big file,3/-1.85/cOrange!22/delete it}{
+      \filldraw[fill=\f,draw=cOrange!80!black,line width=0.7pt,line join=round] (0,\y) -- ++(5.4,0) -- ++(1.2,1.0) -- ++(-5.4,0) -- cycle;
+      \node[circle,fill=cOrange,text=white,font=\small\bfseries,minimum size=0.56cm,inner sep=0pt] at (1.05,\y+0.5) {\i};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (1.5,\y+0.5) {\strut\t};}
+    \filldraw[fill=cRed,draw=cRed!70!black,line join=round] (3.3,-3.02) -- ++(1.55,0) -- ++(0.75,0.64) -- ++(-1.55,0) -- cycle;
+    \node[text=white,inner sep=0pt,font=\small\bfseries] at (4.45,-2.7) {50 MB};
+    \filldraw[fill=white,draw=cGray,line join=round,line width=0.9pt] (3.3,-1.67) -- ++(1.55,0) -- ++(0.75,0.64) -- ++(-1.55,0) -- cycle;
+    \node[text=cGray,inner sep=0pt,font=\small] at (4.45,-1.35) {cover};
+    \draw[cGray!80,line width=1.2pt,-{Stealth[length=6pt]}] (4.45,-0.58) -- (4.45,-1.0);
+    \node[draw=cRed,text=cRed,line width=1.6pt,rounded corners=2pt,rotate=-6,font=\normalsize\bfseries,inner xsep=6pt,inner ysep=4pt,fill=white] at (4.75,-3.62) {hidden, not gone};
+    \crow[cGray]{7.4}{0}{7.3}{1.42}{\faEye}{You see}{no big file}
+    \crow[cRed]{7.4}{-1.64}{7.3}{1.42}{\faTruck}{You store and send}{50 MB more, with every copy}
+    \crow[cGreen]{7.4}{-3.28}{7.3}{1.42}{\faCheck}{One line for both steps}{0 MB more: no layer keeps the file}
+  \end{canvas}
+  \punch{A later layer can \textbf{hide} a file or a password. It can never \textbf{remove} it.}
+  % 50,687 and 553 bytes: calculated with the solution of Lab 1, exercise 3
+  \source{Chapter 8 (Exercises), exercise 2.4, and Lab 1, exercise 3}
+  \note{\textbf{About 3 minutes.} Line 2 creates a file of 50 MB. Line 3 deletes it. From above, the file is gone. But layer 2 was finished before, and a finished layer never changes. Line 3 only puts a small cover over the file. The 50 MB travel with every download.\par
+  \textbf{For big files} there is a solution: create and delete in the same line.\par
+  \textbf{Question for the room:} ``Somebody copied a password into the image and deleted it one line later. Is it safe?'' No. Everybody who has the image can read it. Change the password at once. A password never belongs in the recipe, because even the text of the lines is stored.\par
+  \textbf{In the lab} you build the same thing in small: 50,687 bytes with the cover, 553 without the file.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The same name, two different programs}{Two servers load the image \texttt{myapp:latest}, twenty minutes apart.}
+  \slide{name}\details{digest}
+  \begin{canvas}{4.7}
+    \draw[cLine,line width=2.2pt] (0.3,-0.75) -- (14.4,-0.75);
+    \foreach \x/\c/\h/\ic/\t in {2.45/cBlue/10:00/\faServer/Server A loads,7.35/cGray/10:10/\faCloudUpload*/A new version arrives,12.25/cOrange/10:20/\faServer/Server B loads}{
+      \node[circle,fill=\c,text=white,minimum size=1.3cm,inner sep=0pt,font=\fontsize{17}{17}\selectfont] at (\x,-0.75) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x,-1.85) {\h};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x,-2.32) {\t};}
+    \foreach \x/\c/\d in {0/cBlue/ddb38edfa744,9.8/cOrange/5397ceebf836}{
+      \fill[\c!11,rounded corners=6pt] (\x,-2.75) rectangle ++(4.9,-1.85);
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+0.3,-3.32) {name};
+      \node[anchor=base east,inner sep=0pt,font=\ttfamily\small] at (\x+4.6,-3.32) {myapp:latest};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+0.3,-4.1) {fingerprint};
+      \node[anchor=base east,inner sep=0pt,font=\ttfamily\small\bfseries,text=\c] at (\x+4.6,-4.1) {\d};}
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (7.35,-3.32) {the same name};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (7.35,-4.1) {a different program};
+    \foreach \y in {-3.22,-4.0}{\draw[cGray!60,line width=0.9pt] (5.0,\y) -- (5.5,\y); \draw[cGray!60,line width=0.9pt] (9.2,\y) -- (9.7,\y);}
+  \end{canvas}
+  \punch{A \textbf{name} can move to another version. A \textbf{fingerprint} cannot.}
+  % 5397ceebf836 calculated with the code of Lab 1, exercise 2: image_v2["digest"] (the lab does not print it)
+  \source{Chapter 3 (Images and layers), section 4 and exercise 2. Fingerprints: Lab 1, exercise 2}
+  \note{\textbf{About 3 minutes.} At ten o'clock server A loads the image. Ten minutes later a colleague uploads a new version under the same name. Then server B loads the same name and gets another program. Nobody made a mistake, and still the two servers behave differently.\par
+  \textbf{The solution} is the fingerprint, in technical terms the \emph{digest}. Docker calculates it from the content. If one character changes, the whole fingerprint changes. The name is called a \emph{tag}.\par
+  \textbf{Question for the room:} ``The auditors ask which program calculated last year's figures. What do you want to have written down?'' The fingerprint, not the name.\par
+  \textbf{Good to know:} the word \texttt{latest} promises nothing. It is only a name, and it does not even mean ``the newest''. A real fingerprint has 64 characters. The lab shows the first twelve.}
+\end{frame}
+
+% ==================================================================
+\section{Run it, and use it for data science}
+\partnote{\textbf{This part: about 15 minutes.} So far the package has only been lying in the storeroom. Now we open it and work with it.\par
+\textbf{Start with a question:} ``You rent out a room in your office to another company. What do you arrange?'' How much space they get, where they may store things, and which door they may use. These are exactly the next three slides.\par
+\textbf{If time is short:} show slide \aidalecno{run} without explaining the four steps.\par
+\textbf{Good to know:} everything about servers, domains and automatic delivery belongs to Module 14.}
+\partslide[cTeal]{\faPlay}{A budget, a shelf, a door, and five good habits.}{%
+  \goal{Explain in plain words what \texttt{docker run} does}%
+  \goal{Keep your notebooks when a container is deleted}%
+  \goal{Judge a recipe with five simple rules}}
+
+% ------------------------------------------------------------------
+\begin{frame}{What happens when you type \texttt{docker run}?}
+  \slide{run}\details{chain}
+  \begin{canvas}{4.75}
+    \fill[cDeep,rounded corners=6pt] (0,0) rectangle (14.7,-0.95);
+    \node[anchor=west,inner sep=0pt,font=\ttfamily\large,text=white] at (0.45,-0.475) {\strut\textcolor{white!55!cDeep}{\$} docker run myapp};
+    \draw[cTeal!45,line width=2.6pt] (1.84,-2.1) -- (12.86,-2.1);
+    \foreach \x/\ic/\t/\s in {%
+      1.84/\faDownload/1\ \ Get the image/{only the layers that\\ are still missing},
+      5.51/\faLayerGroup/2\ \ Add an empty layer/{for files that are\\ saved inside},
+      9.19/\faVectorSquare/3\ \ Build the walls/{its own view, and\\ a budget if you want},
+      12.86/\faPlay/4\ \ Start the program/{inside, it gets\\ the number 1}}{
+      \node[circle,fill=cTeal,text=white,minimum size=1.45cm,inner sep=0pt,font=\fontsize{18}{18}\selectfont] at (\x,-2.1) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x,-3.36) {\t};
+      \node[anchor=north,align=center,inner sep=0pt,font=\small,text=cGray] at (\x,-3.6) {\strut\s};}
+  \end{canvas}
+  \punch{Nothing boots. Docker prepares a room and starts \textbf{one program} in it.}
+  \source{Chapter 4 (Container internals), section 2}
+  \note{\textbf{About 2 minutes.} You type three words, and four things happen. First, Docker looks which layers are already on the computer and loads the others. Second, it puts one empty layer on top. The image itself stays as it is. Third, it gives the program its own view of the computer and, if you ask for it, a budget. Fourth, it starts the program.\par
+  \textbf{The point:} after that, only your program is running, plus a tiny helper that watches it.\par
+  \textbf{Question for the room:} ``You run the same command three times. How many images do you have, and how many containers?'' One image, three containers.\par
+  \textbf{Good to know:} the empty layer belongs to this one container. Which parts of Docker do the work is on appendix slide \aidaid{chain}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{At the limit, the program is killed}{A training job may use 4,096 MB. It needs 700 MB for every batch of data and never gives them back.}
+  \slide{budget}\details{limits}
+  \begin{canvas}{4.7}
+    \begin{scope}[shift={(1.45,-3.9)},x=1cm,y=0.00083cm]
+      \foreach \v/\l in {0/0,1000/{1,000},2000/{2,000},3000/{3,000},4000/{4,000}}{
+        \draw[cLine,line width=0.5pt] (0,\v) -- (7.5,\v);
+        \node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.12,\v) {\l};}
+      \foreach \i/\v/\l in {1/700/700,2/1400/{1,400},3/2100/{2,100},4/2800/{2,800},5/3500/{3,500}}{
+        \fill[cTeal,rounded corners=2pt] (\i*1.24-1.08,0) rectangle ++(0.96,\v);
+        \node[anchor=north,inner sep=0pt,font=\footnotesize\bfseries,text=white] at (\i*1.24-0.6,\v-130) {\l};}
+      \fill[cTeal,rounded corners=2pt] (6*1.24-1.08,0) rectangle ++(0.96,3480);
+      \filldraw[fill=cRed!10,draw=cRed,dashed,line width=1pt] (6*1.24-1.08,3500) rectangle ++(0.96,700);
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cRed] at (7.42,4330) {104 MB too much};
+      \node[anchor=center,inner sep=0pt,font=\footnotesize\bfseries,text=cRed] at (6*1.24-0.6,3800) {+700};
+      \draw[cRed,dashed,line width=1.4pt] (0,4096) -- (7.5,4096);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (0.15,4290) {limit: 4,096 MB};
+      \foreach \i in {1,...,6}{\node[anchor=north,inner sep=0pt,font=\footnotesize,text=cGray] at (\i*1.24-0.6,-140) {\i};}
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (3.75,-800) {batch};
+    \end{scope}
+    \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (0.32,-2.2) {memory in MB};
+    \crow[cRed]{9.4}{0}{5.3}{1.4}{\faSkull}{Memory used up}{the program is killed}
+    \crow[cOrange]{9.4}{-1.6}{5.3}{1.4}{\faTachometer*}{Processor used up}{it only gets slower}
+    \crow[cGray]{9.4}{-3.2}{5.3}{1.4}{\faInfinity}{No limit set}{it may take it all}
+  \end{canvas}
+  \punch{No error message from Python, only the \textbf{exit code 137}.}
+  % 700 ... 3,500 MB and the end at batch 6: printed output of Lab 1, section 7. 3,500 + 700 = 4,200 > 4,096
+  \source{Lab 1, section 7 (a simulation), and Chapter 4 (Container internals), section 4}
+  \note{\textbf{About 3 minutes.} The container starts with the option \texttt{--memory=4g}. Five batches fit. The sixth would need 4,200 MB, and that is 104 too much. The kernel stops the program at once. (Simplified: Linux may first use extra memory on the disk, see \aidaid{limits}.)\par
+  \textbf{The point:} too little processor time makes a program slow. Too little memory ends it. There is no error message, because Python itself has been stopped.\par
+  \textbf{Question for the room:} ``Your training ran overnight, and in the morning the container has stopped. What do you check first?'' The exit code. 137 is 128 plus 9, the signal ``kill''. If Docker also reports \texttt{OOMKilled: true}, it was the memory.\par
+  \textbf{Good to know:} without the option there is no limit at all. The technical word for the budget is \emph{cgroup}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Delete the container, and your work is gone}{You write notebooks in a container all afternoon. In the evening you delete it.}
+  \slide{data}\details{mounts}
+  \begin{canvas}{4.75}
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (7.0,-0.28) {while it runs};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (12.5,-0.28) {after you delete it};
+    \foreach \y/\c/\t/\s in {-0.55/cRed/Saved inside/{in the empty layer\\ of the container},-2.7/cGreen/Saved outside/{on a shelf: a folder\\ of your computer}}{
+      \fill[\c!8,rounded corners=7pt] (0,\y) rectangle ++(14.7,-2.0);
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c] at (0.4,\y-0.68) {\t};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\small,text=cGray] at (0.4,\y-0.92) {\strut\s};
+      \draw[barr] (9.6,\y-1.0) -- ++(1.1,0);}
+    % inside
+    \draw[cGray,line width=1.1pt,rounded corners=5pt,fill=white] (4.6,-0.8) rectangle (9.2,-2.3);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (4.85,-1.24) {container};
+    \node[inner sep=0pt,text=cRed,font=\fontsize{24}{24}\selectfont] at (7.9,-1.6) {\faBook};
+    \node[draw=cRed,text=cRed,line width=1.8pt,rounded corners=2pt,rotate=6,font=\large\bfseries,inner xsep=9pt,inner ysep=5pt] at (12.5,-1.55) {gone};
+    % outside
+    \draw[cGray,line width=1.1pt,rounded corners=5pt,fill=white] (4.6,-2.95) rectangle (6.55,-4.45);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (4.85,-3.39) {container};
+    \draw[cGreen,line width=1.8pt,{Stealth[length=7pt]}-{Stealth[length=7pt]}] (6.65,-3.7) -- (7.75,-3.7);
+    \foreach \x in {8.5,12.5}{
+      \node[inner sep=0pt,text=cGreen!38,font=\fontsize{36}{36}\selectfont] at (\x,-3.7) {\faFolder};
+      \node[inner sep=0pt,text=cGreen!80!black,font=\fontsize{15}{15}\selectfont] at (\x,-3.75) {\faBook};}
+  \end{canvas}
+  \punch{Containers are \textbf{disposable}. Everything you want to keep lives \textbf{outside}.}
+  \source{Chapter 6 (Volumes and networking), sections 1 and 2}
+  \note{\textbf{About 3 minutes.} Remember the empty layer from slide \aidalecno{run}. Everything that the program writes goes there. When you delete the container, this layer is deleted too, and with it a whole afternoon of work.\par
+  In the lower row, a folder of your computer is connected with a folder in the container. Such a connection is called a \emph{mount}. The files are on your computer. Delete the container, and they are still there.\par
+  \textbf{Question for the room:} ``Is it a mistake in Docker that the data disappears?'' No, it is intended. Because nothing important is inside, you can delete a container at any time and start a fresh one.\par
+  \textbf{Good to know:} stopping a container is harmless. Only deleting it, for example with \texttt{docker rm} or the option \texttt{--rm}, removes the layer.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{No door is open until you open one}{A port is a door with a number. The option \texttt{-p} opens it.}
+  \slide{doors}\details{network}
+  \begin{canvas}{4.75}
+    \fill[cGray!9,rounded corners=7pt] (4.3,0) rectangle (14.7,-4.7);
+    \draw[cGray,line width=2.6pt] (4.3,-0.25) -- (4.3,-1.25) (4.3,-2.15) -- (4.3,-4.45);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (4.75,-0.48) {your computer or server};
+    \draw[cTeal,dashed,line width=1.2pt,rounded corners=7pt,fill=white] (6.4,-0.75) rectangle (14.35,-3.5);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cTeal] at (6.7,-1.18) {private network};
+    \node[bigs=cTeal,minimum width=2.7cm,minimum height=1.35cm] (api) at (8.05,-2.35) {\textbf{web service}\\[1pt]{\small\ttfamily api}};
+    \node[bigs=cPurple,minimum width=2.7cm,minimum height=1.35cm] (db) at (12.65,-2.35) {\textbf{database}\\[1pt]{\small\ttfamily db}};
+    \draw[barr] (api.east) -- node[above=2pt,font=\small,text=cInk] {by name} (db.west);
+    \foreach \y/\c/\k in {-1.7/cGreen/u,-3.95/cRed/x}{
+      \node[circle,fill=\c,text=white,minimum size=1.15cm,inner sep=0pt,font=\fontsize{16}{16}\selectfont] (\k) at (0.75,\y) {\faUsers};}
+    \draw[barr,cGreen] (u.east) -- (5.45,-1.7) |- (6.62,-2.35);
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\small,text=cGreen!80!black] at (2.78,-1.45) {port 8000};
+    \node[inner sep=0pt,text=cGreen,font=\fontsize{15}{15}\selectfont] at (4.85,-1.25) {\faDoorOpen};
+    \draw[barr,cRed] (x.east) -- (4.1,-3.95);
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\small,text=cRed] at (2.75,-3.7) {port 5432};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (6.4,-4.17) {docker run -p 8000:8000 my-model-api};
+  \end{canvas}
+  \punch{An open door is open for \textbf{everybody}. The database needs \textbf{none}.}
+  \source{Chapter 6 (Volumes and networking), sections 3 and 4}
+  \note{\textbf{About 3 minutes.} From outside, nobody can reach a container. The option \texttt{-p 8000:8000} opens one door: what arrives at number 8000 of the computer goes to number 8000 of the container. Such a number is called a \emph{port}. Now everybody can knock. The web service itself must check who may come in.\par
+  The database listens at number 5432, but it has no door. The web service still reaches it, because both are in the same private network. There, containers find each other by name.\par
+  \textbf{Question for the room:} ``Shall we open a door for the database too, so that the training can reach it?'' No. The training can join the private network.\par
+  \textbf{Good to know:} with \texttt{-p 127.0.0.1:8000:8000}, only programs on the same computer can use the door.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Five rules for a good recipe}
+  \slide{rules}\details{dockerfile,gpu}
+  \begin{canvas}{4.75}
+    \fill[cGrayL,rounded corners=6pt] (0,0) rectangle (7.9,-4.7);
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (7.9,-4.7);\fill[cNavy] (0,0) rectangle (7.9,-0.7);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (0.3,-0.35) {\strut Dockerfile};
+    \foreach \i/\n/\t in {0/1/{\pykw{FROM} python:3.12-slim@sha256:6f78...},1/2/{\pykw{COPY} requirements.txt .},2/3/{\pykw{RUN} pip install -r requirements.txt},3/4/{\pykw{COPY} src/ ./src/},4/0/{\pykw{RUN} useradd appuser},5/5/{\pykw{USER} appuser},6/0/{\pykw{CMD} ["python", "-m", "src.serve"]}}{
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\small] at (0.3,-1.08-\i*0.55) {\strut\t};
+      \ifnum\n>0 \node[circle,fill=cTeal,text=white,font=\footnotesize\bfseries,minimum size=0.48cm,inner sep=0pt] at (7.45,-1.08-\i*0.55) {\n};\fi}
+    \foreach \i/\t in {1/{Small base, exact version},2/{Exact versions in the list},3/{Packages first, code later},4/{No passwords, no big files},5/{No administrator rights}}{
+      \fill[cTeal!10,rounded corners=5pt] (8.3,0.96-\i*0.96) rectangle ++(6.4,-0.86);
+      \node[circle,fill=cTeal,text=white,font=\normalsize\bfseries,minimum size=0.58cm,inner sep=0pt] at (8.8,0.53-\i*0.96) {\i};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (9.4,0.53-\i*0.96) {\strut\t};}
+  \end{canvas}
+  \punch{Rules 1 and 2: \textbf{repeatable}. Rule 3: \textbf{fast}. Rules 4 and 5: \textbf{small and safe}.}
+  \source{Chapter 5 (Dockerfiles for data science), sections 1 to 5 and 8. The fingerprint is shortened}
+  \note{\textbf{About 3 minutes.} Read a rule on the right and look for its number on the left. \textbf{Rule 1:} the slim version of Python has about 120 MB, the full one about 1 GB. The fingerprint fixes the exact version. \textbf{Rule 2:} the list names every package with its exact version. \textbf{Rule 3} is slide \aidalecno{order}. \textbf{Rule 4:} the recipe copies only the folder with the code. Data and large models are mounted or loaded at the start. A small model may travel with the code. \textbf{Rule 5:} the program runs as an ordinary user. Without this line it is the administrator (\texttt{root}) of the container.\par
+  \textbf{Misconception:} ``It is in Docker, so it is repeatable.'' Only with rules 1 and 2.\par
+  \textbf{Question for the room:} ``Which rule do people break most often?'' Usually it is rule 4, because it is so convenient to copy the whole folder.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Pack the tower}{An image holds the code\\ and all that it needs.}
+    \remembercard{1}{0}{2}{cBlue}{One shared kernel}{Light and fast, but the\\ wall is thinner.}
+    \remembercard{2}{0}{3}{cOrange}{Order matters}{What changes often\\ comes last.}
+    \remembercard{0}{1}{4}{cOrange}{Hidden is not gone}{Finished layers keep\\ files and passwords.}
+    \remembercard{1}{1}{5}{cTeal}{Keep data outside}{A deleted container takes\\ its files with it.}
+    \remembercard{2}{1}{6}{cTeal}{Fix every version}{Or the next build gives\\ you something else.}
+  \end{canvas}
+  \punch{A container is an \textbf{ordinary program}, packed together with \textbf{its environment}.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} draw a virtual machine and a container and mark the kernel. Say which layers are built again after a change. Explain why a deleted file still takes space. Choose between a virtual environment, a container and a virtual machine.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: one lab, seven chapters}{The lab runs in the browser and needs no Docker. Click a row to open its first chapter.}
+  \slide{notebooks}\details{lookup}
+  \begin{canvas}{4.2}
+    \nbrowc[cBlue]{0}{Read}{\repofile{19_containers_docker/why-containers.md}}{Why containers}{the problem, the history, the limits}{45 to 60 min}
+    \nbrowc[cOrange]{-0.71}{Read}{\repofile{19_containers_docker/images-and-layers.md}}{Layers and internals}{images, namespaces, limits}{2 to 3 hours}
+    \nbrowc[cOrange]{-1.42}{Lab 1}{\colab{19_containers_docker/lab01_container_anatomy.ipynb}}{Container anatomy}{rebuild the core of Docker in Python}{60 min}
+    \nbrowc[cTeal]{-2.13}{Read}{\repofile{19_containers_docker/dockerfiles-for-data-science.md}}{Dockerfiles, volumes}{recipes for AI, data, networks}{1.5 to 2 hours}
+    \nbrowc[cNavy]{-2.84}{Read}{\repofile{19_containers_docker/ecosystem.md}}{Ecosystem, exercises}{Podman, Kubernetes, practice}{1.5 to 2 hours}
+    \nbrowc[cGray]{-3.55}{Quiz}{\colab{quizzes/quiz_19_containers_docker.ipynb}}{Check yourself}{five questions, best a few days later}{10 min}
+  \end{canvas}
+  \punch{\textbf{For next time:} read \emph{Why containers}, then do Lab 1, sections 1 to 4.}
+  \note{\textbf{About 2 minutes.} Open Lab 1 and show section 4: the same recipe as on slide \aidalecno{order}, and a table that says which lines are reused.\par
+  \textbf{Homework until next time:} the chapter Why containers, then Lab 1, sections 1 to 4, with the two short exercises. After this lecture, sections 1 to 4 need no other chapter. If you have a computer with Docker, you can try the real commands next to it.\par
+  \textbf{Everything else} can follow in small portions, in the order of the slide. Seven to nine hours for the whole module are realistic.\par
+  \textbf{Outlook:} Module 14 takes these ideas to a real server. Both modules can be read in any order.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Lab 1 and rebuild the core of Docker yourself.}{19_containers_docker}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Think of a program that caused trouble on another computer in your last job. Which floor of the tower was missing?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faBox}{Why containers?}{history, virtual machines, Docker and its relatives}
+  \appcard{cOrange}{7.5}{0}{B}{\faLayerGroup}{A stack of layers}{fingerprints, file system, cache, better recipes}
+  \appcard{cTeal}{0}{-2.6}{C}{\faPlay}{Run it, use it}{inside docker run, limits, data, networks, GPU}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{commands, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the numbers come from:} the seven chapters and Lab 1. Sizes of images and versions change over time. They are as of December 2026. The Python listing was run. The Dockerfiles and the shell commands follow the chapters.}
+
+% ==================================================================
+\appsection[cBlue]{\faBox}{Why containers?}{history, virtual machines, Docker and its relatives}
+
+% ------------------------------------------------------------------
+\begin{frame}{Forty years in five steps}{Containers are much older than Docker}
+  \app{history}{flow}
+  \begin{canvas}{3.1}
+    \draw[cBlue!40,line width=2.6pt,-{Stealth[length=9pt]}] (0.2,-0.95) -- (14.6,-0.95);
+    \foreach \i/\y/\n/\t in {0/1979/{\ttfamily chroot}/{a program sees\\ only one folder},1/2000/Jails (FreeBSD)/{also its own programs\\ and its own network},2/2008/LXC (Linux)/{all walls in one tool,\\ made for specialists},3/2013/Docker/{the image, the recipe\\ and the warehouse},4/2015/OCI/{an open standard\\ for images}}{
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=cBlue] at (1.4+\i*2.95,-0.4) {\y};
+      \node[circle,fill=cBlue,minimum size=0.42cm,inner sep=0pt] at (1.4+\i*2.95,-0.95) {};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (1.4+\i*2.95,-1.72) {\n};
+      \node[anchor=north,align=center,inner sep=0pt,font=\footnotesize,text=cGray] at (1.4+\i*2.95,-1.95) {\strut\t};}
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{his}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What did Docker add?]
+        \footnotesize Not the walls: Linux already had them. Docker added the image, the Dockerfile and the registry, a warehouse where people share images.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Why the standard matters]
+        \footnotesize An image that was built with Docker also runs with Podman or Kubernetes. So a company does not depend on one supplier.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{The technology was ready in 2008. The simple way to pack and share made it successful.}
+  \source{Chapter 2 (Why containers), section 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Walk along the line. Each step hides one more part of the computer from the program.\par
+  \textbf{The one point for business students:} LXC could do almost everything that Docker can do, five years earlier. Hardly anybody used it, because there was no easy way to pack, name and share an environment. The better logistics won.\par
+  \textbf{Question for the room:} ``Which invention in transport is similar?'' The steel container for ships. The box itself is simple. The standard and the cranes changed world trade.\par
+  \textbf{Good to know:} OCI means Open Container Initiative.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Virtual machine and container, line by line}
+  \app{vmtable}{vm}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{5.3cm}Y@{}}
+    \toprule
+     & \textbf{Virtual machine} & \textbf{Container} \\
+    \midrule
+    The wall is made of & virtual hardware and its own kernel & functions of the shared kernel \\
+    ``Start'' means & boot an operating system & start a program \\
+    Time to start & seconds to minutes & milliseconds \\
+    Space on the disk & gigabytes & megabytes, at most about 10 GB \\
+    On one computer & tens & hundreds to thousands \\
+    Other operating system? & \yesmark\enspace for example Windows on Linux & \nomark\enspace Linux containers need Linux \\
+    Strength of the wall & very strong & good, but all share one kernel \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{3pt}
+  \begin{warnbox}[\strut On your own laptop it is a mixture]
+    \footnotesize macOS and Windows have no Linux kernel. Docker Desktop therefore runs one hidden virtual machine with Linux. All containers live in it and share its fixed amount of memory.
+  \end{warnbox}
+  \takeaway{Code from strangers belongs in a virtual machine, or in a container inside one.}
+  \source{Chapter 2 (Why containers), sections 3 and 4, and Chapter 4 (Container internals), section 6}
+  \note{\textbf{About 2 minutes, only if somebody asks.} All lines of the table follow from the first one. A virtual machine brings its own kernel, a container does not.\par
+  \textbf{Question for the room:} ``Your container on the laptop is killed at 8 GB, although the laptop has 32 GB. Why?'' The limit is the memory of the hidden virtual machine. You can raise it in the settings of Docker Desktop.\par
+  \textbf{Good to know:} on a Linux server there is no hidden machine. So the same image can be faster there, especially with many small files.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Docker, Podman, Kubernetes: who does what?}{All of them use the same kind of image}
+  \app{tools}{wrongtool}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}L{2.3cm}YL{5.6cm}@{}}
+    \toprule
+    \textbf{Tool} & \textbf{What it does} & \textbf{Where you meet it} \\
+    \midrule
+    Docker & builds, runs and shares containers & your laptop, one server \\
+    Podman & almost the same commands, but no service that runs as administrator & Linux from Red Hat, strict security rules \\
+    Apptainer & runs containers without administrator rights & supercomputers of universities \\
+    Kubernetes & keeps containers running on many computers & large platforms, cloud providers \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{tool}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Do you need Kubernetes?]
+        \footnotesize Usually not. One server with Docker Compose (Module 14) restarts crashed programs too. Think again when one computer is no longer enough, or when the service must survive its failure.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Docker Desktop has a licence]
+        \footnotesize Free for personal use, for education, and for companies with fewer than 250 employees \emph{and} less than 10 million dollars revenue. Others pay. Docker Engine on Linux is free (as of December 2026).
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Chapter 7 (Ecosystem), sections 1 and 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} You are learning an open format. The image that you build with Docker runs with all four tools. Apptainer converts it first.\par
+  \textbf{Kubernetes} is the word that students know from job advertisements. A good comparison from the chapter: Docker Compose is a thermostat for one flat. Kubernetes is the control system of an airport, with its own staff.\par
+  \textbf{Question for the room:} ``Three people serve one model from one server. A new manager wants Kubernetes. What do you say?'' Not now. Ask which problem it would solve.\par
+  \textbf{The licence} is worth a sentence: many companies found out late that they have to pay.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faLayerGroup}{A stack of layers}{fingerprints, file system, cache, better recipes}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Tag and digest: the name and the fingerprint}{The fingerprint is calculated from the content of the image}
+  \app{digest}{name}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+\begin{lstlisting}[language=Python]
+import hashlib, json
+
+def digest(obj):
+    data = json.dumps(obj, sort_keys=True).encode()
+    number = hashlib.sha256(data).hexdigest()
+    return "sha256:" + number[:12]
+
+old = {"requirements.txt": "fastapi==0.111\n"}
+new = {"requirements.txt": "fastapi==0.112\n"}
+print(digest(old))      # sha256:76a49aa3073e
+print(digest(old))      # sha256:76a49aa3073e
+print(digest(new))      # sha256:2e297ba78ad5
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.36}
+      \begin{tabularx}{\textwidth}{@{}L{1.55cm}YL{2.45cm}@{}}
+        \toprule
+         & \textbf{Tag} & \textbf{Digest} \\
+        \midrule
+        what it is & a name, it can move & a number from the content \\
+        like in Git & a branch & a commit \\
+        load twice & may differ & never differs \\
+        good for & people & audits, servers \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \vspace{1pt}
+  \begin{infobox}[\strut What the digest is good for]
+    \footnotesize Docker notices a damaged download. And if you write it down, you know later which image you used.
+  \end{infobox}
+  \takeaway{The name is for people, the digest for safety: \cmd{\footnotesize python:3.12-slim@sha256:6f78...}}
+  % listing run with Python 3.12: gives the digests of the two layers deps:latest in Lab 1, section 1
+  \source{Lab 1, section 1, slightly shortened, and Chapter 3 (Images and layers), section 4}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The same input gives the same fingerprint, on every computer in the world. One changed character, 111 to 112, gives a completely different one. These are the two layers from Lab 1. The lab shows 12 characters, real digests have 64.\par
+  \textbf{Question for the room:} ``Why is the tag \texttt{latest} dangerous on a server?'' Two servers can load two different programs under the same name, and nobody sees it.\par
+  \textbf{Good to know:} \texttt{docker images --digests} shows the digests of your images.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How the sheets become one file system}{A container after three actions: write a log, change \texttt{main.py}, delete the welcome text}
+  \app{overlay}{layers}
+  \begin{canvas}{3.4}
+    \foreach \x/\w/\t in {3.45/2.75/the container's layer,6.35/2.35/your code,8.85/2.35/the base}{
+      \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cGray] at (\x+\w/2,-0.2) {\t};}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cOrange] at (13.2,-0.2) {the program sees};
+    \foreach \i/\f in {0/{/etc/os-release},1/{/tmp/run.log},2/{/app/main.py},3/{/etc/motd}}{
+      \fill[cGrayL,rounded corners=4pt] (0,-0.42-\i*0.75) rectangle ++(14.7,-0.66);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\footnotesize] at (0.25,-0.83-\i*0.75) {\f};
+      \draw[barr,line width=1.3pt] (11.3,-0.75-\i*0.75) -- ++(0.5,0);}
+    \foreach \i/\x/\w/\c/\t in {0/8.85/2.35/cOrange!45/Debian 13,1/3.45/2.75/cOrange!25/new file,2/3.45/2.75/cOrange!25/changed copy,2/6.35/2.35/cOrange!45/original,3/8.85/2.35/cOrange!45/welcome text,0/11.9/2.6/white/Debian 13,1/11.9/2.6/white/new file,2/11.9/2.6/white/changed copy}{
+      \fill[\c,rounded corners=3pt] (\x,-0.49-\i*0.75) rectangle ++(\w,-0.52);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize] at (\x+\w/2,-0.83-\i*0.75) {\t};}
+    \draw[cGray,dashed,line width=0.9pt,rounded corners=3pt,fill=white] (3.45,-2.74) rectangle ++(2.75,-0.52);
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (4.825,-3.08) {cover (whiteout)};
+    \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cRed] at (13.2,-3.08) {no file};
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{ovl}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut One rule for every read]
+        \footnotesize Search from left to right: from the top sheet down to the base. The first hit counts. A cover ends the search.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Careful with large files]
+        \footnotesize A change copies the \emph{whole} file to the top first. In the lab, one extra byte copies 2,000,001 bytes. Databases and models belong in a volume (\applink{mounts}).
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{\cmd{\footnotesize docker diff} lists the first column: \cmd{A} for added, \cmd{C} for changed, \cmd{D} for deleted.}
+  \source{Lab 1, section 5. Linux calls this file system OverlayFS}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the table line by line. The first file is untouched, so it comes from the base. The log file is new and lies in the layer of the container. \texttt{main.py} was changed: a copy lies on top, and the original below is still there. The welcome text was deleted: a cover hides it.\par
+  \textbf{Question for the room:} ``What is left of this when the container is deleted?'' The first column disappears. The other two columns are the image, and they have not changed.\par
+  \textbf{Good to know:} in the lab you write this search yourself, in about 20 lines.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{When does Docker build a line again?}{Four different changes to the same recipe}
+  \app{cache}{order}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.70\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.3}
+      \newcommand{\ag}{{\color{cOrange}\faRedo}}%
+      \begin{tabular}{@{}l@{\hspace{5pt}}c@{\hspace{8pt}}c@{\hspace{8pt}}c@{\hspace{8pt}}c@{}}
+        \toprule
+        \textbf{You change} & \textbf{your} & \textbf{package} & \cmd{ENV} & \textbf{file} \\[-3pt]
+         & \textbf{code} & \textbf{list} & \textbf{line} & \textbf{date} \\
+        \midrule
+        \cmd{FROM python:3.12-slim} & \yesmark & \yesmark & \yesmark & \yesmark \\
+        \cmd{ENV LOG\_LEVEL=debug} & \yesmark & \yesmark & \ag & \yesmark \\
+        \cmd{WORKDIR /app} & \yesmark & \yesmark & \ag & \yesmark \\
+        \cmd{COPY requirements.txt .} & \yesmark & \ag & \ag & \yesmark \\
+        \cmd{RUN pip install -r requirements.txt} & \yesmark & \ag & \ag & \yesmark \\
+        \cmd{COPY src/ ./src/} & \ag & \ag & \ag & \yesmark \\
+        \cmd{CMD ["python", "src/train.py"]} & \ag & \ag & \ag & \yesmark \\
+        \bottomrule
+      \end{tabular}\par\vspace{5pt}
+      {\yesmark\ reused\hspace{18pt}\ag\ built again\par}
+    \end{column}
+    \begin{column}{0.28\textwidth}
+      \begin{infobox}[\strut What Docker compares]
+        \footnotesize
+        \iconitem{\color{accent}\bfseries 1}{the layer below}\vspace{2pt}
+        \iconitem{\color{accent}\bfseries 2}{the text of the line}\vspace{2pt}
+        \iconitem{\color{accent}\bfseries 3}{for \cmd{COPY}: the content of the files, not their date}
+      \end{infobox}
+      \begin{warnbox}[\strut What it does not see]
+        \footnotesize A newer version of a package. The text of the line \cmd{pip install pandas} is still the same.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Find the first line that changes. Everything below it is built again.}
+  % table checked with build() of Lab 1 (four builds with one changed input each)
+  \source{Chapter 8 (Exercises), exercise 2.3, and Chapter 3 (Images and layers), section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Go through the columns from left to right. The third one is the trap: somebody changes a harmless setting at the top, and the long installation runs again. So put settings that change often below the installation.\par
+  \textbf{Question for the room:} ``Where would you put a line that changes every day?'' As far down as possible.\par
+  \textbf{Good to know:} the newest builder can sometimes reuse the two cheap lines in the third column. The expensive installation runs again in any case. With \texttt{docker build --no-cache} you force Docker to build everything.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Two stages: a workshop and a showroom}{Tools that you need only for building do not have to travel with the image}
+  \app{multistage}{deleted}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.575\textwidth}
+\begin{lstlisting}[language=Dockerfile]
+# Stage 1: the workshop, with compilers
+FROM python:3.12 AS builder
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+# Stage 2: the showroom, only the result
+FROM python:3.12-slim
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY src/ ./src/
+CMD ["python", "-m", "src.serve"]
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.395\textwidth}
+      \begin{card}[cGray]{\faTools\ \ The workshop}
+        \footnotesize The full image with compilers, about 1~GB. It stays behind.
+      \end{card}
+      \vspace{1pt}
+      \begin{card}[cGreen]{\faStore\ \ The showroom}
+        \footnotesize The slim image, about 120 MB, plus the packages and your code.
+      \end{card}
+      \vspace{1pt}
+      \begin{card}[cOrange]{\faExclamationTriangle\ \ One trap}
+        \footnotesize System libraries, for example \cmd{libpq5}, must be installed in stage 2 again.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{What is never copied into the last stage does not have to be deleted there.}
+  \source{Chapter 5 (Dockerfiles for data science), section 4, without the cache line}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A recipe may contain several \texttt{FROM} lines. Only the last part becomes the finished image. The line with \texttt{--from=builder} fetches the result from the workshop.\par
+  \textbf{The one point:} this solves the problem of slide \aidalecno{deleted} at its root. Nothing has to be hidden, because it was never there.\par
+  \textbf{Question for the room:} ``Why is a smaller image also a safer image?'' An attacker who gets in finds no compiler and no tools, and there is less software with possible holes.\par
+  \textbf{Good to know:} the library in the orange box is the one that was missing on slide \aidalecno{hook}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A recipe before and after}{Exercise 4.2 of the module: find the mistakes}
+  \app{dockerfile}{rules}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      {\small\bfseries\color{cRed}\strut\faTimes\ \ Before\par}
+\begin{lstlisting}[language=Dockerfile]
+FROM python:latest
+COPY . .
+RUN pip install torch transformers pandas
+RUN rm -rf /root/.cache/pip
+ENV HF_TOKEN=hf_abcdef123456
+COPY model.pt /model.pt
+CMD python serve.py
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      {\small\bfseries\color{cGreen}\strut\faCheck\ \ After\par}
+\begin{lstlisting}[language=Dockerfile]
+FROM python:3.12-slim@sha256:6f78...
+RUN useradd appuser
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY serve.py .
+USER appuser
+CMD ["python", "serve.py"]
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \vspace{1pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.04}
+  \begin{tabularx}{\textwidth}{@{}L{5.4cm}Y@{}}
+    \toprule
+    \textbf{Mistake} & \textbf{What happens} \\
+    \midrule
+    \cmd{latest}, packages without versions & another environment with every new build \\
+    code before packages & every change of the code installs everything again \\
+    \cmd{rm} in a line of its own & the files stay in the layer of the line before \\
+    a password in the image & everybody who has the image can read it \\
+    a model in the image & with 5 GB, every update of the model sends 5 GB again \\
+    no user & the program runs as administrator \\
+    \bottomrule
+  \end{tabularx}
+  \source{Chapter 8 (Exercises), exercise 4.2. ``After'' was written for this slide. Use the full digest, it has 64 characters}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Show only the left side first and let the students search. There are more than six mistakes, so everybody finds one.\par
+  \textbf{Where did the password and the model go?} The password is given at the start, with \texttt{docker run -e HF\_TOKEN} or \texttt{--env-file}. The model is loaded at the start or lies in a volume.\par
+  \textbf{Question for the room:} ``Which mistake costs money, and which one costs trust?'' The large image costs time and storage. The password costs trust.\par
+  \textbf{Good to know:} a file called \texttt{.dockerignore} lists what may never be copied: \texttt{data/}, \texttt{models/}, \texttt{.env}.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faPlay}{Run it, use it}{inside docker run, limits, data, networks, GPU}
+
+% ------------------------------------------------------------------
+\begin{frame}{Who does the work behind \texttt{docker run}?}{Five programs pass the job along, and then yours is running}
+  \app{chain}{run}
+  \begin{canvas}{3.0}
+    \foreach \i/\c/\n/\t in {0/cGray/docker/{takes your\\ command},1/cGray/dockerd/{images, volumes,\\ networks},2/cGray/containerd/{starts, stops,\\ supervises},3/cTeal/shim/{one for every\\ container, stays},4/cGray/runc/{builds the walls,\\ then leaves},5/cTeal/your program/{the container}}{
+      \node[bigs=\c,minimum width=2.13cm,minimum height=0.95cm,inner xsep=2pt,font=\footnotesize\bfseries] (c\i) at (1.065+\i*2.514,-0.55) {\strut\n};
+      \node[anchor=north,align=center,inner sep=0pt,font=\footnotesize,text=cGray] at (1.065+\i*2.514,-1.25) {\strut\t};}
+    \foreach \a/\b in {0/1,1/2,2/3,3/4,4/5}{\draw[barr,line width=1.4pt] (c\a.east) -- (c\b.west);}
+    \fill[cTeal] (4.2,-2.62) circle (0.11); \node[anchor=west,inner sep=0pt,font=\footnotesize] at (4.45,-2.62) {\strut belongs to this one container and runs as long as it does};
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{chn}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What is a container, then?]
+        \footnotesize An ordinary program. The kernel shows it a small world (\applink{namespaces}) and gives it a budget (\applink{limits}). There is no second operating system behind it.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Careful on a shared server]
+        \footnotesize Whoever may use Docker can do everything on this computer, because \cmd{dockerd} works as administrator. Give this right only to people you trust.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Kubernetes uses \cmd{\footnotesize containerd} directly. That is why it does not need Docker.}
+  \source{Chapter 4 (Container internals), section 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Follow the arrows. Every program does one small job and gives the rest to the next one. The last tool, \texttt{runc}, asks the kernel for the walls, starts your program and then leaves.\par
+  \textbf{A comparison from the chapter:} a restaurant. You tell the waiter, the waiter tells the kitchen manager, and a cook follows the standard recipe.\par
+  \textbf{Question for the room:} ``Why is it good that the parts are separate?'' You can exchange one of them. Podman and Kubernetes use the same last step.\par
+  \textbf{Good to know:} the full name of the helper is \texttt{containerd-shim}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Six walls, and what each of them hides}{The technical word for such a wall is \emph{namespace}}
+  \app{namespaces}{inside}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabularx}{\textwidth}{@{}L{1.2cm}L{5.3cm}Y@{}}
+    \toprule
+    \textbf{Name} & \textbf{The container has its own ...} & \textbf{Where you notice it} \\
+    \midrule
+    \cmd{pid} & list of programs, starting with number 1 & \cmd{ps aux} shows two programs instead of hundreds \\
+    \cmd{net} & network card, address and ports & five containers can all use port 8000 inside \\
+    \cmd{mnt} & tree of folders & \cmd{ls /} shows the files of the image \\
+    \cmd{uts} & computer name & \cmd{hostname} shows a random name \\
+    \cmd{ipc} & shared memory, only 64 MB & PyTorch stops with a \cmd{bus error}. Help: \cmd{--shm-size=2g} \\
+    \cmd{user} & user numbers (only if you switch it on) & administrator inside, ordinary user outside \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{ns}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The computer sees everything]
+        \footnotesize The container sees only its own programs. The computer sees all of them, for example with \cmd{docker top train}.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut One thing has no wall]
+        \footnotesize The kernel. \cmd{uname -r} shows the version of the computer. A hole in the kernel is therefore a danger for all containers.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Namespaces decide what a program can \textbf{see}. Limits decide what it can \textbf{use}.}
+  \source{Chapter 4 (Container internals), sections 1 and 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first five walls are built for every container. The sixth, the user numbers, is optional.\par
+  \textbf{A picture from the chapter:} a theatre set. The actor sees a complete room with walls and a door. But all stages stand in the same building, and this building is the kernel.\par
+  \textbf{Question for the room:} ``In the lab, the training program has number 1 inside and number 104 outside. Which one is right?'' Both. It is one program with two descriptions.\par
+  \textbf{For people who train models:} remember the line with \texttt{ipc}. The error message does not say what is missing.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Limits: what you write and what happens}{The technical word for the budget is \emph{cgroup}, short for control group}
+  \app{limits}{budget}
+\begin{lstlisting}[language={}]
+docker run -d --name train --memory=4g --memory-swap=4g --cpus=2.0 my-training-image
+docker inspect --format '{{.State.ExitCode}} {{.State.OOMKilled}}' train       # 137 true
+\end{lstlisting}
+  \vspace{4pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabularx}{\textwidth}{@{}L{3.7cm}L{4.9cm}Y@{}}
+    \toprule
+    \textbf{Option} & \textbf{Meaning} & \textbf{At the limit} \\
+    \midrule
+    \cmd{--memory=4g} & at most 4 GB of memory & the program is killed \\
+    \cmd{--memory-swap=4g} & no extra memory on the disk & without it, Docker may allow 4 GB more \\
+    \cmd{--cpus=2.0} & the time of two processor cores & the program gets slower \\
+    \cmd{--pids-limit=200} & at most 200 processes and threads & no new one can start \\
+    (nothing) & no limit at all & it may take the whole computer \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{5pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{lim}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut How to read 137]
+        \footnotesize 137 = 128 + 9. The 9 is the signal ``kill''. Use smaller batches or raise the limit.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A wrong measurement]
+        \footnotesize Inside, Python often reports the memory of the whole computer, not the limit.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Chapter 4 (Container internals), section 4. The shell output is not from a run, it follows the chapter}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first command starts a training with a budget. The second one asks afterwards why it stopped. ``OOM'' means out of memory.\par
+  \textbf{Question for the room:} ``Your laptop has 32 GB, you set no limit, and the container is killed at 16 GB. Why?'' On a Mac or on Windows, all containers live in a hidden virtual machine. Its memory is the real limit.\par
+  \textbf{Good to know:} the exercises contain a safe experiment. A small program tries to reserve 400 MB with a limit of 256 MB, and the exit code is 137.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Two kinds of shelf: your folder or a volume}{Both lie outside the container and survive when it is deleted}
+  \app{mounts}{data}
+\begin{lstlisting}[language={}]
+# your own folder: things that you edit
+docker run -v "$PWD":/home/jovyan/work -p 127.0.0.1:8888:8888 quay.io/jupyter/scipy-notebook
+
+# a volume: things that a service owns
+docker run -v pgdata:/var/lib/postgresql/data -e POSTGRES_PASSWORD=app postgres:16-alpine
+
+# read only: data that no program may change
+docker run -v "$PWD/data":/data:ro my-training-image
+\end{lstlisting}
+  \vspace{3pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \begin{tabularx}{\textwidth}{@{}L{3.7cm}YL{5.2cm}@{}}
+    \toprule
+     & \textbf{Your folder (bind mount)} & \textbf{Volume} \\
+    \midrule
+    Left of the colon & a path, for example \cmd{"\$PWD"} & a name, for example \cmd{pgdata} \\
+    Who looks after it & you & Docker \\
+    Good for & notebooks, code, data sets & databases, downloaded models \\
+    Speed on Mac and Windows & slow with many small files & fast \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Mount the folder that \textbf{you} edit. Use a volume for what a \textbf{service} owns.}
+  \source{Chapter 6 (Volumes and networking), sections 2 and 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the option \texttt{-v} as ``outside, colon, inside''. \texttt{\$PWD} is the folder in which you are at the moment.\par
+  \textbf{Question for the room:} ``Your data set has 20 GB and lies on the server. Which kind do you choose?'' Your folder, with \texttt{:ro} at the end. Then a faulty program cannot destroy it.\par
+  \textbf{A trap:} with your own folder, you see only your files at this place. If the image had files there, they are hidden.\par
+  \textbf{Another trap:} \texttt{docker compose down -v} deletes the volumes. The \texttt{-v} means something else here.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Two containers in one private network}{The web service finds the database by its name}
+  \app{network}{doors}
+\begin{lstlisting}[language={}]
+docker network create mlnet
+docker run -d --name db  --network mlnet -v pgdata:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD=app postgres:16-alpine
+docker run -d --name api --network mlnet -p 8000:8000 my-model-api
+\end{lstlisting}
+  \vspace{-2pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{4.4cm}Y@{}}
+    \toprule
+    \textbf{From} & \textbf{To} & \textbf{Address} \\
+    \midrule
+    your browser & the web service & \cmd{http://localhost:8000} \\
+    the web service & the database & \cmd{db:5432} \\
+    a container & a program on your computer & \cmd{host.docker.internal} (Mac, Windows) \\
+    the internet & the database & none: it has no door \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \begin{warnbox}[\strut The word \cmd{localhost}]
+    \footnotesize Inside a container, \cmd{localhost} means this container itself. It never means your computer or a neighbour.
+  \end{warnbox}
+  \takeaway{Always create a network of your own. In the standard network, names do not work.}
+  \source{Chapter 6 (Volumes and networking), sections 3 and 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first line creates the private network. The next two start the database and the web service in it. Only the web service has the option \texttt{-p}.\par
+  \textbf{Read} \texttt{-p 8000:8000} \textbf{as:} number outside, colon, number inside.\par
+  \textbf{Question for the room:} ``Two web services both want number 8000 outside. What happens?'' The second one gets an error. Change the left number, for example \texttt{-p 8001:8000}.\par
+  \textbf{Good to know:} on Linux, \texttt{host.docker.internal} needs the option \texttt{--add-host=host.docker.internal:host-gateway}. Docker Compose writes everything in one file and creates the network by itself, see Module 14.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The graphics card: which part belongs where?}{\texttt{docker run -{}-gpus all my-training-image}}
+  \app{gpu}{rules}
+  \begin{columns}[T,onlytextwidth]\eqboxes{gpua}%
+    \begin{column}{0.4755\textwidth}
+      \begin{graybox}[\strut\faServer\ \ On the computer, once]
+        \footnotesize the driver of the graphics card\\ the NVIDIA Container Toolkit (the adapter)
+      \end{graybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut\faBox\ \ In the image, for every project]
+        \footnotesize the CUDA libraries in the version you choose\\ PyTorch and the other packages
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{4pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}L{6.5cm}L{1.7cm}Y@{}}
+    \toprule
+    \textbf{Base image} & \textbf{Size} & \textbf{Good for} \\
+    \midrule
+    \cmd{python:3.12-slim} & 120 MB & the normal choice \\
+    \cmd{python:3.12} & 1 GB & packages that need a compiler \\
+    \cmd{nvidia/cuda:12.9.2-runtime-ubuntu24.04} & 4 GB & GPU, with your own choice of packages \\
+    \cmd{pytorch/pytorch:2.16.0-...-runtime} & 7 GB & GPU, everything is included \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{gpub}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut No graphics card?]
+        \footnotesize Install the CPU version of PyTorch. This saves about 2.5~GB of CUDA libraries.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Old driver?]
+        \footnotesize It limits the CUDA version in the image. The command \cmd{nvidia-smi} shows the maximum.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Chapter 5 (Dockerfiles for data science), sections 1 and 6. Sizes are rounded, as of December 2026}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A graphics card is a device, and the kernel of the computer controls it. So the driver stays outside. Everything above the driver travels in the image.\par
+  \textbf{The advantage:} one server can run a project with an old and one with a new CUDA version next to each other.\par
+  \textbf{Question for the room:} ``Your colleague gets the message that no GPU was found, but the card works outside. What do you check first?'' Whether \texttt{-{}-gpus all} was written in the command.\par
+  \textbf{Good to know:} the address for the CPU version is in Chapter 5, section 6.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{commands, glossary, eight questions}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which command answers which question?}{A small first-aid kit. \texttt{api} is the name of the container}
+  \app{lookup}{notebooks}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}L{5.3cm}L{6.0cm}Y@{}}
+    \toprule
+    \textbf{Question} & \textbf{Command} & \textbf{More on} \\
+    \midrule
+    What is running? & \cmd{docker ps} (\cmd{-a}: also stopped ones) & \applink{chain} \\
+    What did the program print? & \cmd{docker logs api} & \applink{chain} \\
+    Why did it stop? & \cmd{docker inspect api} & \applink{limits} \\
+    What did it change in the files? & \cmd{docker diff api} & \applink{overlay} \\
+    I want to look inside. & \cmd{docker exec -it api bash} & \applink{namespaces} \\
+    Which layers does an image have? & \cmd{docker history python:3.12-slim} & \applink{cache} \\
+    Which fingerprint does it have? & \cmd{docker images --digests} & \applink{digest} \\
+    What fills my disk? & \cmd{docker system df} & \applink{multistage} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{5pt}
+  \begin{warnbox}[\strut Two commands that delete]
+    \footnotesize \cmd{docker rm api} deletes the container and everything that was saved only inside it. \cmd{docker system prune} deletes all stopped containers and unused data. Read the question before you type \cmd{y}.
+  \end{warnbox}
+  \source{Chapters 3 to 6 and Module 14 (docker.md, troubleshooting.md). Not run for these slides}
+  \note{\textbf{For self-study.} Put this page next to the keyboard when you work with Docker for the first time.\par
+  \textbf{In class:} describe a problem and let the students choose the command. ``The web service answers, but the numbers are wrong.'' First the logs, then look inside.\par
+  \textbf{Good to know:} \texttt{docker exec} does not log in to another computer. It starts one more program inside the same walls. When the container ends, this program ends too.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Twelve words you should be able to explain}{The label on the right leads to the slide with more details}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Build cache}{Finished layers that Docker uses again.}{\applink{cache}}}
+          {\term{Kernel}{The core of the operating system.}{\applink{vmtable}}}
+  \vfill
+  \pairrow{\term{cgroup}{The budget of a container: memory, processor.}{\applink{limits}}}
+          {\term{Layer}{One sheet of an image. It never changes.}{\applink{overlay}}}
+  \vfill
+  \pairrow{\term{Container}{A running program with its own view and budget.}{\applink{chain}}}
+          {\term{Namespace}{A wall that hides the rest of the computer.}{\applink{namespaces}}}
+  \vfill
+  \pairrow{\term{Digest}{The fingerprint, calculated from the content.}{\applink{digest}}}
+          {\term{Port}{A numbered door for network traffic.}{\applink{network}}}
+  \vfill
+  \pairrow{\term{Dockerfile}{The recipe, a text file.}{\applink{dockerfile}}}
+          {\term{Registry}{A warehouse for images, for example Docker Hub.}{\applink{history}}}
+  \vfill
+  \pairrow{\term{Image}{The frozen package from which containers start.}{\applink{overlay}}}
+          {\term{Volume}{A shelf outside the container for its data.}{\applink{mounts}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} image and container. The image is the frozen package, the container is the running program. From one image you can start as many containers as you like.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{A program runs on your laptop and fails on the server. Name three things that can be different.}}
+          {\question{5}{You save a password with \cmd{COPY} and delete it in the next line. Is it gone?}}
+  \pairline
+  \pairrow{\question{2}{What do two containers on the same computer share that two virtual machines do not share?}}
+          {\question{6}{The auditors ask which version was running last year. Tag or digest?}}
+  \pairline
+  \pairrow{\question{3}{You only want to try pandas on your own laptop. Container or virtual environment?}}
+          {\question{7}{Your training stops without a message, exit code 137. What has happened?}}
+  \pairline
+  \pairrow{\question{4}{You add one package to the list. Which lines on slide \aidalecno{order}, right side, are built again?}}
+          {\question{8}{Where do you save your notebooks when Jupyter runs in a container?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``It is not gone, because a finished layer never changes'' is better than ``not gone''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{For example the Python version, a system library, the operating system.}{\leclink{tower}}}
+          {\answer{5}{No. It is hidden, but it stays in the layer below. Change the password.}{\applink{overlay}}}
+  \pairline
+  \pairrow{\answer{2}{The kernel, the core of the operating system.}{\applink{vmtable}}}
+          {\answer{6}{The digest. A tag can stand for another version today.}{\applink{digest}}}
+  \pairline
+  \pairrow{\answer{3}{A virtual environment. It is the smallest tool that solves the problem.}{\leclink{wrongtool}}}
+          {\answer{7}{It was killed, probably because of its memory. \cmd{OOMKilled} tells you.}{\applink{limits}}}
+  \pairline
+  \pairrow{\answer{4}{Three: the copy of the list, the installation, and the copy of the code.}{\applink{cache}}}
+          {\answer{8}{In a folder of your computer that is mounted into the container.}{\applink{mounts}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 4 is the best one for a discussion.} The base stays, because the first line has not changed. Everything from the package list downwards is built again, and this time it is necessary.\par
+  \textbf{A follow-up to question 5:} ``Where does the password belong, then?'' It is given to the container at the start, or it comes from a safe for passwords.}
+\end{frame}
+
+\end{document}

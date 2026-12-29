@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Django](../17_django/)  ·  [🏠 Course home](../README.md)  ·  [Containers & Docker ▶](../19_containers_docker/)
 
+> 🎓  **Lecture slides:** [Which Change Did It? Evaluating AI Systems](../course_slides/module_18_compound_ai_evaluation.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Learn to answer the question every AI team eventually faces: *we changed the pipeline and quality moved — **which change actually did it, and is the difference real?*** The tool for that question is a century of **design of experiments** (factorial designs, replication, mixed-effects models) pointed at compound AI systems — and **[CAFE](https://github.com/fabian-lu/Cafe)** (*Compound-AI Factorial Evaluation*, [cafe-ai.de](https://cafe-ai.de)), the open-source library that packages the whole workflow: factorial designs over your pipeline's knobs, an LLM-judge layer, scale-correct statistical attribution, cost/quality Pareto frontiers, and a self-hostable web platform.
 
 **Estimated time:** 1.5–2 hours for the lesson notebook, plus 60–75 minutes for the hands-on lab.

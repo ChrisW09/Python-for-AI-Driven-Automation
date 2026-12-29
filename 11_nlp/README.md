@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Agents, Tools & MCP](../10_agents_tools_mcp/)  ·  [🏠 Course home](../README.md)  ·  [DeepTab ▶](../12_deeptab/)
 
+> 🎓  **Lecture slides:** [Language as Data: Topics and Sentiment](../course_slides/module_11_nlp.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Turn unstructured text — reviews, support tickets, survey verbatims, social posts — into structure you can act on. Discover *what* people are talking about (**topic modeling**) and *how they feel* about it (**sentiment analysis**), using the libraries practitioners actually reach for.
 
 **Estimated time:** 2–4 hours.

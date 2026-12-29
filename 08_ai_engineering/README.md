@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Industry Applications](../07_industry_applications/)  ·  [🏠 Course home](../README.md)  ·  [Building AI POCs ▶](../09_building_ai_pocs/)
 
+> 🎓  **Lecture slides:** [AI Engineering](../course_slides/module_08_ai_engineering.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Use LLMs from Python as engineered, observable, evaluated components — not as magic. By the end of this module you can build, test, and ship an AI feature.
 
 **Estimated time:** 8–10 hours.

@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Production](../13_production/)  ·  [🏠 Course home](../README.md)  ·  [Capstones ▶](../15_capstones/)
 
+> 🎓  **Lecture slides:** [CI/CD and Deployment](../course_slides/module_14_cicd.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 Welcome. This module takes you from *"I can run my FastAPI app on my laptop"* all the way to *"my app is live on the internet at a real domain, ships itself automatically every time I `git push`, and survives a server reboot."*
 
 You already know Python, Git basics, FastAPI, and a bit of machine learning / data science. What you probably **don't** know yet is the world of **DevOps** — the engineering practices and tools that take software from a developer's machine and run it reliably for real users. That's exactly what we'll teach here, slowly and from first principles. No prior DevOps experience is assumed. Every term is defined the first time it appears.

@@ -2,6 +2,8 @@
 
 > 🧭  [◀ Capstones](../15_capstones/)  ·  [🏠 Course home](../README.md)  ·  [Django ▶](../17_django/)
 
+> 🎓  **Lecture slides:** [AI in the Company](../course_slides/module_16_business_ai.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Bridge the gap between *knowing how to build* AI systems (Modules 1–15) and *knowing how to land them inside a real organisation*. By the end of this module you will be able to walk a stakeholder through the architecture choices, the governance model, and the POC → MVP → Production path for any AI-automation initiative.
 
 **Estimated time:** about 7.5 hours.
@@ -152,7 +154,7 @@ The earlier modules teach *technique*; this one teaches *judgement* — Modules 
 
 ## Where next
 
-→ Module 16 is the **last core module**. The optional ones are **Module 14** (`../14_cicd/`), **Module 17 — Django** (`../17_django/`), **Module 18 — Compound AI Evaluation** (`../18_compound_ai_evaluation/`) and **Module 19 — Containers & Docker** (`../19_containers_docker/`).
+→ Module 16 is the **last core module**. The optional ones are **Module 14** (`../14_cicd/`), **Module 17 — Django** (`../17_django/`), **Module 18 — Compound AI Evaluation** (`../18_compound_ai_evaluation/`), **Module 19 — Containers & Docker** (`../19_containers_docker/`) and **Module 20 — Typed Decision Models** (`../20_typed_decision_models/`).
 
 → If you read this module early, go on with **Module 8 — AI Engineering** (`../08_ai_engineering/27_llm_fundamentals.ipynb`) and **Module 15 — Capstones** (`../15_capstones/`). The capstones make many of the Module 16 ideas concrete.
 

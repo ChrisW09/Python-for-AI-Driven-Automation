@@ -1,0 +1,1228 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Web Scraping -- lecture deck for Module 4 (folder 04_webscraping)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All pages and numbers come from Notebooks 14 to 16: two invented bookshops and a stored copy with invented numbers.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% browser window: \browser[colour]{x}{y}{w}{h}{address}
+\newcommand{\browser}[6][cNavy]{%
+  \fill[#1!5,rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);
+  \begin{scope}\clip[rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);\fill[#1] (#2,#3) rectangle ++(#4,-0.56);\end{scope}
+  \foreach \d in {0.28,0.5,0.72}{\fill[white!65!#1] (#2+\d,#3-0.28) circle (2pt);}
+  \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at (#2+1.0,#3-0.28) {\strut #6};
+  \draw[#1!45,line width=0.7pt,rounded corners=6pt] (#2,#3) rectangle ++(#4,-#5);}
+% cover of a book: \cover{x}{y}{colour}   (top left corner, 0.55 x 0.72 cm)
+\newcommand{\cover}[3]{\fill[#3!85,rounded corners=2pt] (#1,#2) rectangle ++(0.55,-0.72);
+  \node[text=white,inner sep=0pt,font=\footnotesize] at (#1+0.275,#2-0.36) {\faBook};}
+
+\title[Web Scraping]{Web\\ Scraping}
+\subtitle{Turn web pages into a table: first ask whether you may, then let a program do the reading}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{4}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Web Scraping (Module 4)},pdfsubject={Lecture slides for Module 4 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={web scraping, BeautifulSoup, robots.txt, Firecrawl, OpenAlex},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 14 in Colab in a second window. Open the \texttt{robots.txt} of a website that everybody knows in a third one: type \texttt{/robots.txt} behind the address of the website.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~1.\par
+\textbf{What the students need:} some Python, a feeling for tables, and from Module 3 the idea that a program can request a web address.\par
+\textbf{What this lecture does:} it explains the ideas and the rules. The code is in Notebooks 14 to 16, and the appendix has the technical terms. No slide is legal advice.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{The prices are on the website. Do we copy them by hand?}{Suppose this bookshop is a competitor, and we want to compare prices every Monday.}
+  \slide{question}
+  \begin{canvas}{4.75}
+    \browser{0}{0}{7.0}{4.7}{books.meridian.test}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-1.05) {Catalogue, page 1 of 3};
+    \foreach \i/\c/\t/\p/\k/\s in {%
+      0/cTeal/Dune/9.99/cGreen/In stock,
+      1/cPurple/The Hobbit/7.50/cGreen/In stock,
+      2/cOrange/Sapiens/12.00/cRed/Out of stock}{
+      \cover{0.35}{-1.37-\i*0.95}{\c}
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.15,-1.66-\i*0.95) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=\k] at (1.15,-2.06-\i*0.95) {\s};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries] at (6.65,-1.83-\i*0.95) {\pounds\p};}
+    \node[anchor=base east,inner sep=0pt,font=\small\bfseries,text=cNavy] at (6.65,-4.44) {Next\ \,{\footnotesize\faArrowRight}};
+    \crow[cGray]{7.5}{0}{7.2}{1.4}{\faBook}{Here: 3 pages, 7 books}{by hand in a few minutes}
+    \crow[cOrange]{7.5}{-1.65}{7.2}{1.4}{\faClock}{Suppose 40 pages, 800 books}{over 3 hours by hand, every week}
+    \crow[cGreen]{7.5}{-3.3}{7.2}{1.4}{\faRobot}{A program: about a minute}{with one second between pages}
+  \end{canvas}
+  \punch{\textbf{Web scraping}: a program visits the pages and puts the data into a table.}
+  \source{Notebook 14, an invented shop. Our assumptions: 15 seconds per book by hand, 1 second between pages}
+  \note{\textbf{About 3 minutes.} The shop on the left is called Meridian Books. It is invented and lives inside Notebook 14, so we disturb nobody. Seven books are quickly copied by hand. Now suppose a real competitor with 40 pages and 20 books on each page. With 15 seconds per book this takes 3 hours and 20 minutes, and next Monday it starts again.\par
+  \textbf{The point:} everybody can see the data, but nobody can calculate with it yet.\par
+  \textbf{Question for the room:} ``What else could a company collect from websites?'' Product data, job advertisements, opening hours, reviews. Not everything on this list is allowed, as we will see.\par
+  \textbf{Good to know:} both times are estimates. Writing the program takes time too, so it pays off only when the task comes back.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from a web page to a table}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faMapSigns}{Should I, and may I?}{an easier source first,\\ then the house rules}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faSitemap}{How a program reads}{a page is a tree, and\\ an address finds the data}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faTools}{When it gets difficult}{pages that change, a paid\\ service, open data}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} three notebooks with two bookshops and 18 research papers}
+  \end{canvas}
+  \punch{All examples run offline, on \textbf{invented pages} or a \textbf{stored copy}.}
+  \note{\textbf{About 1 minute.} Part~1 comes before any code: is there an easier source, and what are we allowed to do? Part~2 shows how a program finds a price on a page. Part~3 is about real life: pages change, some arrive empty, and sometimes no website is needed at all.\par
+  \textbf{How the deck works:} the small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable.\par
+  \textbf{The notebooks} follow the same order: 14 (Parts 1 and 2), 15 and 16 (Part 3). They need no account and no key. Only if a computer already has a key for the service Firecrawl, Notebook 15 uses the real service. It prints which one it has chosen.}
+\end{frame}
+
+% ==================================================================
+\section{Should I, and may I?}
+\partnote{\textbf{This part: about 15 minutes.} It needs no code. It is the part that a company cannot leave to the technicians alone.\par
+\textbf{Start with a question:} ``The door of a shop is open. What may you do inside, and what not?'' Look at everything: yes. Take notes: usually yes. Bring 500 friends at the same time, or walk into the office behind the counter: no. A website is not very different.\par
+\textbf{If time is short:} leave out slide \aidalecno{robots} and show the real \texttt{robots.txt} from your third browser window instead.}
+\partslide[cBlue]{\faMapSigns}{Two questions come before the first line of code.}{%
+  \goal{Look for an easier source before you scrape}%
+  \goal{Read the house rules of a website}%
+  \goal{Say what makes a program a polite guest}}
+
+% ------------------------------------------------------------------
+\begin{frame}{First look for an easier way}
+  \slide{road}\details{roads,checklist}
+  \begin{canvas}{4.75}
+    \foreach \y/\n/\q/\s in {%
+      -0.65/1/Is there an official source?/{a door for programs (API), a download},
+      -2.4/2/Is the data already in the page?/{and not loaded later by the browser}}{
+      \fill[cBlue!10,rounded corners=6pt] (0,\y+0.65) rectangle (7.2,\y-0.65);
+      \node[circle,fill=cBlue,text=white,font=\normalsize\bfseries,minimum size=0.7cm,inner sep=0pt] at (0.62,\y) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.25,\y+0.08) {\q};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.25,\y-0.37) {\s};}
+    \foreach \y/\c/\ic/\t/\s in {%
+      -0.65/cGreen/\faDoorOpen/Use it/{for research papers},
+      -2.4/cBlue/\faCode/Read it with Python/{for our bookshop},
+      -4.1/cOrange/\faDesktop/Take a real browser/{by program or as a service}}{
+      \fill[\c,rounded corners=6pt] (9.0,\y+0.65) rectangle (14.7,\y-0.65);
+      \node[text=white,inner sep=0pt,font=\fontsize{17}{17}\selectfont] at (9.68,\y) {\ic};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (10.4,\y+0.08) {\t};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\small] at (10.4,\y-0.37) {\s};}
+    \foreach \y in {-0.65,-2.4}{\draw[barr] (7.3,\y) -- node[above=1pt,text depth=0pt,font=\normalsize\bfseries,text=cGray] {yes} (8.9,\y);}
+    \draw[barr] (3.6,-1.32) -- node[right=3pt,font=\normalsize\bfseries,text=cGray] {no} (3.6,-1.73);
+    \draw[barr] (6.5,-3.07) |- node[above=1pt,pos=0.75,text depth=0pt,font=\normalsize\bfseries,text=cGray] {no} (8.9,-4.1);
+    \node[inner sep=0pt,font=\fontsize{19}{19}\selectfont,text=cBlue] at (0.62,-4.1) {\faHandPaper[regular]};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (1.25,-4.02) {The house rules apply};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (1.25,-4.5) {on every road.};
+  \end{canvas}
+  \punch{Take the \textbf{first road that is open}. Scraping is the \textbf{last resort}.}
+  \source{Module 4, README and Notebook 14, section 1}
+  \note{\textbf{About 4 minutes.} Read the path from the top. First: does the owner offer the data to programs? Such a door is called an API (Module 3). A file to download is just as good. Second: does the page contain the data when it arrives? Then a few lines of Python are enough. If not, you need a real browser, controlled by your program or a paid service.\par
+  \textbf{The point:} the first road is cheaper and more stable, because the owner wants you to use it.\par
+  \textbf{Question for the room:} ``You need the unemployment rate of all German states for ten years. Which road?'' The first one. Statistical offices offer such tables.\par
+  \textbf{Misconception:} ``Scraping is the modern way to get data.'' It is the way that breaks most often (\aidaid{roads}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{robots.txt: the house rules at the door}
+  \slide{robots}\details{robotslines,status}
+  \begin{canvas}{4.65}
+    \codecard[cBlue]{0}{0}{6.95}{4.4}{\faFile*[regular]\ \ robots.txt of the bookshop}{%
+      \makebox[3.35cm][l]{User-agent: *}{\footnotesize\pycom{\# for all programs}}\\[4pt]
+      \makebox[3.35cm][l]{Disallow: /cart/}{\footnotesize\pycom{\# do not enter}}\\[4pt]
+      Disallow: /checkout/\\[4pt]
+      Disallow: /account/\\[4pt]
+      \makebox[3.35cm][l]{Crawl-delay: 1}{\footnotesize\pycom{\# wait 1 second}}\\[4pt]
+      \makebox[3.35cm][l]{Allow: /}{\footnotesize\pycom{\# the rest is open}}}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (7.5,-0.42) {May our program visit this page?};
+    \foreach \i/\p/\c/\m/\a in {%
+      0/{/catalogue/page-2.html}/cGreen/\faCheck/yes,
+      1/{/book/dune.html}/cGreen/\faCheck/yes,
+      2/{/cart/checkout}/cRed/\faTimes/no,
+      3/{/account/settings}/cRed/\faTimes/no}{
+      \fill[\c!9,rounded corners=5pt] (7.5,-0.8-\i*0.92) rectangle ++(7.2,-0.8);
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\small] at (7.85,-1.2-\i*0.92) {\strut\p};
+      \node[anchor=east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (14.35,-1.2-\i*0.92) {\strut\a\ \ {\small\m}};}
+  \end{canvas}
+  \punch{The sign does not lock the door. A polite program \textbf{reads it first} and obeys.}
+  \source{Notebook 14, section 8: file and answers as printed there}
+  \note{\textbf{About 3 minutes.} Many websites have a small text file with this name. It says which parts programs may visit. The star means every program that the file does not name separately. ``Disallow'' closes everything that begins with this path. ``Crawl-delay'' asks for a pause between two visits.\par
+  \textbf{Question for the room:} go through the four addresses and ask each time: ``Which line decides?'' For the first two it is the last line, for the others a line with ``Disallow''.\par
+  \textbf{The point:} the file is a sign, not a lock. And a ``yes'' in this file is not a legal permission: the terms of use still count.\par
+  \textbf{Now show a real one:} type \texttt{/robots.txt} behind a well-known address.\par
+  \textbf{Good to know:} Python can read the file for you (\aidaid{robotslines}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A polite guest has four habits}
+  \slide{polite}\details{politecode,status}
+  \begin{canvas}{4.75}
+    \foreach \i/\c in {0/cBlue,1/cBlue,2/cGray,3/cGray}{\fill[\c!8,rounded corners=5pt] (0,-1.0-\i*0.95) rectangle ++(14.7,-0.85);}
+    \node[inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (5.55,-0.45) {\strut{\Large\faRobot}\ \ our program};
+    \node[inner sep=0pt,font=\normalsize\bfseries,text=cNavy] at (13.45,-0.45) {\strut{\Large\faStore}\ \ the shop};
+    \draw[cBlue!55,line width=1.4pt] (5.0,-0.9) -- (5.0,-4.7);
+    \draw[cNavy!55,line width=1.4pt] (13.45,-0.9) -- (13.45,-4.7);
+    \foreach \i/\t in {0/Say who you are,1/Go slowly,2/Keep a copy,3/Obey the rules}{
+      \node[circle,fill=cBlue,text=white,font=\small\bfseries,minimum size=0.58cm,inner sep=0pt] at (0.55,-1.425-\i*0.95) {\the\numexpr\i+1\relax};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (1.1,-1.425-\i*0.95) {\strut\t};}
+    \foreach \i/\t in {0/{``Page 1, please. I am MeridianCourseBot.''},1/{one second later: ``Page 2, please.''}}{
+      \node[anchor=base west,inner sep=0pt,font=\small] at (5.35,-1.36-\i*0.95) {\t};
+      \draw[barr] (5.06,-1.62-\i*0.95) -- (13.38,-1.62-\i*0.95);}
+    \foreach \i/\ic/\c/\t in {2/\faCopy/cTeal/{``Page 1 again?'' We have our own copy.},3/\faHandPaper/cRed/{``Account settings?'' The sign says no.}}{
+      \draw[barr] (5.06,-1.425-\i*0.95) -- ++(1.0,0);
+      \node[inner sep=0pt,text=\c,font=\Large] at (6.5,-1.425-\i*0.95) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\small] at (7.0,-1.425-\i*0.95) {\strut\t};}
+  \end{canvas}
+  \punch{Four requests, but only \textbf{two visits}. The shop hardly notices us.}
+  \source{Notebook 14, section 8: the printed run of the polite scraper}
+  \note{\textbf{About 4 minutes.} This is a real run from the notebook. First request: the program says its name and how to reach the person behind it. Second: it waits one second, as the sign asks. Third: it wants page 1 again, but it has kept a copy. Fourth: the house rules forbid it, so it does not even try.\par
+  \textbf{The point:} a shop pays for every visit with computer time. A hundred requests a second from one program feel like an attack.\par
+  \textbf{Question for the room:} ``Why say who you are? It would be easier to hide.'' The owner can write an email instead of locking you out, and hiding looks like a bad intention.\par
+  \textbf{Words:} the name tag is called \emph{user agent}, the pause \emph{throttling}, the copy \emph{cache}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Public does not mean free to take}{A first overview from Notebook 14. This is not legal advice.}
+  \slide{public}\details{rules,checklist}
+  \begin{canvas}{4.7}
+    \shade[left color=cGreen,right color=cRed,middle color=cOrange] (0,-0.42) rectangle (14.35,-0.62);
+    \fill[cRed] (14.3,-0.3) -- (14.7,-0.52) -- (14.3,-0.74) -- cycle;
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (0,-0.18) {lower risk};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (14.7,-0.18) {higher risk};
+    \foreach \x/\c/\ic/\t/\s/\l in {%
+      0/cGreen/\faTag/Single facts/{title, price, in stock,\\ on a page without a login}/{visit politely},
+      5.0/cOrange/\faImages/Complete works/{texts, photos,\\ a whole database}/{protected: ask first},
+      10.0/cRed/\faUserLock/Personal data/{names, emails, faces,\\ profiles behind a login}/{needs a legal basis}}{
+      \fill[\c!9,rounded corners=6pt] (\x,-1.05) rectangle ++(4.7,-3.6);
+      \node[inner sep=0pt,text=\c] at (\x+2.35,-1.62) {\tileicon[20]{\ic}};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x+2.35,-2.42) {\t};
+      \node[anchor=north,align=center,inner sep=0pt,font=\normalsize,text=cGray] at (\x+2.35,-2.62) {\strut\s};
+      \node[fill=\c,text=white,rounded corners=3pt,font=\small\bfseries,minimum width=4.1cm,minimum height=0.6cm,inner sep=0pt,one] at (\x+2.35,-4.18) {\l};}
+  \end{canvas}
+  \punch{Always read the \textbf{terms of use} too. When in doubt, \textbf{ask the owner}.}
+  \source{Notebook 14, section 1}
+  \note{\textbf{About 4 minutes.} On the left are single facts such as a price. Nobody owns a single fact. In the middle are complete works: texts and photos have an author, and in the EU a whole database can be protected too. On the right are people. For names and email addresses, data protection law applies. And nobody may get around a login.\par
+  \textbf{The terms of use come on top.} Some websites forbid scraping in general, even for simple facts.\par
+  \textbf{Question for the room:} ``Where on the scale is our plan from the first slide?'' One price is on the left. The whole catalogue every Monday moves towards the middle. ``And reviews with names?'' Middle and right.\par
+  \textbf{In a company:} ask the legal department before the first run (\aidaid{rules}).}
+\end{frame}
+
+% ==================================================================
+\section{How a program reads a page}
+\partnote{\textbf{This part: about 16 minutes.} Now we look over the shoulder of the program. Four small ideas are enough: tree, address, value, next page.\par
+\textbf{Start with a question:} ``You explain to a friend on the phone where the price is on a page. What do you say?'' Usually: ``At the top right, in blue.'' A program sees neither right nor blue. It needs another kind of directions.\par
+\textbf{If time is short:} leave out slide \aidalecno{values} and mention the German price only in one sentence.}
+\partslide[cOrange]{\faSitemap}{You look at a page. A program looks things up in a tree.}{%
+  \goal{Explain why a web page is a tree}%
+  \goal{Say what a selector does}%
+  \goal{Describe the way from three pages to one table}}
+
+% ------------------------------------------------------------------
+\begin{frame}{You see a page. The program sees a tree.}
+  \slide{tree}\details{selectors,findselect}
+  \begin{canvas}{4.7}
+    \fill[cGrayL,rounded corners=6pt] (0,0) rectangle (4.5,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-0.5) {what you see};
+    \fill[cPurple!85,rounded corners=3pt] (0.35,-0.95) rectangle ++(1.25,-1.65);
+    \node[text=white,inner sep=0pt,font=\fontsize{20}{20}\selectfont] at (0.975,-1.775) {\faBook};
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries] at (1.9,-2.45) {\pounds7.50};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (0.35,-3.2) {The Hobbit};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.35,-3.7) {J. R. R. Tolkien};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGreen] at (0.35,-4.25) {In stock (3)};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (5.2,-0.5) {what the program sees};
+    \tikzset{knot/.style={rounded corners=4pt,minimum width=2.5cm,minimum height=0.72cm,inner sep=0pt,font=\normalsize\bfseries,one}}
+    \node[knot,minimum width=2.2cm,fill=cNavy,text=white] (root) at (10.0,-0.4) {catalogue};
+    \node[knot,fill=cOrange!20,text=cGray] (b1) at (6.6,-1.55) {book};
+    \node[knot,fill=cOrange,text=white] (b2) at (10.0,-1.55) {book};
+    \node[knot,fill=cOrange!20,text=cGray] (b3) at (13.4,-1.55) {book};
+    \foreach \b in {b1,b2,b3}{\draw[cGray!60,line width=1.3pt] (root.south) -- ++(0,-0.2) -| (\b.north);}
+    \foreach \x/\w/\n/\v [count=\i] in {5.2/2.15/title/The Hobbit,7.5/3.0/author/{J. R. R. Tolkien},10.65/1.45/price/{\pounds7.50},12.25/2.45/availability/{In stock (3)}}{
+      \fill[cOrange!11,rounded corners=4pt] (\x,-2.4) rectangle ++(\w,-1.2);
+      \coordinate (l\i) at ({\x+\w/2},-2.4);
+      \node[anchor=base,inner sep=0pt,font=\small,text=cOrange] at ({\x+\w/2},-2.82) {\n};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at ({\x+\w/2},-3.34) {\v};
+      \draw[cGray!60,line width=1.3pt] (b2.south) -- ++(0,-0.24) -| (l\i);}
+    \draw[barr] (11.375,-3.65) -- (11.375,-3.98);
+    \fill[cNavy!7,rounded corners=4pt] (5.2,-4.0) rectangle (14.7,-4.65);
+    \node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (5.45,-4.325) {\strut written in the page:};
+    \node[anchor=west,inner sep=0pt,font=\ttfamily\small] at (9.15,-4.325) {\strut<p class="{\color{cOrange}\bfseries price}">{\bfseries\pounds7.50}</p>};
+  \end{canvas}
+  \punch{Every piece has a \textbf{place in the tree} and usually a \textbf{name}. That is all we need.}
+  \source{Notebook 14, section 3: page 1 of the catalogue, without the rating}
+  \note{\textbf{About 3 minutes.} On the left is what you see. On the right is the same book as the program receives it. HTML packs things into each other like boxes: the catalogue contains three books, and every book contains a title, an author, a price and more. The last line shows one piece as it is written: a name in quotation marks, and the text.\par
+  \textbf{The point:} colours and positions do not matter. The page has names, and we can use them.\par
+  \textbf{Show it live:} open any web page, click with the right mouse button on a price and choose ``Inspect''.\par
+  \textbf{Question for the room:} ``What else is a tree like this?'' Folders on a computer, departments of a company.\par
+  \textbf{Words:} the tree is called DOM, the Document Object Model.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A selector is an address in the tree}
+  \slide{selector}\details{selectors,findselect}
+  \begin{canvas}{4.75}
+    \fill[cOrange!9,rounded corners=6pt] (0,0) rectangle (14.7,-1.85);
+    \fill[white,rounded corners=4pt] (0.35,-0.2) rectangle (6.95,-1.13);
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\fontsize{23}{23}\selectfont] at (0.75,-0.84) {li.book\ {\color{cOrange}\bfseries.price}};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (2.15,-1.53) {in every book};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cOrange] at (5.35,-1.53) {the piece named price};
+    \draw[barr] (7.65,-0.68) -- ++(0.95,0);
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries,text=cOrange] at (9.0,-0.8) {3 prices found};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.0,-1.5) {on page 1 of the catalogue};
+    \foreach \x/\t/\a/\p/\k/\s in {%
+      0/Dune/Frank Herbert/9.99/cGreen/{In stock (14)},
+      5.0/The Hobbit/{J. R. R. Tolkien}/7.50/cGreen/{In stock (3)},
+      10.0/Sapiens/Yuval Noah Harari/12.00/cRed/Out of stock}{
+      \draw[cLine,line width=0.8pt,fill=white,rounded corners=6pt] (\x,-2.2) rectangle ++(4.7,-2.45);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.3,-2.75) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+0.3,-3.2) {\a};
+      \node[anchor=west,fill=cOrange,text=white,rounded corners=3pt,minimum width=1.65cm,minimum height=0.62cm,inner sep=0pt,font=\normalsize\bfseries,one] at (\x+0.3,-4.05) {\pounds\p};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=\k] at (\x+4.4,-4.13) {\s};}
+  \end{canvas}
+  \punch{One address finds \textbf{every price on the page}, whether there are 3 books or 300.}
+  \source{Notebook 14, section 5. li: an entry of a list. The dot stands for a name, the blank means ``somewhere inside''}
+  \note{\textbf{About 3 minutes.} Read a postal address from the bottom, and it goes from large to small: country, city, street, house. A selector does the same from left to right: go to every list entry (\texttt{li}) with the name ``book'', and inside it to the piece with the name ``price''. A dot stands for a name. The blank is important too: it means ``somewhere inside''.\par
+  \textbf{The point:} we describe the place once. The program finds all matching pieces by itself.\par
+  \textbf{Question for the room:} ``What is the address of all titles?'' \texttt{li.book .title}. ``And of the authors?'' \texttt{li.book .author}.\par
+  \textbf{Good to know:} web designers use the same addresses to give every price the same colour. That is why they are called CSS selectors (\aidaid{selectors}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The page has text. We need values.}
+  \slide{values}\details{traps}
+  \begin{canvas}{4.75}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-0.25) {on the page};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (5.6,-0.25) {in our table};
+    \foreach \i/\c/\a/\r/\s in {%
+      0/cGreen/{\pounds9.99}/9.99/a number: we can compare,
+      1/cGreen/{In stock (14)}/yes/a clear answer: we can filter,
+      2/cGreen/{\color{cGray}no price}/empty/{a gap stays a gap, never zero},
+      3/cRed/{12,50 \texteuro}/1250.0/the comma is lost}{
+      \fill[\c!9,rounded corners=6pt] (0,-0.45-\i*1.06) rectangle ++(14.7,-0.98);
+      \node[fill=white,rounded corners=4pt,minimum width=3.6cm,minimum height=0.68cm,inner sep=0pt,font=\large,one] at (2.15,-0.94-\i*1.06) {\a};
+      \draw[barr] (4.2,-0.94-\i*1.06) -- ++(1.05,0);
+      \node[anchor=base west,inner sep=0pt,font=\Large\bfseries,text=\c] at (5.6,-1.075-\i*1.06) {\r};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (7.9,-1.055-\i*1.06) {\s};}
+    \foreach \y in {-0.94,-2.0,-3.06}{\node[inner sep=0pt,font=\Large,text=cGreen] at (14.1,\y) {\faCheck};}
+    \node[draw=cRed,line width=1.5pt,fill=white,rounded corners=4pt,text=cRed,font=\normalsize\bfseries,rotate=4,inner sep=5pt] at (12.55,-4.12) {no error message};
+  \end{canvas}
+  \punch{An error stops you. A \textbf{wrong value} travels on into the report.}
+  \source{Notebook 14, section 5 with its warning about German prices, and section 9 with exercises 5 and 6}
+  \note{\textbf{About 3 minutes.} A web page contains only text. ``\pounds9.99'' is a word for the computer. So the program keeps the digits and the dot. From ``In stock (14)'' it makes a simple yes. If a price is missing, the field must stay empty. A zero would look like a free book.\par
+  \textbf{Now the trap:} the same program visits a German shop. It throws away the comma, and 12 euros 50 become 1,250. No error appears.\par
+  \textbf{Question for the room:} ``How could we notice this?'' Look at the largest and the smallest value. Compare ten prices with the page. Set a limit: no book costs more than 200 euros.\par
+  \textbf{Good to know:} the repair has two steps: remove the dots, then turn the comma into a dot (\aidaid{traps}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Next page, next page, stop}
+  \slide{pages}\details{scrapercode,cursor}
+  \begin{canvas}{4.75}
+    \foreach \x/\n/\a/\b/\c/\k in {0/1/Dune/The Hobbit/Sapiens/3 books,4.65/2/Neuromancer/The Name of the Wind/{}/+ 2 books,9.3/3/Educated/Foundation/{}/+ 2 books}{
+      \browser[cOrange]{\x}{0}{3.75}{2.6}{page \n\ of 3}
+      \node[anchor=base west,inner sep=0pt,font=\small] at (\x+0.25,-1.08) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\small] at (\x+0.25,-1.6) {\b};
+      \node[anchor=base west,inner sep=0pt,font=\small] at (\x+0.25,-2.12) {\c};
+      \draw[barr] (\x+1.875,-2.75) -- ++(0,-0.7);
+      \fill[cOrange!12,rounded corners=4pt] (\x,-3.65) rectangle ++(3.75,-1.0);
+      \node[inner sep=0pt,font=\large\bfseries,text=cOrange] at (\x+1.875,-4.15) {\strut\k};}
+    \foreach \x in {3.8,8.45}{\draw[barr] (\x,-1.45) -- node[above=1pt,text depth=0pt,font=\small\bfseries,text=cGray] {Next} ++(0.8,0);}
+    \draw[barr] (13.1,-1.45) -- ++(0.5,0);
+    \node[inner sep=0pt,font=\fontsize{25}{25}\selectfont,text=cRed] at (14.2,-1.45) {\faHandPaper};
+    \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=cRed] at (14.15,-0.6) {no Next};
+    \node[inner sep=0pt,font=\Large\bfseries,text=cOrange] at (13.95,-4.15) {\strut= 7};
+  \end{canvas}
+  \punch{Always set a \textbf{maximum}, here 10 pages. A broken link can lead round in circles.}
+  \source{Notebook 14, section 7}
+  \note{\textbf{About 3 minutes.} Long lists are spread over several pages. You click on ``Next'' until there is no ``Next'' any more. The program does the same: read a page, collect the books, look for the link, follow it. On page 3 the link is missing, so it stops.\par
+  \textbf{The point:} it does not matter whether there are 3 pages or 300. The program stays the same.\par
+  \textbf{Question for the room:} ``What happens if the link on page 3 leads back to page 1?'' Without a limit the program runs all night, and the shop gets thousands of visits. The notebook allows 10 pages and also remembers which pages it has seen.\par
+  \textbf{Words:} going from page to page is called \emph{pagination}. The program is on appendix slide \aidaid{scrapercode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now the table can answer questions}
+  \slide{answer}\details{scrapercode}
+  \begin{canvas}{4.75}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (8.7,-4.7);
+      \fill[cNavy!6] (0,0) rectangle (8.7,-4.7);
+      \fill[cNavy] (0,0) rectangle (8.7,-0.7);
+      \fill[cOrange] (0,-1.27) rectangle (8.7,-1.84);\end{scope}
+    \foreach \x/\a/\t in {0.35/west/Title,5.7/east/Price (\pounds),8.35/east/In stock}{
+      \node[anchor=base \a,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x,-0.48) {\t};}
+    \foreach \t/\p/\s/\c/\f [count=\i from 0] in {%
+      Foundation/6.99/no/cGray!75/\mdseries,The Hobbit/7.50/yes/white/\bfseries,Neuromancer/8.25/yes/cInk/\mdseries,Dune/9.99/yes/cInk/\mdseries,%
+      The Name of the Wind/10.80/yes/cInk/\mdseries,Educated/11.40/yes/cInk/\mdseries,Sapiens/12.00/no/cGray!75/\mdseries}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\f,text=\c] at (0.35,-1.09-\i*0.57) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\f,text=\c] at (5.7,-1.09-\i*0.57) {\p};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\f,text=\c] at (8.35,-1.09-\i*0.57) {\s};}
+    \foreach \y/\c/\q/\a in {0/cOrange/The cheapest book in stock?/{The Hobbit, \pounds7.50},-2.5/cNavy/What can the shop not deliver?/{Foundation, Sapiens}}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.4,\y-0.48) {\q};
+      \fill[\c!11,rounded corners=6pt] (9.4,\y-0.85) rectangle (14.7,\y-2.2);
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=\c] at (12.05,\y-1.67) {\a};}
+  \end{canvas}
+  \punch{The website shows \textbf{pages}. The table answers \textbf{questions}.}
+  \source{Notebook 14, section 7. The table is sorted by price here}
+  \note{\textbf{About 3 minutes.} These are all seven books in one table. Now the work of Module 2 begins: sort, filter, calculate. The first question needs two columns at the same time: Foundation costs less, but it is out of stock. The second question is interesting for a competitor: two of seven books are missing, so we could offer them.\par
+  \textbf{The point:} scraping only supplies the raw material. The benefit comes from the questions.\par
+  \textbf{Question for the room:} ``What could we ask if we kept a table from every Monday?'' Which prices have changed? Which books are often out of stock?\par
+  \textbf{Good to know:} keep the date and the address of the page in the table. Otherwise nobody can check later where a price came from.}
+\end{frame}
+
+% ==================================================================
+\section{When it gets difficult}
+\partnote{\textbf{This part: about 19 minutes.} The bookshop of Part~2 was easy: small, tidy and always the same. Real websites are not. Two slides show what goes wrong, two show a paid service, and two show an open data source that needs no scraping at all.\par
+\textbf{Start with a question:} ``Your scraper has worked for six months. This morning the table is empty. What do you think first?'' Collect ideas, then show slide \aidalecno{changed}.\par
+\textbf{If time is short:} leave out slide \aidalecno{schema}.}
+\partslide[cTeal]{\faTools}{Real pages change, arrive empty or are full of clutter.}{%
+  \goal{Name two reasons why a program suddenly finds nothing}%
+  \goal{Say what a managed service does, and what it does not}%
+  \goal{Read a result from an open data source critically}}
+
+% ------------------------------------------------------------------
+\begin{frame}{0 books found. Is the shop empty?}{The shop gets a new design. One name in the page changes from ``book'' to ``product''.}
+  \slide{changed}\details{traps}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\t in {3.9/cGray/before,9.4/cRed/after the new design}{
+      \fill[\c!9,rounded corners=6pt] (\x,0) rectangle ++(5.3,-4.65);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (\x+2.65,-0.55) {\t};
+      \cover{\x+1.55}{-1.05}{cTeal}\cover{\x+2.375}{-1.05}{cPurple}\cover{\x+3.2}{-1.05}{cOrange}}
+    \foreach \y/\t in {-1.4/what you see,-2.55/the name in the page,-3.75/{what \texttt{li.book} finds}}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (0,\y) {\strut\t};}
+    \foreach \y in {-2.05,-3.05}{\draw[cLine,line width=0.7pt] (0,\y) -- (14.7,\y);}
+    \node[inner sep=0pt,font=\ttfamily\normalsize] at (6.55,-2.55) {\strut class="book"};
+    \node[inner sep=0pt,font=\ttfamily\normalsize] at (12.05,-2.55) {\strut class="{\color{cRed}\bfseries product}"};
+    \node[inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=cGreen] at (6.55,-3.8) {\strut 3 books};
+    \node[inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=cRed] at (12.05,-3.8) {\strut 0 books};
+  \end{canvas}
+  \punch{\textbf{Zero results is an alarm.} The shop is not empty. Its page has changed.}
+  % calculated with the code of Notebook 14, section 5, on page 1 with class="book" replaced by class="product": parse_books returns an empty list, no error
+  \source{Our own test with the code of Notebook 14, section 5. The warning itself is in section 9}
+  \note{\textbf{About 3 minutes.} For the visitor nothing has changed: the same three books in a fresh design. But somebody has renamed a box in the page. Our address leads to nowhere now, and the program reports zero books. There is no error message, because an empty list is a correct answer.\par
+  \textbf{The point:} a scraper depends on names that belong to somebody else. They can change on any day.\par
+  \textbf{Question for the room:} ``What should the program do when it finds nothing?'' Stop, keep the old table and tell a person. The worst reaction is to overwrite the good table with an empty one.\par
+  \textbf{Good to know:} if only the price gets a new name, our program stops with an error. That is better, because you notice it at once.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Some pages arrive empty}
+  \slide{empty}\details{roads,status}
+  \begin{canvas}{4.75}
+    \foreach \x/\t in {0/1\ \ The page arrives,5.3/2\ \ JavaScript runs,10.6/3\ \ The books appear}{\browser[cTeal]{\x}{0}{4.1}{3.15}{\t}}
+    \foreach \y in {-0.95,-1.65,-2.35}{\draw[cGray!55,dashed,line width=0.9pt,rounded corners=3pt] (0.35,\y) rectangle ++(3.4,-0.5);}
+    \node[inner sep=0pt,font=\fontsize{30}{30}\selectfont,text=cTeal] at (7.35,-1.5) {\faCogs};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (7.35,-2.75) {it fetches the books};
+    \foreach \i/\c/\t/\p in {0/cTeal/Dune/9.99,1/cPurple/The Hobbit/7.50,2/cOrange/Sapiens/12.00}{
+      \fill[\c!85,rounded corners=2pt] (10.9,-0.93-\i*0.72) rectangle ++(0.42,-0.55);
+      \node[anchor=west,inner sep=0pt,font=\small] at (11.5,-1.2-\i*0.72) {\strut\t};
+      \node[anchor=east,inner sep=0pt,font=\small\bfseries] at (14.45,-1.2-\i*0.72) {\strut\pounds\p};}
+    \foreach \x in {4.2,9.5}{\draw[barr] (\x,-1.6) -- ++(1.0,0);}
+    \node[fill=cRed,text=white,rounded corners=4pt,minimum width=4.1cm,minimum height=0.85cm,inner sep=0pt,font=\normalsize\bfseries,one] at (2.05,-4.1) {our program stops};
+    \node[fill=cGreen,text=white,rounded corners=4pt,minimum width=9.4cm,minimum height=0.85cm,inner sep=0pt,font=\normalsize\bfseries,one] at (10.0,-4.1) {a browser goes on};
+    \draw[cRed,line width=1.6pt] (4.7,-0.0) -- (4.7,-1.25); \draw[cRed,line width=1.6pt] (4.7,-1.95) -- (4.7,-4.55);
+  \end{canvas}
+  \punch{What does not arrive with the page cannot be found by \textbf{any selector}.}
+  \source{Notebook 14, section 9. The three pictures are an illustration}
+  \note{\textbf{About 3 minutes.} Many websites work in three steps. First the browser gets an almost empty frame with a small JavaScript program. The browser runs it, and it fetches the books and draws them, so fast that you do not notice.\par
+  Our Python program only does the first step. So it finds nothing, although you see everything.\par
+  \textbf{Show it live:} open ``View page source'' in the browser and search for a price that you can see. If it is not there, it was probably loaded later.\par
+  \textbf{Question for the room:} ``What could we do?'' Find the source from which the page gets its books, control a real browser with a program, or pay a service.\par
+  \textbf{Good to know:} two well-known tools for controlling a browser are Playwright and Selenium.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A managed service tidies up for you}{Firecrawl is such a service, paid per page. In the notebook, a stand-in plays its part.}
+  \slide{service}\details{verbs}
+  \begin{canvas}{4.7}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-0.28) {the page as it arrives};
+    \foreach \i/\c/\k/\t in {0/cGray!17/cGray/menu: home basket account,1/cGray!17/cGray/cookie banner,2/cGray!17/cGray/tracking program,3/cTeal/white/three books,4/cGray!17/cGray/{footer, privacy}}{
+      \node[fill=\c,text=\k,rounded corners=4pt,minimum width=4.9cm,minimum height=0.72cm,inner sep=0pt,font=\normalsize,one] at (2.45,-0.94-\i*0.84) {\t};}
+    \draw[barr] (5.05,-2.6) -- ++(0.65,0);
+    \node[circle,fill=cTeal,text=white,minimum size=1.35cm,inner sep=0pt,font=\fontsize{18}{18}\selectfont] at (6.5,-2.6) {\faCloud};
+    \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=cTeal] at (6.5,-3.65) {service};
+    \draw[barr] (7.3,-2.6) -- ++(0.65,0);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (8.15,-0.28) {the text that we get back};
+    \fill[cTeal!9,rounded corners=6pt] (8.15,-0.58) rectangle (14.7,-4.66);
+    \foreach \i/\t/\p/\n/\s in {0/Clean Code/32.50/4/{in stock (12)},1/The Pragmatic Programmer/28.99/5/{in stock (3)},2/Designing Data-Intensive Applications/41.00/5/out of stock}{
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (8.5,-1.2-\i*1.3) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (8.5,-1.68-\i*1.3) {\pounds\p,\enspace\n\ stars,\enspace\s};}
+  \end{canvas}
+  \punch{You give a \textbf{web address} and get \textbf{clean text}. The house rules still apply to you.}
+  \source{Notebook 15, sections 2, 3 and 7}
+  \note{\textbf{About 3 minutes.} On the left is a normal shop page. Most of it is not what we want. A managed service opens the page in a real browser, removes the clutter and returns the text.\par
+  \textbf{In the notebook} a small stand-in with the same commands returns a prepared answer. Nobody needs an account.\par
+  \textbf{What it costs:} as of December 2026 one page is one credit, and 1,000 credits a month are free. A large website can use up a month in one run.\par
+  \textbf{The point:} the service does the technical work, but it does not take over the responsibility. Terms of use and data protection still apply to you.\par
+  \textbf{Question for the room:} ``For which pages would you not pay?'' For simple ones like our bookshop (\aidaid{verbs}).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Say what you want, not where it is}
+  \slide{schema}\details{schemacode}
+  \begin{canvas}{4.7}
+    \fill[cTeal!9,rounded corners=6pt] (0,0) rectangle (4.9,-4.65);
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (4.9,-4.65);\fill[cTeal] (0,0) rectangle (4.9,-0.8);\end{scope}
+    \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (0.35,-0.4) {\strut\faClipboardList\ \ our form (schema)};
+    \foreach \i/\a/\b in {0/title/text,1/price/number,2/stars/whole number,3/in stock/yes or no}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-1.5-\i*0.88) {\a};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize,text=cGray] at (4.55,-1.5-\i*0.88) {\b};
+      \ifnum\i<3 \draw[cTeal!35,line width=0.6pt] (0.35,-1.85-\i*0.88) -- ++(4.2,0);\fi}
+    \draw[barr] (5.05,-2.0) -- ++(0.6,0);
+    \node[circle,fill=cPurple,text=white,minimum size=1.35cm,inner sep=0pt,font=\fontsize{18}{18}\selectfont] at (6.45,-2.0) {\faBrain};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (6.45,-3.1) {an AI model};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (6.45,-3.5) {fills it in};
+    \draw[barr] (7.25,-2.0) -- ++(0.6,0);
+    \foreach \y/\c/\p/\n in {0/cGreen/32.50/4,-2.45/cRed/\minus5.00/99}{
+      \fill[\c!9,rounded corners=6pt] (8.1,\y) rectangle (14.7,\y-2.2);
+      \foreach \x/\a/\h/\v in {8.4/west/title/Clean Code,11.55/east/price/\p,12.8/east/stars/\n,14.4/east/in stock/yes}{
+        \node[anchor=base \a,inner sep=0pt,font=\small,text=cGray] at (\x,\y-0.55) {\h};}
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (8.4,\y-1.1) {Clean Code};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (11.55,\y-1.1) {\p};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (12.8,\y-1.1) {\n};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries] at (14.4,\y-1.1) {yes};}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGreen] at (8.4,-1.78) {\faCheck\ \ right types, right values};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cRed] at (8.4,-4.23) {\faExclamationTriangle\ \ right types: accepted as well};
+  \end{canvas}
+  \punch{The form checks the \textbf{type}, not the \textbf{truth}. Compare a sample with the page.}
+  \source{Notebook 15, section 4. The red record is the example of the warning there}
+  \note{\textbf{About 3 minutes.} In Part~2 we said \emph{where} the price is. Here we only say \emph{what} we want: a form with four fields. An AI language model reads the page and fills in the form. If the shop gets a new design tomorrow, the form stays the same.\par
+  \textbf{Now the risk:} the model can misread a price, skip a book or invent one. The form only checks that the price is a number. Minus 5 is a number too, and 23.50 instead of 32.50 even looks right.\par
+  \textbf{Question for the room:} ``Which rules would you add?'' A price is above zero. Stars go from 1 to 5. There are as many records as books on the page.\par
+  \textbf{Good to know:} appendix slide \aidaid{schemacode} shows the code with such limits.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Sometimes you can simply ask}{OpenAlex is an open catalogue of about 300 million research works, made for programs.}
+  \slide{openalex}\details{request,cursor}
+  \begin{canvas}{4.7}
+    \fill[cNavy!10,rounded corners=8pt] (0,-0.75) rectangle (4.5,-3.6);
+    \fill[cNavy!10] (4.4,-1.95) -- (4.85,-2.2) -- (4.4,-2.45) -- cycle;
+    \node[anchor=base west,inner sep=0pt,font=\Large,text=cNavy] at (0.35,-1.5) {\faRobot};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (0.35,-2.3) {All works from};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (0.35,-2.85) {2023, please.};
+    \fill[cTeal!9,rounded corners=6pt] (5.25,0) rectangle (10.45,-4.65);
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (7.85,-0.6) {the source searches};
+    \foreach \k in {0,...,17}{
+      \pgfmathtruncatemacro{\cx}{mod(\k,6)}\pgfmathtruncatemacro{\cy}{int(\k/6)}
+      \pgfmathtruncatemacro{\hit}{and(\k>=11,\k<=13)}
+      \ifnum\hit=1 \node[inner sep=0pt,font=\fontsize{19}{19}\selectfont,text=cOrange] at (5.95+\cx*0.76,-1.45-\cy*0.95) {\faFile*};
+      \else \node[inner sep=0pt,font=\fontsize{19}{19}\selectfont,text=cTeal!35] at (5.95+\cx*0.76,-1.45-\cy*0.95) {\faFile*};\fi}
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (7.85,-4.25) {our stored copy: 18 works};
+    \draw[barr] (10.6,-2.2) -- ++(0.75,0);
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=cOrange] at (11.6,-1.75) {3 works};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (11.6,-2.5) {title, year, authors,};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (11.6,-2.98) {citations: each in};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (11.6,-3.46) {its own field};
+  \end{canvas}
+  \punch{No page to read: the source searches and sends \textbf{only the matches}.}
+  \source{Notebook 16, sections 1 and 4. The numbers in the stored copy are invented}
+  \note{\textbf{About 3 minutes.} This is the first road from Part~1. A non-profit organisation collects data on research works and offers it to programs. We read no page. We send one question as a web address, and the answer comes back in named fields.\par
+  \textbf{In the notebook} you ask a stored copy with 18 works. The names of the fields are real, the numbers are invented. With one switch (\texttt{use\_live=True}) the same code asks the real catalogue.\par
+  \textbf{The point:} the search happens at the source. Nobody wants to download 300 million works to find three.\par
+  \textbf{Question for the room:} ``Which other data could have such a door?'' Weather, exchange rates, official statistics, maps.\par
+  \textbf{Good to know:} appendix slide \aidaid{request} takes one request apart, and \aidaid{cursor} shows long results.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Fewer citations every year. Is research getting worse?}{How often have the works of each year been cited? 18 works, invented numbers}
+  \slide{citations}\details{request}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(1.35,-4.0)},x=1.2cm,y=0.065cm]   % y in thousands of citations
+      \foreach \v/\l in {0/0,20/{20{,}000},40/{40{,}000}}{\draw[cLine,line width=0.6pt] (0,\v) -- (6.05,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.09,\v) {\l};}
+      \foreach \y/\v/\l [count=\i from 0] in {2019/48/{48{,}000},2020/14/{14{,}000},2021/10.5/{10{,}500},2022/3.34/{3{,}340},2023/1.06/{1{,}060},2024/0.147/147}{
+        \fill[cTeal] (\i+0.16,0) rectangle (\i+0.88,\v);
+        \node[anchor=base,inner sep=0pt,font=\small\bfseries] at (\i+0.52,\v+1.5) {\l};
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\i+0.52,-5.2) {\y};}
+    \end{scope}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (4.95,-4.72) {year of publication};
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0,-0.12) {citations in total};
+    \ccard[cOrange]{9.1}{0}{5.6}{2.2}{\faQuestion}{We cannot tell}{Older works had more years to be cited.}
+    \ccard[cGreen]{9.1}{-2.45}{5.6}{2.2}{\faBalanceScale}{A fair comparison}{Count only the first two years of every work.}
+  \end{canvas}
+  \punch{Clean data does not protect you from a \textbf{wrong conclusion}.}
+  \source{Notebook 16, section 7}
+  \note{\textbf{About 3 minutes.} Read only the title and ask: ``Is it?'' Wait for the first person who says ``time''. A work from 2019 has had five more years to be cited than a work from 2024. So the bars could fall even if research got better every year. The years also have different numbers of works, two to four.\par
+  \textbf{The point:} the data is tidy, and still it does not answer the question. A fair comparison gives every work the same time.\par
+  \textbf{Be honest about the numbers:} they are invented for the notebook, so this chart is not evidence.\par
+  \textbf{Question for the room:} ``Where does the same trap wait in a company?'' New products have fewer reviews, and new customers have bought less. That does not make them worse.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Easier way first}{Try an API or a download\\ before you scrape.}
+    \remembercard{1}{0}{2}{cBlue}{Be a polite guest}{Give your name, go slowly,\\ copy once, obey the sign.}
+    \remembercard{2}{0}{3}{cOrange}{A page is a tree}{A selector is an address\\ in this tree.}
+    \remembercard{0}{1}{4}{cOrange}{Check the values}{Look for gaps and\\ for strange numbers.}
+    \remembercard{1}{1}{5}{cTeal}{Zero is an alarm}{Pages change without\\ telling you.}
+    \remembercard{2}{1}{6}{cTeal}{You stay responsible}{A service does the work.\\ The rules still apply.}
+  \end{canvas}
+  \punch{Collecting data is easy. Collecting it \textbf{fairly and correctly} is the real work.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} choose the right road for a given task and give a reason. Read a small \texttt{robots.txt}. Name the four habits of a polite scraper. Write the selector for the price in a small tree. Explain why a scraper can suddenly find nothing.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: three notebooks}{They run in the browser, without any installation. Click a row to open the notebook in Google Colab.}
+  \slide{notebooks}\details{further}
+  \begin{canvas}{4.8}
+    \nbrow[cOrange]{0}{NB 14}{\colab{04_webscraping/14_web_scraping_fundamentals.ipynb}}{Web scraping fundamentals}{turn the three pages of the bookshop into one table, politely}{about 70 min}
+    \nbrow[cTeal]{-1.23}{NB 15}{\colab{04_webscraping/15_scraping_with_firecrawl.ipynb}}{Scraping with Firecrawl}{get clean text and tidy records from a (simulated) service}{about 60 min}
+    \nbrow[cBlue]{-2.46}{NB 16}{\colab{04_webscraping/16_openalex_scholarly_data.ipynb}}{OpenAlex}{ask an open data source for research works and draw a chart}{about 65 min}
+    \nbrow[cGray]{-3.69}{Quiz}{\colab{quizzes/quiz_04_webscraping.ipynb}}{Check yourself}{five questions on all three notebooks, best a few days later}{about 10 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 14, sections 1 to 5. Change one selector and see what happens.}
+  \note{\textbf{About 2 minutes.} Open Notebook 14 and show section 3. It has the same bookshop and the same tree as this lecture, so nothing is new except the code.\par
+  \textbf{How to work with it:} run the cells from top to bottom. At every ``Quick exercise'' stop and try it before you open the solution. If something fails, read the last line of the error message first.\par
+  \textbf{Homework until next time:} Notebook 14 up to the end of section 7, with the first three short exercises. If you want more, go on with section 8, the polite scraper.\par
+  \textbf{Please:} practise with the bookshop in the notebook. Before you try a real website, read its rules.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 14 and build the table yourself.}{04_webscraping}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Which website would help your company, or your last employer, if it were a table? Which of the three roads would you take, and whom would you have to ask first?''\par
+  \textbf{A question that often comes:} ``Is scraping legal?'' There is no general answer. It depends on the data, the terms of use and the country. Notebook 14 names the most important rules, and appendix slide \aidaid{rules} shows them. A lecture cannot replace legal advice.}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faMapSigns}{Should I, and may I?}{roads, checklist, robots.txt, code, answers, rules}
+  \appcard{cOrange}{7.5}{0}{B}{\faSitemap}{How a program reads a page}{selectors, find and select, scraper code, traps}
+  \appcard{cTeal}{0}{-2.6}{C}{\faTools}{When it gets difficult}{service and price, schema, one request, cursor}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the numbers come from:} all results are printed outputs of Notebooks 14 to 16, or they were calculated with the code of these notebooks. Both bookshops are invented, and so are the citation numbers.}
+
+% ==================================================================
+\appsection[cBlue]{\faMapSigns}{Should I, and may I?}{the roads compared, a checklist, robots.txt, polite code, answers, rules}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which road for which task?}{Take the simplest tool that does the job}
+  \app{roads}{road}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \begin{tabularx}{\textwidth}{@{}L{5.3cm}L{4.9cm}YL{1.3cm}@{}}
+    \toprule
+    \textbf{Situation} & \textbf{Take} & \textbf{Price} & \textbf{Notebook} \\
+    \midrule
+    There is an API, an export or a feed & this official source & often free & 12, 16 \\
+    A simple page, not too many pages & a short program with BeautifulSoup & your time & 14 \\
+    A page built by JavaScript, and the data must stay in the company & a program that controls a browser (Playwright, Selenium) & more time & 14 \\
+    Difficult and many pages, or clean text for an AI & a managed service such as Firecrawl & per page & 15 \\
+    Records with fixed fields from untidy pages & the same service with a schema & more per page & 15 \\
+    Personal data, or the owner forbids it & no program: ask first & & 14 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{If a few lines of Python can read the page, do not pay for a service.}
+  \source{Notebook 14, sections 1 and 9, and Notebook 15, section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The table goes from the easiest to the most expensive road. The question is always the same: what is the least that solves the problem?\par
+  \textbf{Question for the room:} ``We need the prices of 20 products from one simple page, once.'' Copy them by hand. A program is worth it only if the task comes back or becomes large.\par
+  \textbf{Good to know:} the lines are not strict. A website can offer an API for some data and simple pages for the rest.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Twelve checks before the first run}{Copy this list for your own project}
+  \app{checklist}{road}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.317\textwidth}
+      \begin{card}[cBlue]{\faQuestion\ \ Should I?}[equal height group=chk]
+        \footnotesize
+        \iconitem{\color{cBlue}\faCheckSquare}{I know which question the data will answer.}\vspace{4pt}
+        \iconitem{\color{cBlue}\faCheckSquare}{There is no API and no export.}\vspace{4pt}
+        \iconitem{\color{cBlue}\faCheckSquare}{There is no ready-made data set and no RSS feed.}
+      \end{card}
+    \end{column}
+    \begin{column}{0.317\textwidth}
+      \begin{card}[cRed]{\faBalanceScale\ \ May I?}[equal height group=chk]
+        \footnotesize
+        \iconitem{\color{cRed}\faCheckSquare}{robots.txt allows these pages.}\vspace{4pt}
+        \iconitem{\color{cRed}\faCheckSquare}{The terms of use do not forbid it.}\vspace{4pt}
+        \iconitem{\color{cRed}\faCheckSquare}{I collect no personal data, or I have a legal basis.}\vspace{4pt}
+        \iconitem{\color{cRed}\faCheckSquare}{I take facts, not whole texts or pictures.}
+      \end{card}
+    \end{column}
+    \begin{column}{0.317\textwidth}
+      \begin{card}[cTeal]{\faTools\ \ How do I do it?}[equal height group=chk]
+        \footnotesize
+        \iconitem{\color{cTeal}\faCheckSquare}{The program says who it is.}\vspace{4pt}
+        \iconitem{\color{cTeal}\faCheckSquare}{It pauses between two visits.}\vspace{4pt}
+        \iconitem{\color{cTeal}\faCheckSquare}{It keeps a copy of every page.}\vspace{4pt}
+        \iconitem{\color{cTeal}\faCheckSquare}{It has a maximum number of pages.}\vspace{4pt}
+        \iconitem{\color{cTeal}\faCheckSquare}{Zero results raise an alarm.}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{One gap in the middle column is enough: stop and ask the owner or your legal department.}
+  \source{Notebook 14, sections 1, 7, 8 and 9. This is not legal advice}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The left column saves work, the middle column saves trouble, and the right column protects the website and your own table.\par
+  \textbf{Exercise for the room:} choose a website that everybody knows and go through the middle column together. The answers are usually less clear than expected, and that is the lesson.\par
+  \textbf{Good to know:} write down the date on which you checked the rules. A website can change its \texttt{robots.txt} and its terms of use at any time.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{robots.txt, line by line}{The file of the bookshop, without two similar lines}
+  \app{robotslines}{robots}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{3.9cm}L{5.5cm}Y@{}}
+    \toprule
+    \textbf{Line} & \textbf{Meaning} & \textbf{In our shop} \\
+    \midrule
+    \cmd{User-agent: *} & For every program without its own block. & for ours too \\
+    \cmd{Disallow: /cart/} & Open nothing that begins with this path. & \cmd{/cart/checkout} is closed \\
+    \cmd{Crawl-delay: 1} & Wait one second between two visits. & 40 pages take about 40 seconds \\
+    \cmd{Allow: /} & Everything else is open. & \cmd{/book/dune.html} is open \\
+    \midrule
+    \cmd{User-agent: GreedyBot} & The next line is for one program only. & a program that has misbehaved \\
+    \cmd{Disallow: /} & The whole website is closed. & not even the start page is open \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rob}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Python can read the file]
+        \footnotesize \cmd{rp.can\_fetch(UA, BASE + path)} answers \cmd{True} or \cmd{False}. The tool is \cmd{urllib.robotparser}, part of every Python.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Read it yourself as well]
+        \footnotesize Python 3.11, 3.12 and 3.13 before 3.13.14 misread rules with wildcards such as \cmd{/*.pdf\$}.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 14, section 8. Left out: Disallow for /checkout/ and /account/}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The file consists of blocks. Every block begins with the name of the programs it is for. The star means everybody who is not named.\par
+  \textbf{Question for the room:} ``What if a website has no \texttt{robots.txt}?'' Then this file forbids nothing. The terms of use and the law still apply.\par
+  \textbf{Good to know:} if two lines fit, the longer path wins. That is why \texttt{/cart/} stays closed although \texttt{Allow: /} opens the rest. \texttt{Crawl-delay} is a widespread addition, not part of the official standard.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The polite scraper in code}{Shortened from Notebook 14. It runs there after section 8, under its own name.}
+  \app{politecode}{polite}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+\begin{lstlisting}[language=Python]
+class PoliteReader:
+    def __init__(self, fetch, robots, agent):
+        self.fetch, self.agent = fetch, agent
+        self.robots, self.copies = robots, {}
+        self.delay = robots.crawl_delay(agent) or 0.2
+
+    def get(self, path):
+        if not self.robots.can_fetch(self.agent, BASE + path):
+            return None                  # obey the rules
+        if path not in self.copies:      # keep a copy
+            time.sleep(self.delay)       # go slowly
+            self.copies[path] = self.fetch(path)
+        return self.copies[path]
+
+shop = PoliteReader(fetch, rp, UA)
+shop.get("/catalogue/page-1.html")   # one visit
+shop.get("/account/settings")        # None: not allowed
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \begin{infobox}[\strut Say who you are]
+        \footnotesize With a real website, the name goes into the header of every request:\\[2pt]
+        \cmd{\{"User-Agent": UA\}}\\[2pt]
+        \cmd{UA} holds the name of the program and an address for questions.
+      \end{infobox}
+      \begin{keybox}[\strut The copy saves visits]
+        \footnotesize Ask ten times for the same page: the website notices it once. To keep the copies until tomorrow, save them to files.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{Only \cmd{fetch} changes for a real website. All four habits stay.}
+  \source{Notebook 14, section 8}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read only the method \texttt{get}. It has three steps: am I allowed, do I have it already, and if not, wait and fetch it.\par
+  \textbf{Question for the room:} ``What happens if you ask for page 1 a second time?'' It comes back at once, without a pause and without a visit.\par
+  \textbf{One warning:} a copy gets old. For today's prices, fetch the page again.\par
+  \textbf{Good to know:} the class in the notebook waits only for the rest of the second.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How the server answers}{Every answer begins with a number, the status code}
+  \app{status}{polite}
+  \small
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}cL{4.2cm}Y@{}}
+    \toprule
+    \textbf{Code} & \textbf{Meaning} & \textbf{What a polite program does} \\
+    \midrule
+    {\color{cGreen}\bfseries 200} & here is the page & read it, and check that the data is really there \\
+    {\color{cBlue}\bfseries 301} & the page has moved & follow to the new address \\
+    {\color{cRed}\bfseries 403} & you may not come in & stop, and never come back under a false name \\
+    {\color{cRed}\bfseries 404} & this page does not exist & write it down and go on \\
+    {\color{cOrange}\bfseries 429} & too many requests & slow down, often the answer says how long to wait \\
+    {\color{cOrange}\bfseries 503} & the server has a problem & wait, then try again a few times \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{sta}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The first digit gives a hint]
+        \footnotesize 2: fine. 3: moved. 4: a problem with your request. 5: a problem of the server.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut 200 is no guarantee]
+        \footnotesize A page that arrives empty and is filled by JavaScript also answers 200 (slide \leclink{empty}).
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 14, section 2}
+  \note{\textbf{About 2 minutes, only if somebody asks.} You know number 404 from daily life. The others are just as useful, because they tell the program what to do next.\par
+  \textbf{The most important line is 429.} It is a polite request of the server to slow down. If you answer with more speed, you will soon see 403.\par
+  \textbf{Question for the room:} ``Why should the program try again after 503, but not after 404?'' A server problem can be over in a minute. A missing page rarely comes back that fast.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which rules apply, and where they come from}{With a focus on the EU, from Notebook 14 (as of December 2026). This is not legal advice.}
+  \app{rules}{public}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}L{2.9cm}YL{4.6cm}@{}}
+    \toprule
+    \textbf{Rule} & \textbf{In simple words} & \textbf{Where it comes from} \\
+    \midrule
+    Terms of use & A website can forbid scraping, even for facts. & the website (can be a contract) \\
+    Personal data & Names, emails and faces only with a legal basis. & GDPR (EU) \\
+    Copyright & Protects texts and pictures, but no single facts. & copyright law \\
+    Protected databases & A collection can be protected as a whole. & Directive 96/9/EC \\
+    Text and data mining & Allowed, unless the owner has objected. & Directive (EU) 2019/790, Art.\,4 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rul}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Usually lower risk]
+        \footnotesize Public pages, single facts, polite visits. Official sources are always better.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut Higher risk]
+        \footnotesize Getting around a login, ignoring the terms of use, collecting personal data.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Several rules apply at the same time. An open door is not a permission.}
+  \source{Notebook 14, section 1}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The law differs from country to country and is still changing. California, for example, has its own data protection law, the CCPA. In the last line, the owner must object in a form that programs can read. Special rules exist for research.\par
+  \textbf{Question for the room:} ``May I scrape a phone book?'' The single number is personal data, and the whole book can be a protected database.\par
+  \textbf{In a company:} show the plan to the legal department before the first run.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faSitemap}{How a program reads a page}{selectors, find and select, the scraper in code, traps}
+
+% ------------------------------------------------------------------
+\begin{frame}{The most useful selectors}{Tried out on page 1 of the bookshop}
+  \app{selectors}{selector}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}L{4.4cm}Yr@{}}
+    \toprule
+    \textbf{Selector} & \textbf{Finds} & \textbf{Hits} \\
+    \midrule
+    \cmd{.book} & everything that carries the name ``book'' & 3 \\
+    \cmd{\#catalogue} & the one element with this ID & 1 \\
+    \cmd{li.book} & list entries with the name ``book'' & 3 \\
+    \cmd{\#catalogue li.book} & the same, but only inside the catalogue & 3 \\
+    \cmd{ul > li} & list entries directly below a list & 3 \\
+    \cmd{[data-genre="scifi"]} & elements with this label & 1 \\
+    \cmd{.in-stock} & the availability of books that are in stock & 2 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{sel}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Dot, hash, blank]
+        \footnotesize A dot stands for a name (class), many pieces can share it. A hash stands for an ID, it exists only once. A blank means: somewhere inside.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Choose names that last]
+        \footnotesize Prefer IDs, labels such as \cmd{data-genre} and names with a meaning. Generated names change with the next version.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  % hits: calculated with soup.select(...) in the code of Notebook 14, section 5
+  \source{Notebook 14, sections 5 and 9. The hits were counted with the code of the notebook}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Every line is one question to the tree, and the last column is the number of answers on page 1.\par
+  \textbf{Question for the room:} ``Page 1 has three books. Why does the last selector find only two?'' Sapiens is out of stock. Its label has another name.\par
+  \textbf{Try it in the browser:} open the developer tools of the browser and search in the tree with a selector. Most browsers mark all hits. So you can test an address before you write any code.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{find or select: two ways to the same piece}{Both belong to BeautifulSoup. \texttt{soup} is the parsed page, \texttt{li} is one book.}
+  \app{findselect}{tree}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}L{3.1cm}L{6.1cm}Y@{}}
+    \toprule
+    \textbf{Task} & \textbf{With find} & \textbf{With select} \\
+    \midrule
+    The first book & \cmd{soup.find("li", class\_="book")} & \cmd{soup.select\_one("li.book")} \\
+    All books & \cmd{soup.find\_all("li", class\_="book")} & \cmd{soup.select("li.book")} \\
+    One ID & \cmd{soup.find(id="catalogue")} & \cmd{soup.select\_one("\#catalogue")} \\
+    Price of one book & \cmd{li.find("p", class\_="price")} & \cmd{li.select\_one(".price")} \\
+    Nothing there & \cmd{None}, or an empty list & \cmd{None}, or an empty list \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{fin}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut From the piece to its content]
+        \footnotesize \cmd{tag.get\_text(strip=True)} gives the text.\\[2pt]
+        \cmd{tag["href"]} gives a label, or an error if it is missing. \cmd{tag.get("href")} gives \cmd{None} instead.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Which one?]
+        \footnotesize Both find the same pieces. \cmd{select} is often shorter, and you can test its addresses in the browser first.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 14, sections 4 and 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} BeautifulSoup is the Python library that turns the text of a page into a tree. The notebook uses both ways, first \texttt{find}, then \texttt{select}.\par
+  \textbf{Question for the room:} ``What is the difference between \texttt{None} and an empty list?'' If you ask for \emph{one} piece, the answer for nothing is \texttt{None}. If you ask for \emph{all} pieces, it is a list with nothing in it. A loop over an empty list simply does nothing. That is why nobody notices it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{From three pages to one table, in code}{Shortened from Notebook 14. It runs there after section 3.}
+  \app{scrapercode}{pages}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+\begin{lstlisting}[language=Python]
+def read_books(page):
+    return [{
+        "title": li.select_one(".title").get_text(strip=True),
+        "price": float(re.sub("[^0-9.]", "",
+                              li.select_one(".price").text)),
+        "in_stock": li.select_one(".in-stock") is not None,
+    } for li in page.select("li.book")]
+
+rows, seen, path = [], set(), "/catalogue/page-1.html"
+while path and path not in seen and len(seen) < 10:
+    seen.add(path)                       # no page twice
+    page = BeautifulSoup(fetch(path), "html.parser")
+    rows += read_books(page)
+    link = page.select_one("a.next")     # None: last page
+    path = link["href"] if link else None
+print(len(rows), "books")                # 7 books
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \footnotesize
+      \begin{card}[cOrange]{\faSearch\ \ One page}
+        \footnotesize \cmd{read\_books} looks up title, price and stock in every book.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cBlue]{\faForward\ \ All pages}
+        \footnotesize The loop follows \cmd{a.next}: no page twice, 10 at most.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cTeal]{\faTable\ \ The table}
+        \footnotesize \cmd{pd.DataFrame(rows)} makes a pandas table from the list.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Fetch, parse, pick out, store: every scraper has these four steps.}
+  \source{Notebook 14, sections 1, 5 and 7}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Start with the loop. It fetches a page, turns it into a tree and adds its books to the list. Then it looks for the next link. The function at the top does the work for one page.\par
+  \textbf{Question for the room:} ``What happens if page 3 links back to page 1?'' The loop stops, because page 1 is already in \texttt{seen}. Without this check it would never end.\par
+  \textbf{Good to know:} \texttt{fetch} returns the invented pages. For a real website, see \aidaid{politecode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four traps when text becomes data}{Two of them give no error message}
+  \app{traps}{values}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{2.5cm}L{7.1cm}Y@{}}
+    \toprule
+    \textbf{Trap} & \textbf{What happens} & \textbf{Protection} \\
+    \midrule
+    Comma and dot & \cmd{12,50} becomes \cmd{1250.0}, {\color{cRed}without an error message} & repair the text first (below) \\
+    New name & the table has 0 rows, {\color{cRed}without an error message} & alarm when there are no rows \\
+    Missing piece & \cmd{find} gives \cmd{None}, then \cmd{.text} stops the program & check for \cmd{None} first \\
+    Short address & \cmd{/book/dune.html} is only the end of an address & \cmd{urljoin} adds the website \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{tra}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The repair for German prices]
+        \footnotesize \cmd{text.replace(".", "").replace(",", ".")}\\[2pt]
+        Do this before the text becomes a number. Then 1.299,00 becomes 1299.0.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Never repair in the dark]
+        \footnotesize On an English page, the same line turns 9.99 into 999. Look at the page before you choose the rule.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 14, sections 5 and 9, exercise 5 and stretch exercise B}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The two traps without an error message are the dangerous ones. The others stop the program, and somebody looks at it.\par
+  \textbf{Question for the room:} ``Which simple check finds both quiet traps?'' After every run, count the rows and look at the smallest and the largest value. Compare them with last week.\par
+  \textbf{Good to know:} the third trap is the exercise ``Debug me'' in the notebook. Its message sounds strange: ``NoneType object has no attribute text''. It means: there was nothing there.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faTools}{When it gets difficult}{commands and price of a service, the schema, one request, the cursor}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four commands of the service, and their price}{Firecrawl, as Notebook 15 uses it. The answers come from a stand-in.}
+  \app{verbs}{service}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}L{1.6cm}L{4.3cm}YL{3.4cm}@{}}
+    \toprule
+    \textbf{Command} & \textbf{You give} & \textbf{You get} & \textbf{In the mock shop} \\
+    \midrule
+    \cmd{scrape} & one address & one document (text or data) & page 1 with 3 books \\
+    \cmd{crawl} & a start address and a limit & a job with all pages in it & 4 pages \\
+    \cmd{map} & a start address & only the list of addresses & 7 addresses \\
+    \cmd{search} & some words & titles and addresses & 2 hits \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{ver}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Price, as of December 2026]
+        \footnotesize One page costs 1 credit, data in fields 4 more. 1,000 credits a month are free: 1,000 pages as text, or 200 as data in fields.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Before a large job]
+        \footnotesize First \cmd{map} to see how large the website is. Then always set a \cmd{limit}. Keep a copy, so that you never pay twice for a page.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \takeaway{\cmd{scrape} gives one document. \cmd{crawl} gives a job, and the documents are in its field \cmd{data}.}
+  \source{Notebook 15, sections 3, 5 and 7. 1,000 credits divided by 5 are 200 pages}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The rows are one page, a whole website, only its addresses, and the whole web.\par
+  \textbf{A calculation for the room:} ``Our competitor has 40 pages, and we want data in fields every Monday. How many credits is that in a month with four Mondays?'' 40 times 5 times 4 is 800. That fits into the free plan, but only just.\par
+  \textbf{Good to know:} forgetting the field \texttt{data} is a typical mistake (exercise ``Debug me'' in Notebook 15). Prices change, so check them first.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The schema: a form with limits}{Notebook 15 recommends such limits, because the right type is not enough}
+  \app{schemacode}{schema}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+\begin{lstlisting}[language=Python]
+from pydantic import BaseModel, Field
+
+class Product(BaseModel):
+    title: str
+    price: float = Field(gt=0)            # above zero
+    rating: int = Field(ge=1, le=5)       # 1 to 5 stars
+    in_stock: bool
+
+doc = app.scrape(url, formats=[{
+    "type": "json", "schema": Product,
+    "prompt": "Extract the product."}])
+book = Product(**doc.json)                # check the record
+
+Product(title="Clean Code", price=-5,
+        rating=99, in_stock=True)         # 2 errors
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{badbox}[\strut Without the limits]
+        \footnotesize The last record is accepted: \minus5 is a number, and 99 is a whole number.
+      \end{badbox}
+      \begin{keybox}[\strut With the limits]
+        \footnotesize The same record is rejected, with one message for each error.
+      \end{keybox}
+      \begin{warnbox}[\strut Still not enough]
+        \footnotesize 23.50 instead of 32.50 passes. Only a look at the page helps.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Three checks: the type, the limits, and a small sample by hand.}
+  \source{Notebook 15, section 4, with the limits added. The variable url holds the address of a product page}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The class is the form. Each line names a field, its type and, if you want, a limit. The service gets the form together with the page, and the line \texttt{Product(**doc.json)} checks the answer on our side.\par
+  \textbf{Question for the room:} ``Which limit would you set for the prices of paperbacks?'' Perhaps more than 0 and less than 200. A wrong limit is a nuisance, a missing limit is a risk.\par
+  \textbf{Good to know:} the library is called pydantic (Module 8).}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One question to OpenAlex, piece by piece}{An API request is a web address with a question in it}
+  \app{request}{openalex}
+  \begin{canvas}{1.3}
+    \foreach \x/\w/\c/\t in {0/4.75/cNavy/{https://api.openalex.org},4.85/1.3/cTeal/{/works},6.25/5.35/cOrange/{?filter=publication\_year:2023},11.7/3.0/cPurple/{\&per-page=5}}{
+      \node[fill=\c,text=white,rounded corners=3pt,minimum width=\w cm,minimum height=0.75cm,inner sep=0pt,anchor=west,font=\ttfamily\footnotesize,one] at (\x,-0.65) {\t};}
+  \end{canvas}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}Y@{}}
+    \toprule
+    \textbf{\color{cNavy}Address of the source} & always the same \\
+    \textbf{\color{cTeal}What we look for} & works (papers, books, data sets), also: authors, sources, institutions, topics \\
+    \textbf{\color{cOrange}Condition} & \cmd{filter=} for exact facts (3 works from 2023), \cmd{search=} for words in the text \\
+    \textbf{\color{cPurple}Size} & at most 5 works in this answer, the limit is 100 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{req}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The answer]
+        \footnotesize Named fields such as \cmd{publication\_year} and \cmd{cited\_by\_count}. Some can be empty: 3 of the 18 works name no venue (journal or conference).
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Limits, as of December 2026]
+        \footnotesize Without a key \$0.10 of free use a day, with a free key \$1. That is about 10,000 filter questions. A key is a secret, never write it into the code.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 16, sections 2 to 6. The numbers of works come from the stored copy}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the coloured line from left to right. It is a complete web address. You can type it into the browser and see the real answer as text.\par
+  \textbf{Question for the room:} ``Do you use filter or search for works about representation?'' Search. In the stored copy it finds three titles. A filter is for facts that you know exactly, such as a year.\par
+  \textbf{Good to know:} from a work you get to its authors, and from there to their universities.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Many results: follow the bookmark}{One answer holds at most 100 works. The rest comes page by page.}
+  \app{cursor}{openalex}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.59\textwidth}
+\begin{lstlisting}[language=Python]
+works, cursor, pages = [], "*", 0
+while cursor and pages < 50:              # always a limit
+    resp = fetch_openalex(
+        "works", {"per-page": 8, "cursor": cursor},
+        verbose=False)
+    works += resp["results"]
+    cursor = resp["meta"]["next_cursor"]  # None: the end
+    pages += 1
+print(pages, "pages,", len(works), "works")
+# 3 pages, 18 works
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{infobox}[\strut What is a cursor?]
+        \footnotesize A bookmark: every answer says where the next one begins.
+      \end{infobox}
+      \begin{warnbox}[\strut Two limits of the real source]
+        \footnotesize Counting pages (\cmd{page=1, 2, 3}) reaches only the first 10,000 results. The bookmark works from page 2 on only with a free key.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \vspace{6pt}
+  \begin{canvas}{1.05}
+    \foreach \x/\w/\t in {0/5.6/8 works,5.75/5.6/8 works,11.5/1.4/2}{\node[fill=cTeal,text=white,rounded corners=4pt,minimum width=\w cm,minimum height=0.8cm,inner sep=0pt,anchor=west,font=\normalsize\bfseries,one] at (\x,-0.52) {\t};}
+    \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (13.15,-0.52) {\strut= 18};
+  \end{canvas}
+  \takeaway{The same idea as the link ``Next'' in the bookshop, and the same rule: never without a limit.}
+  \source{Notebook 16, section 5, output for the stored copy}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Compare this code with the loop of the bookshop (\aidaid{scrapercode}). There the link ``Next'' leads on, here the field \texttt{next\_cursor}.\par
+  \textbf{Question for the room:} ``What happens if you forget the line with \texttt{next\_cursor}?'' You get page 1 again and again, until the limit of 50 stops the loop.\par
+  \textbf{Good to know:} if you need millions of works, do not ask page by page. OpenAlex offers the complete data as a download. That is the first road again.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to go from here}{What you can do with a table that you have collected}
+  \app{further}{notebooks}
+  \small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{2.9cm}L{4.4cm}Yr@{}}
+    \toprule
+    \textbf{Where} & \textbf{Topic} & \textbf{What it adds} & \textbf{Notebook} \\
+    \midrule
+    Module 3, extra & Scraping in one notebook & Notebooks 14 and 15 in brief & A1 \\
+    Module 5 & Machine learning & learn a pattern from your table & 17 to 19 \\
+    Module 8 & Search by meaning & find answers in collected texts & 29 \\
+    Module 8 & Reading documents & the same form, now for invoices & 31 \\
+    Module 13 & Running on a schedule & every Monday, without you & 46 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Scraping is only the supply of raw material. The benefit comes from the next step.}
+  \note{\textbf{About 1 minute, only if somebody asks.} The table follows the way of the data: collect it, learn from it, search in it, and finally let everything run by itself.\par
+  \textbf{Back to the first slide:} we wanted the prices every Monday. Module 13 shows how a program starts at a fixed time, tries again after a problem and sends a message when something goes wrong.\par
+  \textbf{A tip for projects:} begin with one page and ten rows. Check them by hand. Only then let the program loose on the rest.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{API}{An official door for programs.}{\applink{request}}}
+          {\term{robots.txt}{The house rules of a website for programs.}{\applink{robotslines}}}
+  \vfill
+  \pairrow{\term{Cache}{Our own copy of a page. It saves a second visit.}{\applink{politecode}}}
+          {\term{Schema}{A form: which fields we want, and of which type.}{\applink{schemacode}}}
+  \vfill
+  \pairrow{\term{DOM}{The tree of boxes that a web page consists of.}{\applink{findselect}}}
+          {\term{Selector}{An address in the tree, such as \texttt{li.book .price}.}{\applink{selectors}}}
+  \vfill
+  \pairrow{\term{JavaScript}{Small programs in a page. The browser runs them.}{\applink{roads}}}
+          {\term{Terms of use}{The conditions of the owner. They can forbid scraping.}{\applink{rules}}}
+  \vfill
+  \pairrow{\term{Managed service}{A paid service that visits pages and tidies them up.}{\applink{verbs}}}
+          {\term{Throttling}{Pausing between two visits.}{\applink{politecode}}}
+  \vfill
+  \pairrow{\term{Pagination}{Going from page to page until there is no next one.}{\applink{scrapercode}}}
+          {\term{User agent}{The name tag of a program.}{\applink{politecode}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} \texttt{robots.txt} and terms of use. The first is a small file for programs, the second is a text for people. Both can say no.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{You need the exchange rates of the last ten years. What do you do before you think about a scraper?}}
+          {\question{5}{What does the selector \texttt{li.book .title} find on a page of the bookshop?}}
+  \pairline
+  \pairrow{\question{2}{In a \texttt{robots.txt}, the block for all programs says \texttt{Disallow: /}. May your program read the start page?}}
+          {\question{6}{In your table, a German paperback costs 1,250 euros. What has probably happened?}}
+  \pairline
+  \pairrow{\question{3}{While testing, your program needs the same page ten times. How many visits are polite?}}
+          {\question{7}{This morning your program reports 0 products and no error. What do you check first?}}
+  \pairline
+  \pairrow{\question{4}{Prices, or reviews with the names of the customers: why is the second one more difficult?}}
+          {\question{8}{An AI model has filled in your form, and every type is right. Can you use the data now?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``No, because the slash stands for the whole website'' is better than ``no''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{I look for an official source: an API or a download, for example from a central bank.}{\applink{roads}}}
+          {\answer{5}{The title in every book of this page. On page 1 these are three titles.}{\applink{selectors}}}
+  \pairline
+  \pairrow{\answer{2}{No. The slash stands for the whole website.}{\applink{robotslines}}}
+          {\answer{6}{The page says 12,50. The program has thrown away the comma.}{\applink{traps}}}
+  \pairline
+  \pairrow{\answer{3}{One. After that it reads its own copy.}{\applink{politecode}}}
+          {\answer{7}{Whether the page has changed, or whether it now arrives empty. The shop is hardly empty.}{\applink{traps}}}
+  \pairline
+  \pairrow{\answer{4}{Names are personal data, and the texts have an author. Both need more than good manners.}{\applink{rules}}}
+          {\answer{8}{Not yet. Set limits for the values and compare a sample with the page.}{\applink{schemacode}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 7 is the best one for a discussion.} Collect all possible causes: a new design, JavaScript, a login page, a block by the website, no internet. Then ask how the program could tell them apart. The status code helps, and so does a stored copy of the last good page.\par
+  \textbf{A follow-up to question 1:} ``And if the bank offers only a PDF?'' Module 8 shows how to read documents.}
+\end{frame}
+
+\end{document}

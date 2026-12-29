@@ -1,0 +1,1296 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Machine Learning in Industry -- lecture deck for Module 7 (folder 07_industry_applications)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: four jobs of machine learning in a company and the pattern behind them: model, money, decision.
+% APPENDIX (A-E): the details, same order. Part E also has the 14 appendix notebooks of the module.
+% The numbers come from Notebooks 23 to 26 (synthetic data). "calculated" in a comment means:
+% own calculation with the code and the data of this notebook.
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\tikzset{
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+  tick/.style={cGray!70,line width=0.6pt},
+  chip/.style={fill=white,rounded corners=4pt,minimum height=0.85cm,inner sep=3pt,font=\large\bfseries,one},
+  op/.style={inner sep=0pt,font=\Large,text=cGray},
+  txt/.style={anchor=base west,inner sep=0pt,font=\normalsize},
+  sub/.style={anchor=base west,inner sep=0pt,font=\small,text=cGray},
+}
+% speech bubble with a round icon: \bubble[left|right]{x of the icon}{y of the middle}{x1}{x2}{height}{colour}{icon}{text}
+\newcommand{\bubbleleft}[8]{%
+  \node[circle,fill=#6,text=white,minimum size=1.05cm,inner sep=0pt,font=\fontsize{15}{15}\selectfont] at (#1,#2) {#7};
+  \fill[#6!11,rounded corners=8pt] (#3,#2+#5/2) rectangle (#4,#2-#5/2);
+  \fill[#6!11] (#3+0.05,#2+0.22) -- (#3-0.24,#2) -- (#3+0.05,#2-0.22) -- cycle;
+  \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (#3+0.35,#2) {#8};}
+\newcommand{\bubbleright}[8]{%
+  \node[circle,fill=#6,text=white,minimum size=1.05cm,inner sep=0pt,font=\fontsize{15}{15}\selectfont] at (#1,#2) {#7};
+  \fill[#6!11,rounded corners=8pt] (#3,#2+#5/2) rectangle (#4,#2-#5/2);
+  \fill[#6!11] (#4-0.05,#2+0.22) -- (#4+0.24,#2) -- (#4-0.05,#2-0.22) -- cycle;
+  \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at (#3+0.35,#2) {#8};}
+
+% number of an appendix notebook, opens it in Colab: \areaid{A1}{file name without .ipynb}
+\newcommand{\areaid}[2]{\href{\colab{07_industry_applications/#2.ipynb}}{\color{accent}\bfseries #1}}
+
+% customers of Notebook 25 as points: share of spending on IT (x) and on furniture (y), a random fifth of every group (calculated)
+\newcommand{\pointspantry}{0.00/0.47,0.14/0.00,0.19/0.00,0.00/0.09,0.00/0.41,0.52/0.08,0.24/0.00,0.00/0.58,0.00/0.29,0.15/0.10,0.14/0.42,0.00/0.00,0.36/0.38,0.11/0.00,0.10/0.36,0.00/0.32,0.00/0.09,0.06/0.44,0.08/0.41,0.56/0.07,0.00/0.15,0.10/0.33,0.05/0.46,0.00/0.66,0.00/0.00,0.46/0.24,0.17/0.00,0.54/0.00,0.04/0.41,0.00/0.00,0.00/0.55,0.00/0.00,0.75/0.06,0.17/0.50,0.27/0.06,0.01/0.65,0.02/0.27,0.08/0.29,0.00/0.17,0.13/0.00,0.67/0.09,0.00/0.00,0.02/0.23,0.18/0.12,0.06/0.11,0.21/0.00,0.08/0.26,0.11/0.14,0.35/0.24,0.09/0.24,0.15/0.28,0.04/0.37,0.16/0.39,0.28/0.00,0.20/0.15,0.00/0.44,0.00/0.00,0.32/0.00}
+\newcommand{\pointsoffice}{0.54/0.36,0.11/0.86,0.10/0.88,0.00/1.00,0.16/0.74,0.00/1.00,0.00/1.00,0.51/0.42,0.23/0.72,0.14/0.77,1.00/0.00,0.06/0.50,0.18/0.78,0.25/0.62,0.07/0.81,0.16/0.75,0.04/0.79,0.25/0.75,0.00/0.75,0.06/0.71,0.33/0.59,0.33/0.62,0.45/0.48,0.27/0.62,0.53/0.47,0.32/0.53,0.00/1.00,0.18/0.74,0.07/0.88,0.26/0.46,0.05/0.87,0.00/0.00,0.33/0.55,0.12/0.88,0.02/0.86,0.07/0.67,0.00/1.00,0.14/0.73,0.03/0.83,0.49/0.45,0.00/1.00,0.28/0.58,0.00/0.78,0.12/0.73,0.57/0.22,0.37/0.48,0.00/1.00,0.34/0.50,0.22/0.56,0.31/0.66,0.00/1.00,0.00/1.00,0.09/0.78,0.33/0.39,0.30/0.55,0.03/0.94,0.20/0.71,0.10/0.73,0.02/0.89,0.33/0.64,0.17/0.76,0.48/0.48,0.14/0.78,0.41/0.42,0.27/0.44,0.00/1.00,0.26/0.62,0.09/0.81,0.40/0.51,0.23/0.62,0.00/0.98,0.46/0.45,0.00/0.97,0.23/0.73,0.13/0.71,0.00/1.00,0.35/0.61,0.21/0.58,0.02/0.85,0.36/0.58,0.00/0.86,0.06/0.83,0.53/0.47,0.07/0.69,0.10/0.82,0.06/0.80,0.12/0.78,0.12/0.79,0.13/0.80,0.46/0.42,0.21/0.61}
+\newcommand{\pointsit}{0.88/0.12,0.94/0.06,0.62/0.35,0.90/0.10,1.00/0.00,1.00/0.00,1.00/0.00,1.00/0.00,0.92/0.08,1.00/0.00,0.75/0.00,0.86/0.12,0.97/0.03,1.00/0.00,0.98/0.02,1.00/0.00,1.00/0.00,0.89/0.11,1.00/0.00,0.63/0.37,1.00/0.00,0.97/0.03,0.68/0.18,0.88/0.12,1.00/0.00,0.94/0.05,1.00/0.00,0.69/0.00,1.00/0.00,0.90/0.10,0.94/0.06,1.00/0.00,0.99/0.01,0.78/0.16,0.92/0.07,0.99/0.00,0.84/0.14,0.99/0.00,0.99/0.00,1.00/0.00,1.00/0.00,1.00/0.00,0.93/0.07,1.00/0.00,1.00/0.00,0.98/0.02,0.98/0.02,0.95/0.05,1.00/0.00,0.93/0.07,0.61/0.33,0.74/0.00,1.00/0.00,0.96/0.04,0.92/0.08,0.47/0.51,1.00/0.00,1.00/0.00,0.97/0.02,1.00/0.00,0.91/0.09,1.00/0.00,1.00/0.00,0.96/0.04,0.99/0.00,0.99/0.00,0.65/0.16,0.65/0.35,1.00/0.00,1.00/0.00,0.97/0.00,0.97/0.03,0.85/0.14,1.00/0.00,0.65/0.10,0.90/0.10,0.98/0.02,0.57/0.38,1.00/0.00,0.98/0.02,0.87/0.13,0.99/0.00,0.96/0.03,0.90/0.10,1.00/0.00,1.00/0.00,0.63/0.20,0.77/0.00,1.00/0.00}
+\newcommand{\drawpoints}[2]{\foreach \x/\y in #1 {\fill[#2,opacity=0.75] (\x,\y) circle (1.7pt);}}
+
+\title[Machine Learning in Industry]{Machine Learning\\ in Industry}
+\subtitle{Four typical jobs of machine learning in a company, and how a prediction becomes a decision}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{7}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Machine Learning in Industry (Module 7)},pdfsubject={Lecture slides for Module 7 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={churn, customer value, fraud detection, segmentation, recommendations, demand forecast, predictive maintenance},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 23 in Colab in a second window, so that you can show the first cells at the end.\par
+\textbf{Time:} about 55 minutes with questions. A natural break is after Part~2.\par
+\textbf{What the students need:} Module 5, that is, training and test data, precision and recall. If it was long ago, repeat the two words on slide \aidalecno{queue}.\par
+\textbf{What this lecture does:} it shows four jobs from four departments. The models stay in the background. The question is always what the company does with the result. All data is synthetic, and all prices are assumptions of the notebooks.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{The model is right in 90\,\% of the cases. So what?}{A software company wants to know which customers will leave.}
+  \slide{sowhat}
+  \begin{canvas}{4.75}
+    \bubbleleft{0.55}{-0.95}{1.4}{7.1}{1.6}{cNavy}{\faLaptopCode}{The model is ready. It is right\\ in \textbf{90\,\%} of the cases.}
+    \node[sub] at (1.75,-2.1) {analyst};
+    \bubbleright{6.55}{-3.35}{0.3}{5.7}{1.6}{cOrange}{\faHeadset}{Good. And \textbf{whom do I call}\\ tomorrow?}
+    \node[sub] at (0.65,-4.5) {customer service};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (7.95,-0.45) {One offer. Who gets it?};
+    \foreach \x/\c/\n/\r/\v in {7.95/cBlue/Bob/80\,\%/400 euros,11.45/cPurple/Eve/20\,\%/{5{,}000 euros}}{
+      \fill[\c!9,rounded corners=7pt] (\x,-0.9) rectangle ++(3.25,-3.75);
+      \node[text=\c,inner sep=0pt,anchor=west] at (\x+0.3,-1.5) {\tileicon[19]{\faUser}};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (\x+1.05,-1.63) {\n};
+      \node[sub] at (\x+0.3,-2.35) {risk of leaving};
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=\c] at (\x+0.3,-3.05) {\r};
+      \node[sub] at (\x+0.3,-3.7) {value};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c] at (\x+0.3,-4.25) {\v};}
+  \end{canvas}
+  \punch{A prediction is not yet a \textbf{decision}.}
+  % calculated with the model of Notebook 23, section 3: 1,076 of 1,200 test customers are right at the 0.5 threshold (89.7 %).
+  % "Always stays" is right for 1,051 of them (87.6 %).
+  \source{Notebook 23, synthetic data. 1{,}076 of 1{,}200 test customers predicted correctly. Bob and Eve are invented examples}
+  \note{\textbf{About 3 minutes.} Read the two bubbles aloud. Then let the students vote: Bob or Eve? Most hands go up for Bob, because 80 per cent looks urgent. Do not solve it yet. Slide \aidalecno{bobeve} has the answer.\par
+  \textbf{The point:} the model answers ``How likely is it?''. Customer service asks ``What do I do?''. Between the two questions there is money.\par
+  \textbf{Question for the room:} ``Is 90 per cent good?'' Only about 12 per cent of the test customers leave. A program that always says ``stays'' is right in 88 per cent of the cases.\par
+  \textbf{Good to know:} the company is called HelpDeskAI and sells a support bot as a subscription. Bob and Eve come from a short exercise in section 4 of the notebook.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: four jobs, one pattern}
+  \slide{roadmap}\details{pattern}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{3.5}{1}{\faUserMinus}{Who is leaving?}{and whom do we\\ call first?}
+    \partcard[cOrange]{3.733}{3.5}{2}{\faSearchDollar}{Find the fraud}{with a team that\\ has little time}
+    \partcard[cTeal]{7.467}{3.5}{3}{\faUsers}{Who is similar?}{groups, and what\\ to recommend}
+    \partcard[cPurple]{11.2}{3.5}{4}{\faBoxes}{How much, when?}{stock and repairs\\ in time}
+    \laststrip{-3.55}{\textbf{Every time the same three steps:}\ \ \ model\ \ {\small\color{cGray}\faArrowRight}\ \ money\ \ {\small\color{cGray}\faArrowRight}\ \ decision}
+  \end{canvas}
+  \punch{The model gives a number. \textbf{Money} turns it into a \textbf{decision}.}
+  \note{\textbf{About 1 minute.} Four departments, four jobs: customer service, payments, marketing and sales, warehouse and production. Each part has the business question, one picture with real results of the notebook, the typical trap, and the decision at the end.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C, Part~4 to D. Appendix E has the overview, a glossary and a self-test.\par
+  The four notebooks follow the same order, 23 to 26.}
+\end{frame}
+
+% ==================================================================
+\section{Who leaves? Whom do we call?}
+\partnote{\textbf{This part: about 13 minutes.} It answers the question of the first slide: Bob or Eve?\par
+\textbf{Start with a question:} ``Your mobile phone contract ends next month. How does the provider know, and what does it do?'' Most students know the call with a special offer. Such an offer costs money, so somebody has to decide who gets it.\par
+\textbf{If time is short:} leave out slide \aidalecno{worth} and only name the three values of a customer.}
+\partslide[cBlue]{\faUserMinus}{Being at risk is not yet a reason to call.}{%
+  \goal{Say what a customer is worth}%
+  \goal{Turn risk and value into an expected gain}%
+  \goal{Explain why a high risk does not mean ``easy to keep''}}
+
+% ------------------------------------------------------------------
+\begin{frame}{One large customer is worth thirty small ones}{HelpDeskAI has three plans. How much profit does a customer bring before leaving?}
+  \slide{worth}\details{features,clvcalc}
+  \begin{canvas}{4.7}
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (4.2,-0.3) {margin a month};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (6.95,-0.3) {expected months};
+    \node[sub] at (8.5,-0.3) {value of an average customer};
+    \foreach \y/\p/\f/\m/\t/\v/\w/\tx/\tc in {%
+      -0.55/Basic/29/23.20/20.3/471/0.2/8.75/cBlue,
+      -1.95/Pro/99/79.20/25.3/{2{,}004}/0.85/9.4/cBlue,
+      -3.35/Enterprise/399/319.20/44.8/{14{,}300}/6.05/11.75/white}{
+      \fill[cBlue!8,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.25);
+      \node[txt,font=\normalsize\bfseries] at (0.3,\y-0.52) {\p};
+      \node[sub] at (0.3,\y-0.97) {\f\ euros a month};
+      \node[chip,minimum width=1.9cm] at (4.3,\y-0.625) {\m};
+      \node[op] at (5.6,\y-0.625) {$\times$};
+      \node[chip,minimum width=1.5cm] at (6.75,\y-0.625) {\t};
+      \node[op] at (7.9,\y-0.625) {$=$};
+      \fill[cBlue,rounded corners=2.5pt] (8.35,\y-0.25) rectangle ++(\w,-0.75);
+      \node[anchor=west,inner sep=0pt,font=\large\bfseries,text=\tc] at (\tx,\y-0.625) {\strut\v\ euros};}
+  \end{canvas}
+  \punch{Before you ask who leaves, calculate \textbf{what you would lose}.}
+  \source{Notebook 23, section 2. The margin is 80\,\% of the price. Assumption: the risk of leaving is the same every month}
+  \note{\textbf{About 3 minutes.} The margin is what remains of the monthly price after the cost of the service, here 80 per cent. The expected months come from the share of customers who leave: if 5 per cent leave every month, the average customer stays 1 divided by 0.05, that is 20 months.\par
+  \textbf{The point:} 14,300 divided by 471 is 30. The same risk means something very different for the two plans.\par
+  \textbf{Question for the room:} ``What is missing in this calculation?'' Loyal customers become more loyal, and money that comes in four years is worth less than money today.\par
+  \textbf{Good to know:} the name is \emph{customer lifetime value}, CLV. The notebook never counts more than 48 months, but no plan reaches this limit. The steps are on appendix slide \aidaid{clvcalc}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Only one offer? It goes to Eve, not to Bob}{Suppose an offer costs 60 euros and keeps three in ten of the customers who would otherwise leave.}
+  \slide{bobeve}\details{offercode}
+  \begin{canvas}{4.7}
+    \foreach \x/\t in {3.35/risk,5.6/offer works,8.1/value,10.8/offer costs,13.35/expected gain}{
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x,-0.35) {\t};}
+    \foreach \y/\c/\n/\r/\v/\g/\gc in {-0.65/cBlue/Bob/80\,\%/400 euros/+36/cGray,-2.65/cPurple/Eve/20\,\%/{5{,}000 euros}/+240/cGreen}{
+      \fill[\c!10,rounded corners=7pt] (0,\y) rectangle ++(14.7,-1.75);
+      \node[text=\c,inner sep=0pt,anchor=west] at (0.35,\y-0.875) {\tileicon[21]{\faUser}};
+      \node[anchor=west,inner sep=0pt,font=\Large\bfseries] at (1.15,\y-0.875) {\strut\n};
+      \node[chip,minimum width=1.65cm,text=\c] at (3.35,\y-0.875) {\r};
+      \node[op] at (4.5,\y-0.875) {$\times$};
+      \node[chip,minimum width=1.6cm] at (5.6,\y-0.875) {30\,\%};
+      \node[op] at (6.65,\y-0.875) {$\times$};
+      \node[chip,minimum width=2.45cm,text=\c] at (8.1,\y-0.875) {\v};
+      \node[op] at (9.55,\y-0.875) {$-$};
+      \node[chip,minimum width=2.0cm] at (10.8,\y-0.875) {60 euros};
+      \node[op] at (12.1,\y-0.875) {$=$};
+      \node[anchor=base,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=\gc] at (13.35,\y-1.0) {\g};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (13.35,\y-1.43) {euros};}
+  \end{canvas}
+  \punch{The \textbf{model} knows the risk, the \textbf{business} knows the value. You need both.}
+  \source{Notebook 23, section 4: ``Basic-Bob'' and ``Ent-Eve'' are two invented customers with round values}
+  \note{\textbf{About 3 minutes.} Read one row aloud: with 80 per cent Bob leaves. In 30 per cent of these cases the offer keeps him, and we save 400 euros. That is 96 euros on average, minus 60 for the offer: 36 euros. For Eve it is 300 minus 60.\par
+  \textbf{The point:} we sort by expected gain, not by risk, and the order turns around. Bob's gain is positive too: with money for two offers he gets one as well.\par
+  \textbf{Question for the room:} ``From which risk on is an offer worth it?'' With the averages of the last slide: about 42 per cent for Basic, 10 for Pro and 1.4 for Enterprise.\par
+  \textbf{Good to know:} the 60 euros and the 30 per cent are assumptions. Appendix slide \aidaid{offercode} shows the rule as code.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Same model, same budget, a better order}{300 offers cost 18{,}000 euros. What remains, on average over 200 simulated campaigns?}
+  \slide{campaign}\details{howmany}
+  \begin{canvas}{4.7}
+    % 0 euros at x = 5.6, 1,000 euros = 0.125 cm. Bars: mean, thin lines: mean plus/minus one standard deviation (Notebook 23, section 5)
+    \foreach \x/\l in {5.6/0,8.1/20{,}000,10.6/40{,}000}{
+      \draw[cLine,line width=0.6pt] (\x,-0.1) -- (\x,-3.95);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (\x,-4.25) {\l};}
+    \foreach \y/\t/\s/\c/\w/\a/\b/\l/\v in {%
+      -0.75/By chance/any 300 customers/cGray/0.246/-1.31/1.80/7.5/{2{,}000},
+      -2.05/By risk/the likely leavers first/cOrange/2.979/1.155/4.80/10.5/{23{,}800},
+      -3.35/By expected gain/{risk and value together}/cGreen/4.029/1.931/6.127/11.83/{32{,}200}}{
+      \node[txt,font=\large\bfseries,text=\c!90!black] at (0,\y+0.05) {\t};
+      \node[sub] at (0,\y-0.42) {\s};
+      \fill[\c,rounded corners=2pt] (5.6,\y+0.36) rectangle ++(\w,-0.72);
+      \draw[cInk!75,line width=1pt] (5.6+\a,\y) -- (5.6+\b,\y) (5.6+\a,\y+0.14) -- ++(0,-0.28) (5.6+\b,\y+0.14) -- ++(0,-0.28);
+      \node[anchor=west,inner sep=0pt,fill=white,font=\large\bfseries,text=\c!90!black] at (\l,\y) {\strut\,\v\ euros};}
+    \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (14.7,-4.62) {profit in euros. Thin line: the usual range of a single campaign};
+  \end{canvas}
+  \punch{Only the \textbf{order of the list} has changed. The model is the same.}
+  \source{Notebook 23, section 5, synthetic data. The same 1{,}200 test customers in all three rows}
+  \note{\textbf{About 4 minutes.} All three rows use the same 1,200 test customers. Rows two and three also use the same model. They only sort differently: by risk, or by the expected gain of the last slide.\par
+  \textbf{Why a simulation?} Nobody knows who will accept the offer. So the notebook plays the campaign 200 times. The thin line shows how much luck is in one campaign.\par
+  \textbf{Is 300 a good number?} No. The 300 offers are only there for a fair comparison. The rule of the last slide sends 155 offers, and about 35,900 euros remain.\par
+  \textbf{Question for the room:} ``Can we promise 8,000 euros more?'' No. With other test customers the gap was between minus 3 and plus 141 per cent, and positive in 20 of 21 tries. The direction is stable, the size is not.\par
+  \textbf{Be honest:} the simplest rule needs no model. An offer for all 134 Enterprise customers brings about 36,000 euros here, see appendix slide \aidaid{howmany}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A high risk does not mean ``easy to keep''}{What does the offer change? Four kinds of customers}
+  \slide{persuade}\details{howmany,areas1}
+  \begin{canvas}{4.75}
+    \foreach \x/\t in {5.875/{without the offer: stays},11.825/{without the offer: leaves}}{
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (\x,-0.3) {\t};}
+    \foreach \y/\t in {-1.6/stays,-3.7/leaves}{
+      \node[sub] at (0,\y+0.25) {with the offer:};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (0,\y-0.25) {\t};}
+    \foreach \x/\y/\c/\ic/\t/\s in {%
+      3.0/-0.6/cGray/\faSmile/Sure things/offer wasted,
+      8.95/-0.6/cGreen/\faHandshake/Persuadables/offer pays off,
+      3.0/-2.7/cRed/\faBed/Sleeping dogs/do not call,
+      8.95/-2.7/cGray/\faDoorOpen/Lost causes/offer wasted}{
+      \fill[\c!12,rounded corners=6pt] (\x,\y) rectangle ++(5.75,-1.95);
+      \node[anchor=center,inner sep=0pt,text=\c] at (\x+1.0,\y-0.97) {\tileicon[25]{\ic}};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (\x+2.0,\y-0.88) {\t};
+      \node[txt] at (\x+2.0,\y-1.43) {\s};}
+  \end{canvas}
+  \punch{\textbf{Decision:} call where it pays, and keep a random group \textbf{without an offer}.}
+  \source{Notebook 23, section 4 and stretch exercise B}
+  \note{\textbf{About 3 minutes. This is the trap of this field.} The model tells us who will probably leave. It does not tell us whether our call helps. Go through the four fields. ``Sleeping dogs'' comes from the proverb ``let sleeping dogs lie'': the call reminds them that they wanted to cancel.\par
+  \textbf{The point:} on slide \aidalecno{bobeve} we assumed 30 per cent success for everybody. In reality it differs.\par
+  \textbf{Question for the room:} ``How do we find the persuadables?'' Give the offer to a random half and compare. The comparison shows how much the offer changes on average. A model that learns from it for whom it changes something is called an \emph{uplift model}.\par
+  \textbf{Good to know:} in Notebook A4, with other data, the offers bring 25,000 euros if they go to the persuadable customers, 13,000 if they go to the riskiest, and a loss of 13,000 if everybody gets one.}
+\end{frame}
+
+% ==================================================================
+\section{Find the few frauds}
+\partnote{\textbf{This part: about 11 minutes.} The data is a list of 30,000 payments from 90 days. The model learns from the first 60 days, and all results come from the last 30 days.\par
+\textbf{Start with a claim:} ``I have a program that is right in 99.5 per cent of all payments. I sell it for 100,000 euros.'' Let the students ask questions until they find the trick. The next slide shows it.\par
+\textbf{If time is short:} leave out nothing here. The three slides belong together.}
+\partslide[cOrange]{\faSearchDollar}{Very rare, very expensive, and the team has little time.}{%
+  \goal{Say why ``99.5 per cent correct'' can be worthless}%
+  \goal{Read a sorted list: how many frauds, how many false alarms?}%
+  \goal{Decide how many cases a team should check}}
+
+% ------------------------------------------------------------------
+\begin{frame}{99.5\,\% correct, and not one fraud found}{1{,}000 payments. The five red ones are fraud.}
+  \slide{accuracytrap}\details{topk}
+  \begin{canvas}{4.75}
+    \fill[cGrayL,rounded corners=7pt] (0,-0.05) rectangle (8.75,-4.65);
+    \foreach \i in {0,...,49}{\foreach \j in {0,...,19}{\fill[cGray!45] (0.33+\i*0.165,-0.36-\j*0.209) circle (1.55pt);}}
+    \foreach \i/\j in {7/4,18/14,28/6,37/16,44/9}{\fill[cRed] (0.33+\i*0.165,-0.36-\j*0.209) circle (3.3pt);}
+    \fill[cOrange!9,rounded corners=7pt] (9.2,-0.05) rectangle (14.7,-4.65);
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (11.95,-0.68) {A lazy program always says:};
+    \node[anchor=base,inner sep=0pt,font=\large\bfseries] at (11.95,-1.25) {``This payment is normal.''};
+    \node[anchor=base,inner sep=0pt,font=\fontsize{30}{30}\selectfont\bfseries,text=cOrange] at (11.95,-2.45) {99.5\,\%};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (11.95,-2.98) {of its answers are right};
+    \node[draw=cRed,text=cRed,line width=1.6pt,rounded corners=3pt,inner xsep=8pt,inner ysep=5pt,rotate=5,font=\large\bfseries] at (11.95,-3.92) {0 of 5 frauds found};
+  \end{canvas}
+  \punch{With rare events, count the \textbf{frauds you find}, not the answers that are right.}
+  \source{Notebook 24, sections 1 and 2: 157 of 30{,}000 payments are fraud, that is 0.52\,\%. Synthetic data}
+  \note{\textbf{About 3 minutes.} Every dot is a payment. Let the students look for the red ones first. Then show the right-hand side: a program that never raises an alarm is right in 995 of 1,000 cases.\par
+  \textbf{The point:} the share of right answers, the accuracy, says nothing about rare events. The normal payments decide it alone.\par
+  \textbf{Question for the room:} ``A consultant sells a fraud model with an accuracy of 99.2 per cent. Do you buy it?'' This is exercise 3 in the notebook. On the same payments, doing nothing gives 99.6 per cent.\par
+  \textbf{Good to know:} in Module 5 this comparison was called a \emph{baseline}. There, the lazy program was right in 70 per cent of the cases. The rarer the event, the better it looks.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The model sorts, the team checks from the top}{30 days, 9{,}923 payments in one list. The team checks the first 330, that is 11 a day.}
+  \slide{queue}\details{topk,labels}
+  \begin{canvas}{4.75}
+    % the real order of the test payments of Notebook 24, sorted by the score of the supervised model (calculated)
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (8.25,-4.7);
+      \fill[cNavy] (0,0) rectangle (8.25,-0.68); \fill[cOrange!9] (0,-0.68) rectangle (8.25,-3.98); \fill[cGrayL] (0,-3.98) rectangle (8.25,-4.7);\end{scope}
+    \foreach \x/\a/\t in {0.35/west/Place,2.85/east/Time,4.95/east/Amount,7.9/east/After the check}{
+      \node[anchor=base \a,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x,-0.46) {\t};}
+    \foreach \y/\p/\h/\m/\r/\c in {-1.17/1/03:00/235.00/normal/cInk,-1.72/2/00:00/83.87/normal/cInk,-2.27/3/02:00/101.97/fraud/cRed,-2.82/4/01:00/114.45/normal/cInk,-3.75/330/15:00/225.74/normal/cInk}{
+      \node[txt,text=\c] at (0.35,\y) {\p};
+      \node[txt,anchor=base east,text=\c] at (2.85,\y) {\h};
+      \node[txt,anchor=base east,text=\c] at (4.95,\y) {\m};
+      \node[txt,anchor=base east,text=\c,font=\normalsize\bfseries] at (7.9,\y) {\r};}
+    \foreach \x in {0.55,2.5,4.6,7.55}{\foreach \k in {-0.12,0,0.12}{\fill[cGray!70] (\x+\k,-3.2) circle (1.1pt);}}
+    \draw[cRed,line width=1.4pt,dashed] (0,-3.98) -- (8.25,-3.98);
+    \foreach \x/\a/\t in {0.35/west/331,2.85/east/10:00,4.95/east/242.44,7.9/east/not checked}{
+      \node[anchor=base \a,inner sep=0pt,font=\normalsize,text=cGray] at (\x,-4.45) {\t};}
+    \foreach \y/\c/\n/\t/\s in {%
+      0/cGreen/42 of 45/frauds are found/with 330 checks,
+      -1.65/cOrange/1 in 8/checks finds a fraud/{the rest are false alarms},
+      -3.3/cGray/1 or 2/frauds by chance/{if we check any 330}}{
+      \fill[\c!10,rounded corners=6pt] (8.7,\y) rectangle ++(6.0,-1.4);
+      \fill[\c,rounded corners=6pt] (8.7,\y) rectangle ++(2.05,-1.4);
+      \node[text=white,inner sep=0pt,font=\large\bfseries] at (9.725,\y-0.7) {\strut\n};
+      \node[txt,font=\normalsize\bfseries] at (11.0,\y-0.62) {\t};
+      \node[sub] at (11.0,\y-1.08) {\s};}
+  \end{canvas}
+  \punch{The model only says \textbf{where to look first}. A person decides.}
+  \source{Notebook 24, section 5. Amounts in euros}
+  \note{\textbf{About 4 minutes.} The model gives every payment a score. The team starts at the top. The table shows rows of the test data.\par
+  \textbf{The two words from Module 5:} recall is 42 of 45, that is 93 per cent of all frauds. Precision is 42 of 330, that is 13 per cent of all checks. By chance it would be 0.5 per cent.\par
+  \textbf{Question for the room:} ``What do the first payments have in common?'' They were made at night and cost more than 80 euros. The model has learned this pattern.\par
+  \textbf{Good to know:} the three missed frauds happened during the day on a new device. The list was filled for the whole month at once. With 11 places every morning, the team finds 40 instead of 42.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A longer list is not a better list}{Suppose a missed fraud costs 220 euros and a check costs 4 euros.}
+  \slide{queuesize}\details{topk}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(1.35,-3.85)},x=0.1335cm,y=0.00043cm]
+      \foreach \v/\l in {0/0,2000/2{,}000,4000/4{,}000,6000/6{,}000,8000/8{,}000}{\draw[cLine,line width=0.6pt] (0,\v) -- (61,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-1.2,\v) {\l};}
+      \foreach \v in {0,10,20,30,40,50,60}{\draw[tick] (\v,0) -- ++(0,-2.5pt);\node[anchor=north,inner sep=4.5pt,font=\footnotesize,text=cGray] at (\v,0) {\v};}
+      % calculated with the code of Notebook 24, section 5: 220 euros x frauds found minus 4 euros x checks, 1 to 60 checks a day
+      \draw[cGray!75,line width=1.5pt,line join=round] plot coordinates {(1,-120)(2,200)(3,80)(4,180)(5,280)(6,160)(7,700)(8,1020)(9,900)(10,1660)(11,1540)(12,1860)(13,2620)(14,2940)(15,3040)(16,3140)(17,3460)(18,3340)(19,3660)(20,3540)(21,3420)(22,3520)(23,3400)(24,3720)(25,3600)(26,3480)(27,3360)(28,3240)(29,3560)(30,3660)(31,3980)(32,3860)(33,4400)(34,4280)(35,4600)(36,4480)(37,4580)(38,4460)(39,4780)(40,4660)(41,4760)(42,4640)(43,4520)(44,4400)(45,4500)(46,4380)(47,4260)(48,4140)(49,4020)(50,3900)(51,3780)(52,3660)(53,3540)(54,3420)(55,3300)(56,3180)(57,3060)(58,2940)(59,2820)(60,2700)};
+      \draw[cOrange,line width=2.4pt,line join=round] plot coordinates {(1,760)(2,1740)(3,2940)(4,4140)(5,5120)(6,5880)(7,6420)(8,7400)(9,8160)(10,8040)(11,7920)(60,2040)};
+      \fill[cGreen] (11,7920) circle (3.6pt); \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (12.6,8000) {11 a day};
+      \fill[cInk] (50,3240) circle (3.2pt); \draw[cInk,line width=0.7pt] (50,3240) -- (50,1330); \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (49,560) {today: 50 a day};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (25.5,6500) {with the model};
+      \node[anchor=base west,inner sep=1.5pt,fill=white,font=\small,text=cGray] at (14.6,1400) {largest amounts first};
+    \end{scope}
+    \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (9.5,-4.65) {checks a day};
+    \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (0.2,-2.1) {euros saved in 30 days};
+    \foreach \y/\c/\t/\v in {-0.1/cGreen/11 checks a day/{7{,}920},-2.45/cGray/50 checks a day/{3{,}240}}{
+      \fill[\c!11,rounded corners=7pt] (10.3,\y) rectangle ++(4.4,-2.15);
+      \node[txt,font=\normalsize\bfseries] at (10.65,\y-0.55) {\t};
+      \node[sub] at (10.65,\y-0.98) {42 frauds found};
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{20}{20}\selectfont\bfseries,text=\c!90!black] at (10.65,\y-1.75) {\v\ {\normalsize euros}};}
+  \end{canvas}
+  \punch{\textbf{Decision:} 11 checks a day. Here, more checks only cost money and found nothing new.}
+  \source{Notebook 24, section 5. The number 11 was chosen with older data. Grey line: a simple rule without a model, own calculation}
+  \note{\textbf{About 4 minutes.} The orange line rises as long as the checks find new frauds. After about 270 checks in the month the model finds nothing more, and every check only costs 4 euros. The 7,920 euros are 42 times 220 minus 330 times 4.\par
+  \textbf{The grey line} is the simplest alternative: the largest amounts first. With 50 checks a day it even beats the model. The model pays off because the team can check only a few.\par
+  \textbf{Question for the room:} ``The line is highest at 9. Why not take 9?'' We see this only because we already know the answers for these 30 days. The number 11 was chosen with older data.\par
+  \textbf{If the assumptions are wrong:} with 10 euros a check, 50 checks a day would lose 5,760 euros.}
+\end{frame}
+
+% ==================================================================
+\section{Who is similar? What is next?}
+\partnote{\textbf{This part: about 10 minutes.} New company: a web shop for office and IT supplies, with 1,200 business customers, 12 products and the orders of 18 months. It belongs to the parent company of HelpDeskAI.\par
+\textbf{What is different here:} in Parts 1 and 2 we could check every prediction later: left or stayed, fraud or normal. For a group of customers there is no such answer.\par
+\textbf{Start with a question:} ``How would you sort 1,200 customers into groups, if nobody tells you how many there are?''}
+\partslide[cTeal]{\faUsers}{Nobody tells the computer what the right answer is.}{%
+  \goal{Say what a group of customers is good for}%
+  \goal{Explain how a shop finds its suggestions}%
+  \goal{Tell a good hint from an extra sale}}
+
+% ------------------------------------------------------------------
+\begin{frame}{The computer finds the groups. You find the names.}{We ask for four groups. It compares what 1{,}200 customers buy, how often and for how much.}
+  \slide{groups}\details{rfm,kmeans}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(1.45,-3.85)},x=6.35cm,y=3.6cm]
+      \foreach \v/\l in {0/0\,\%,0.5/50\,\%,1/100\,\%}{
+        \draw[cLine,line width=0.6pt] (0,\v) -- (1.03,\v) (\v,0) -- (\v,1.03);
+        \node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.03,\v) {\l};
+        \node[anchor=north,inner sep=0pt,font=\footnotesize,text=cGray] at (\v,-0.045) {\l};}
+      \drawpoints{\pointsoffice}{cOrange}\drawpoints{\pointspantry}{cPurple}\drawpoints{\pointsit}{cBlue}
+      \fill[cInk] (0,0) circle (3pt);
+    \end{scope}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (4.6,-4.66) {share of spending: IT};
+    \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (0.2,-2.05) {share: furniture};
+    \node[sub] at (10.2,-0.16) {our name for it};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (14.45,-0.16) {customers};
+    \foreach \y/\c/\ic/\t/\s/\n in {%
+      -0.38/cBlue/\faLaptop/IT buyers/{laptops, monitors}/447,
+      -1.46/cOrange/\faChair/Office managers/{desks, chairs}/456,
+      -2.54/cPurple/\faCoffee/Pantry/{coffee, snacks}/288,
+      -3.62/cInk/\faFile*/Paper only/{one order each}/9}{
+      \fill[\c!9,rounded corners=5pt] (8.9,\y) rectangle ++(5.8,-0.98);
+      \fill[\c,rounded corners=5pt] (8.9,\y) rectangle ++(1.02,-0.98);
+      \node[text=white,font=\fontsize{15}{15}\selectfont] at (9.41,\y-0.49) {\ic};
+      \node[txt,font=\normalsize\bfseries] at (10.2,\y-0.43) {\t};
+      \node[sub] at (10.2,\y-0.82) {\s};
+      \node[anchor=base east,inner sep=0pt,font=\large\bfseries,text=\c] at (14.45,\y-0.6) {\n};}
+  \end{canvas}
+  \punch{There is \textbf{no right answer}. A good group is one you can \textbf{act on}.}
+  \source{Notebook 25, sections 3 and 4 (k-means, four groups), synthetic data. The picture shows every fifth customer}
+  \note{\textbf{About 4 minutes.} The method is called \emph{k-means}. It gets the shares of the money for the twelve products, plus how recently, how often and for how much a customer buys. We say ``four groups'', and it puts similar customers together. A person looked at the products and wrote the names.\par
+  \textbf{How to read the picture:} bottom right, almost all the money goes to IT. Top left, almost all of it goes to furniture. Bottom left are coffee, snacks and paper.\par
+  \textbf{Question for the room:} ``Is the group of nine a good group?'' For the statistics yes, all nine are alike. For marketing no, nobody writes a campaign for nine customers.\par
+  \textbf{The trap:} the computer always finds groups, even where there are none. Ask: would we treat these customers differently?}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What others bought together is a good hint}{How the shop chooses three suggestions for a customer}
+  \slide{recommend}\details{reccode}
+  \begin{canvas}{4.75}
+    \fill[cTeal!8,rounded corners=7pt] (0,-0.05) rectangle (7.2,-4.65);
+    \node[txt,font=\normalsize\bfseries] at (0.35,-0.65) {Of 100 customers with a laptop};
+    \node[sub] at (0.35,-1.1) {this many have also bought};
+    % calculated with the data of Notebook 25, section 5: 591 customers with a laptop
+    % right-hand bars: test of section 6, but the hidden product is removed from the row of its customer BEFORE the similarities
+    % and the bestsellers are calculated. The notebook prints 75.66 and 60.02 %, its text says about 52 % for chance (51.6 %)
+    % on average 6.5 of the 12 products are not owned yet (hidden product included), the mean of 3/n is 0.516
+    \foreach \i/\ic/\t/\v/\c in {0/\faPlug/a dock/69/cTeal,1/\faDesktop/a monitor/67/cTeal,2/\faHeadphones/a headset/64/cTeal,3/\faCoffee/coffee/38/cGray}{
+      \node[inner sep=0pt,text=\c,font=\normalsize] at (0.62,-1.79-\i*0.77) {\ic};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (1.05,-1.79-\i*0.77) {\strut\t};
+      \fill[\c,rounded corners=2.5pt] (2.85,-1.52-\i*0.77) rectangle ++(\v*0.048,-0.54);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (3.0+\v*0.048,-1.79-\i*0.77) {\strut\v};}
+    \fill[cGrayL,rounded corners=7pt] (7.5,-0.05) rectangle (14.7,-4.65);
+    \node[txt,font=\normalsize\bfseries] at (7.85,-0.65) {Test: hide the last purchase};
+    \node[sub] at (7.85,-1.1) {Is it one of 3 suggestions, out of about 6?};
+    \foreach \x/\v/\t/\c in {8.85/52/by chance/cGray!75,10.95/60/bestsellers/cGray,13.2/76/bought together/cTeal}{
+      \fill[\c,rounded corners=3pt] (\x-0.75,-3.95) rectangle ++(1.5,\v*0.0237);
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=white] at (\x,-3.95+\v*0.0237-0.48) {\v\,\%};
+      \node[anchor=base,inner sep=0pt,font=\small] at (\x,-4.38) {\t};}
+    \draw[cGray!70,line width=0.8pt] (7.95,-3.95) -- (14.25,-3.95);
+  \end{canvas}
+  \punch{The method knows nothing about laptops. It counts \textbf{who buys what together}.}
+  \source{Notebook 25, sections 5 and 6. The left side was calculated with the data of the notebook}
+  \note{\textbf{About 3 minutes.} Left: of 100 customers with a laptop, 69 also have a dock, but only 38 have bought coffee. So the shop shows the dock, the monitor and the headset to a customer who has only a laptop. The method is called \emph{collaborative filtering}.\par
+  \textbf{Right:} for each of 1,068 customers we hide the product that they bought last, and the method suggests three products. In 76 per cent of the cases the hidden product is among them.\par
+  \textbf{Question for the room:} ``Is 76 per cent good?'' Look at the other bars first. The shop has only 12 products, and a customer already owns about half of them. With three random ones from the rest, chance alone is right in 52 per cent of the cases.\par
+  \textbf{A trap in this test:} hide the purchase first, then count who buys what together. If the hidden purchases stay in the table, the method has already seen a part of the answer. This is a leak (\aidaid{features}), and the result would be 85 per cent instead of 76.\par
+  \textbf{Good to know:} a new product that nobody has bought is never suggested. This is called \emph{cold start}, see appendix slide \aidaid{reccode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A good hint is not yet an extra sale}{The 1{,}068 hidden purchases of the test again}
+  \slide{cause}\details{reccode,areas1}
+  \begin{canvas}{4.75}
+    \fill[cGray,rounded corners=5pt] (0,-0.05) rectangle (11.45,-1.0);
+    \fill[cTeal,rounded corners=5pt] (11.6,-0.05) rectangle (14.7,-1.0);
+    \node[text=white,font=\large\bfseries,inner sep=0pt] at (5.725,-0.525) {\strut 79\,\% had bought this product before};
+    \node[text=white,font=\large\bfseries,inner sep=0pt] at (13.15,-0.525) {\strut 21\,\% new};
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cGray] at (0.1,-1.85) {82\,\%};
+    \node[txt] at (2.05,-1.62) {of them were among the suggestions,};
+    \node[txt] at (2.05,-2.1) {but these customers probably buy it again \textbf{anyway}};
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cTeal] at (11.65,-1.85) {51\,\%};
+    \node[sub] at (11.65,-2.3) {by chance: 43\,\%};
+    \fill[cTeal!8,rounded corners=7pt] (0,-2.75) rectangle (14.7,-4.65);
+    \node[txt,font=\normalsize\bfseries] at (0.4,-3.45) {The real test:};
+    \node[txt,font=\normalsize\bfseries] at (0.4,-3.95) {an experiment};
+    \foreach \x/\c/\t/\s in {3.25/cTeal/One half/sees suggestions,7.0/cGray/The other half/sees none}{
+      \node[inner sep=0pt,text=\c,font=\fontsize{18}{18}\selectfont,anchor=west] at (\x,-3.7) {\faUsers};
+      \node[txt,font=\normalsize\bfseries] at (\x+1.0,-3.58) {\t};
+      \node[sub] at (\x+1.0,-4.04) {\s};}
+    \draw[barr] (10.7,-3.7) -- ++(0.75,0);
+    \node[anchor=west,inner sep=0pt,align=left,font=\normalsize] at (11.7,-3.7) {Which half\\ \textbf{buys more}?};
+  \end{canvas}
+  \punch{\textbf{Decision:} first show them to half of the customers, then compare.}
+  \source{Notebook 25, section 6. The rates of the two groups were calculated as on slide \aidalecno{recommend}, 842 and 226 purchases}
+  \note{\textbf{About 3 minutes. This is the trap of this field.} Of the 1,068 hidden purchases, 842 were products that the customer had bought before, for example coffee again. The method suggests most of them. But a customer who buys coffee every month does not need the hint.\par
+  \textbf{The point:} the other 226 purchases were really new for the customer. Here the method finds half of them. By chance it would be 43 per cent, with bestsellers 36. The advantage is much smaller.\par
+  \textbf{Question for the room:} ``Why is even a perfect hit rate no proof?'' The test looks at purchases that happened without any suggestion.\par
+  \textbf{Good to know:} it is the same idea as the group without an offer in Part~1. Notebook A2 shows how to plan such an experiment.}
+\end{frame}
+
+% ==================================================================
+\section{How much, and when?}
+\partnote{\textbf{This part: about 11 minutes.} Two jobs from the warehouse and from production: how many units do we need next week, and when does a machine need a technician? Both notebook examples use synthetic data, and the notebook repeats the forecast with real data of a bike rental.\par
+\textbf{Start with a question:} ``You run a kiosk at a railway station. How many sandwiches do you order for tomorrow?'' The answers usually contain the weekday, the weather and one event. That is already a model.\par
+\textbf{If time is short:} leave out slide \aidalecno{safety}.}
+\partslide[cPurple]{\faBoxes}{Too early costs money. Too late costs more.}{%
+  \goal{Give a forecast the information that the company already has}%
+  \goal{Say what safety stock is and what it costs}%
+  \goal{Turn the risk of a breakdown into a visit}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Tell the forecast what you already know}{One product, eight weeks. The promotion was planned long before.}
+  \slide{forecast}\details{pastvalues}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(1.15,-3.8)},x=0.157cm,y=0.0755cm]
+      \fill[cGray!14] (18.5,0) rectangle (25.5,49);
+      \foreach \v in {0,10,20,30,40}{\draw[cLine,line width=0.6pt] (-0.5,\v) -- (56,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-1.4,\v) {\v};}
+      \foreach \v in {1,...,8}{\node[anchor=north,inner sep=4.5pt,font=\footnotesize,text=cGray] at (7*\v-4,0) {\v};\draw[tick] (7*\v-0.5,0) -- ++(0,-2.5pt);}
+      % Notebook 26, section 2, product "impulse", last 56 days (calculated with the code of the notebook)
+      % in the note: Holt-Winters fitted again every week has an error of 6.01 instead of 6.67 (own calculation)
+      \draw[cGray!80,line width=1.1pt,line join=round] plot coordinates {(0,17)(1,20)(2,17)(3,13)(4,13)(5,17)(6,20)(7,11)(8,16)(9,37)(10,7)(11,26)(12,9)(13,20)(14,27)(15,8)(16,18)(17,11)(18,23)(19,37)(20,31)(21,35)(22,44)(23,42)(24,45)(25,31)(26,13)(27,16)(28,15)(29,24)(30,19)(31,14)(32,20)(33,20)(34,16)(35,17)(36,8)(37,18)(38,16)(39,22)(40,15)(41,22)(42,17)(43,24)(44,14)(45,13)(46,21)(47,20)(48,14)(49,16)(50,13)(51,25)(52,17)(53,22)(54,19)(55,18)};
+      \draw[cOrange,line width=2pt,line join=round] plot coordinates {(0,21)(1,21.3)(2,21.3)(3,16.5)(4,16.6)(5,21.1)(6,21.4)(7,21)(8,21.3)(9,21.2)(10,16.5)(11,16.6)(12,21.1)(13,21.4)(14,20.9)(15,21.3)(16,21.2)(17,16.4)(18,16.5)(19,21)(20,21.3)(21,20.9)(22,21.2)(23,21.1)(24,16.4)(25,16.5)(26,21)(27,21.3)(28,20.9)(29,21.2)(30,21.1)(31,16.4)(32,16.5)(33,21)(34,21.3)(35,20.8)(36,21.2)(37,21.1)(38,16.3)(39,16.4)(40,20.9)(41,21.2)(42,20.8)(43,21.1)(44,21)(45,16.3)(46,16.4)(47,20.9)(48,21.2)(49,20.7)(50,21.1)(51,21)(52,16.2)(53,16.4)(54,20.9)(55,21.2)};
+      \draw[cPurple,line width=2pt,line join=round] plot coordinates {(0,19.1)(1,27.2)(2,23.7)(3,13.2)(4,17.4)(5,16.1)(6,21.7)(7,20)(8,18.5)(9,22.7)(10,14.4)(11,10.4)(12,17.2)(13,20)(14,23.7)(15,16.4)(16,19.4)(17,18.9)(18,14.9)(19,45.8)(20,36.7)(21,38.7)(22,41.8)(23,37.1)(24,32.7)(25,37.5)(26,19.7)(27,15.8)(28,20.3)(29,17.7)(30,18.1)(31,12.2)(32,13.3)(33,17.4)(34,15.1)(35,18.6)(36,22.6)(37,21.8)(38,14.1)(39,16)(40,21.1)(41,21.2)(42,17.7)(43,19)(44,28.1)(45,18.8)(46,15.1)(47,23.3)(48,18.4)(49,21.4)(50,22.5)(51,17.5)(52,14.4)(53,12.4)(54,21.7)(55,25.8)};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cPurple] at (27,42) {with the calendar};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cOrange] at (27,36.6) {only trend and weekday};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (27,31.8) {real sales};
+      \node[anchor=base east,inner sep=0pt,font=\small\bfseries,text=cInk] at (17.6,44.5) {promotion};
+    \end{scope}
+    \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (9.95,-4.62) {week};
+    \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (0.2,-2.0) {units a day};
+    \node[txt,font=\normalsize\bfseries] at (10.55,-0.4) {Average error in units};
+    \foreach \i/\t/\v/\c in {0/same as last week/9.6/cGray!75,1/model without calendar/7.7/cGray,2/trend and weekday/6.7/cOrange,3/model with calendar/5.4/cPurple}{
+      \node[sub] at (10.55,-0.98-\i*0.98) {\t};
+      \fill[\c,rounded corners=2.5pt] (10.55,-1.1-\i*0.98) rectangle ++(\v*0.35,-0.42);
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (10.7+\v*0.35,-1.31-\i*0.98) {\strut\v};}
+  \end{canvas}
+  \punch{The company knows its calendar. The model knows it only \textbf{if you add the column}.}
+  \source{Notebook 26, section 2, synthetic data. One product that reacts strongly to promotions, average error per day}
+  \note{\textbf{About 4 minutes.} The grey line shows the real sales. In the promotion week they double. The orange line is a classical method, Holt-Winters. It knows only the trend and the weekday, so it stays flat. The purple line comes from a model with one extra column: promotion yes or no.\par
+  \textbf{The trap:} the same model without the calendar has an error of 7.7 units, more than the classical method.\par
+  \textbf{Question for the room:} ``What else does a shop know in advance?'' Holidays, price changes, a large order.\par
+  \textbf{Be honest:} the orange line is one forecast for all eight weeks. With a new one every week its error is 6.0, so the gap gets smaller. For the two products that hardly react to promotions, it is as good or better. Always test the simple method first.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Safety stock is the price of not knowing}{Extra units, so that the product does not run out}
+  \slide{safety}\details{newsvendor}
+  \begin{canvas}{4.75}
+    \fill[cGrayL,rounded corners=7pt] (0,-0.05) rectangle (7.2,-4.65);
+    \node[txt,font=\normalsize\bfseries] at (0.35,-0.65) {How good is the forecast?};
+    \node[sub] at (0.35,-1.1) {enough for 95 of 100 weeks};
+    % calculated with the code of Notebook 26, section 3, both forecasts made again every week: sigma of one week 23.35 and 15.40
+    % (the text of the notebook: 23 against 15, 78 euros). The printed table has 45 and 26, there Holt-Winters looks up to 28 days ahead
+    \foreach \n in {0,...,37}{\fill[cOrange,rounded corners=1pt] ({0.4+mod(\n,9)*0.345},{-1.45-floor(\n/9)*0.345}) rectangle ++(0.28,-0.28);}
+    \foreach \n in {0,...,24}{\fill[cPurple,rounded corners=1pt] ({3.85+mod(\n,9)*0.345},{-1.45-floor(\n/9)*0.345}) rectangle ++(0.28,-0.28);}
+    \foreach \x/\v/\t/\c in {0.4/38/trend and weekday/cOrange,3.85/25/with the calendar/cPurple}{
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c] at (\x,-3.75) {\v\ units};
+      \node[sub] at (\x,-4.22) {\t};}
+    \fill[cPurple!8,rounded corners=7pt] (7.5,-0.05) rectangle (14.7,-4.65);
+    \node[txt,font=\normalsize\bfseries] at (7.85,-0.65) {How safe do you want to be?};
+    \node[sub] at (7.85,-1.1) {with the better forecast};
+    % z x 15.40: 19.7, 25.3, 35.8, 47.6
+    \foreach \x/\v/\t in {8.75/20/90\,\%,10.35/25/95\,\%,11.95/36/99\,\%,13.55/48/99.9\,\%}{
+      \fill[cPurple,rounded corners=3pt] (\x-0.6,-3.75) rectangle ++(1.2,\v*0.049);
+      \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=white] at (\x,-3.75+\v*0.049-0.48) {\v};
+      \node[anchor=base,inner sep=0pt,font=\small] at (\x,-4.1) {\t};}
+    \draw[cGray!70,line width=0.8pt] (7.95,-3.75) -- (14.3,-3.75);
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (11.15,-4.48) {share of weeks without an empty shelf};
+  \end{canvas}
+  \punch{The last per cent is the most expensive. \textbf{100\,\% does not exist.}}
+  \source{Notebook 26, section 3, synthetic data. Each square is one unit. Calculated with a new forecast every week}
+  \note{\textbf{About 3 minutes.} We never know next week's sales exactly. So we order the forecast plus a buffer. It depends on two things: how wrong the forecast usually is, and how often we accept an empty shelf.\par
+  \textbf{Left:} 25 instead of 38 extra units. At 6 euros a unit this is 78 euros less money in the warehouse. The table in the notebook has 45 and 26, see appendix slide \aidaid{newsvendor}.\par
+  \textbf{Right:} from 90 to 95 per cent we need 5 more units, from 95 to 99 per cent already 11 more.\par
+  \textbf{Question for the room:} ``For which product do you want 99.9 per cent?'' Medicine, or a spare part that stops the whole factory.\par
+  \textbf{Good to know:} the buffer does not help against a forecast that is always too low.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{58 visits instead of 30 breakdowns}{Suppose a breakdown costs 2{,}500 euros and a visit 150 euros. 40 machines, 95 days}
+  \slide{machine}\details{maintcost}
+  \begin{canvas}{4.75}
+    \begin{scope}[shift={(1.15,-3.8)},x=0.155cm,y=0.212cm]
+      \begin{scope}[shift={(40,-56)}]
+        \foreach \v in {60,65,70}{\draw[cLine,line width=0.6pt] (-40,\v) -- (9,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-41.2,\v) {\v};}
+        \draw[cGray!70,line width=0.8pt] (-40,56) -- (9,56);
+        \foreach \v/\l in {-40/\minus40,-30/\minus30,-20/\minus20,-10/\minus10,0/0}{\draw[tick] (\v,56) -- ++(0,-2.5pt);\node[anchor=north,inner sep=4.5pt,font=\footnotesize,text=cGray] at (\v,56) {\l};}
+        \fill[cGreen!12] (-8,56) rectangle (0,73.6);
+        \draw[cGreen,line width=1.4pt] (-8,56) -- (-8,73.6);
+        \draw[cRed,line width=1.4pt] (0,56) -- (0,73.6);
+        % Notebook 26, sections 5 to 7: machine 16, breakdown on day 325, first alarm on day 317 (calculated with the code of the notebook)
+        \draw[cPurple,line width=2pt,line join=round] plot coordinates {(-40,61.3)(-39,62.1)(-38,63.2)(-37,61.0)(-36,61.1)(-35,60.0)(-34,60.5)(-33,59.9)(-32,60.8)(-31,60.9)(-30,62.1)(-29,60.7)(-28,59.2)(-27,61.6)(-26,62.5)(-25,60.7)(-24,59.6)(-23,60.7)(-22,60.9)(-21,63.1)(-20,61.8)(-19,62.0)(-18,61.7)(-17,64.1)(-16,61.3)(-15,61.7)(-14,64.1)(-13,65.6)(-12,65.1)(-11,64.8)(-10,65.3)(-9,67.0)(-8,65.9)(-7,67.1)(-6,66.7)(-5,67.6)(-4,65.6)(-3,66.1)(-2,70.1)(-1,69.2)(0,69.1)(1,62.5)(2,60.7)(3,63.3)(4,62.2)(5,59.8)(6,61.0)(7,60.4)(8,60.5)};
+        \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (-8.8,71.6) {\faBell\ \,alarm};
+        \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (0.8,71.6) {breakdown};
+      \end{scope}
+    \end{scope}
+    \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (4.6,-4.62) {days before and after the breakdown of machine 16};
+    \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (0.2,-2.0) {temperature};
+    \foreach \y/\c/\t/\s/\v in {-0.05/cRed/Wait until it breaks/{30 breakdowns $\times$ 2{,}500 euros}/{75{,}000},-2.45/cGreen/Visit after an alarm/{58 visits $\times$ 150 euros}/{8{,}700}}{
+      \fill[\c!10,rounded corners=7pt] (9.55,\y) rectangle ++(5.15,-2.2);
+      \node[txt,font=\normalsize\bfseries] at (9.85,\y-0.55) {\t};
+      \node[sub] at (9.85,\y-1.0) {\s};
+      \node[anchor=base west,inner sep=0pt,font=\fontsize{20}{20}\selectfont\bfseries,text=\c] at (9.85,\y-1.8) {\v\ {\normalsize euros}};}
+  \end{canvas}
+  \punch{150 is 6\,\% of 2{,}500. \textbf{Decision:} send a technician when the risk is \textbf{above 6\,\%}.}
+  \source{Notebook 26, sections 5 to 7, synthetic data. In the test, no breakdown came without an alarm}
+  \note{\textbf{About 4 minutes.} The temperature rises in the three weeks before a breakdown. The model gives a risk every day: will the machine break down within seven days? Usually the alarm comes about a week before.\par
+  \textbf{Why 6 per cent?} 150 divided by 2,500. Above this risk the visit is cheaper than waiting. Two things must be true for this rule: the visit really prevents the breakdown, and a risk of 6 per cent really means 6 of 100. Check both with your own data.\par
+  \textbf{The trap:} count breakdowns, not warning days. Every breakdown has up to seven warning days in the table. If you multiply these rows by 2,500 euros, you report a saving of 450,000 euros. The real one is 66,300.\par
+  \textbf{Question for the room:} ``Do we need a model for this?'' A simple rule for the temperature needs 60 visits and also misses nothing (appendix slide \aidaid{maintcost}). In this synthetic data the signal is very clear. In a real factory it is not.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{The same pattern in fourteen more areas}{The appendix notebooks A1 to A14}
+  \slide{fourteen}\details{areas1,areas2}
+  \begin{canvas}{4.75}
+    \foreach \y/\c/\ic/\a/\b in {0/cBlue/\faTags/Prices/and tests,-1.2/cOrange/\faCoins/Money/and risk,-2.4/cTeal/\faHandshake/People/and sales,-3.6/cPurple/\faTruck/Operations/and product}{
+      \fill[\c!12,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.1);
+      \fill[\c,rounded corners=6pt] (0,\y) rectangle ++(2.95,-1.1);
+      \node[text=white,inner sep=0pt,font=\fontsize{14}{14}\selectfont] at (0.47,\y-0.55) {\ic};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (0.9,\y-0.5) {\a};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\small] at (0.9,\y-0.9) {\b};}
+    \foreach \i/\y/\c/\n/\t in {%
+      0/0/cBlue/A1/What price?,1/0/cBlue/A2/Does it work?,2/0/cBlue/A9/Which ads pay?,3/0/cBlue/A14/Which offer?,
+      0/-3.6/cPurple/A8/Best supplier?,1/-3.6/cPurple/A10/Enough staff?,2/-3.6/cPurple/A11/Which route?,3/-3.6/cPurple/A13/Do users stay?}{
+      \fill[white,rounded corners=4pt] (3.08+\i*2.915,\y-0.11) rectangle ++(2.775,-0.88);
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=\c] at (3.24+\i*2.915,\y-0.42) {\n};
+      \node[txt] at (3.24+\i*2.915,\y-0.82) {\t};}
+    \foreach \i/\y/\c/\n/\t in {%
+      0/-1.2/cOrange/A3/Who gets credit?,1/-1.2/cOrange/A6/Who pays late?,2/-1.2/cOrange/A12/Insurance price?,
+      0/-2.4/cTeal/A4/Who needs an offer?,1/-2.4/cTeal/A5/When do people quit?,2/-2.4/cTeal/A7/Which deals close?}{
+      \fill[white,rounded corners=4pt] (3.08+\i*3.887,\y-0.11) rectangle ++(3.747,-0.88);
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=\c] at (3.24+\i*3.887,\y-0.42) {\n};
+      \node[txt] at (3.24+\i*3.887,\y-0.82) {\t};}
+  \end{canvas}
+  \punch{Everywhere: \textbf{model, money, decision}.}
+  \note{\textbf{About 2 minutes.} Do not read the whole map. Let everybody choose the field that is closest to the job they want to have. These notebooks are optional, and each one stands on its own.\par
+  \textbf{Two examples:} A3 asks who gets credit. The model gives the risk that a customer does not pay. The money is the small profit from a good loan against the large loss from a bad one. A10 asks how many people a call centre needs in every half-hour.\par
+  \textbf{Question for the room:} ``Which of these questions ends with a sorted list?'' For example A6, A7 and A8. A route (A11) is different, because all decisions depend on each other.\par
+  The questions, methods and traps are on appendix slides \aidaid{areas1} and \aidaid{areas2}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Risk times value}{Sort by expected gain,\\ not by risk.}
+    \remembercard{1}{0}{2}{cBlue}{Does it help?}{Keep a group without\\ an offer to compare.}
+    \remembercard{2}{0}{3}{cOrange}{Count what you find}{Accuracy always looks\\ good for rare events.}
+    \remembercard{0}{1}{4}{cOrange}{The right length}{Money decides how long\\ the list should be.}
+    \remembercard{1}{1}{5}{cTeal}{No right answer}{A group is good if you\\ can act on it.}
+    \remembercard{2}{1}{6}{cPurple}{Say what you know}{A planned promotion\\ belongs in the model.}
+  \end{canvas}
+  \punch{Model, money, decision: a number helps only if somebody \textbf{acts on it}.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} calculate the expected gain of an offer. Explain why 99.5 per cent accuracy can be worthless. Read a sorted list: how many frauds are found, how many checks are for nothing? Say why a good hit rate does not prove an extra sale. Explain what makes safety stock larger or smaller.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: four notebooks and a menu}{They run in the browser. Click a row to open the notebook.}
+  \slide{notebooks}\details{pattern,areas1,areas2}
+  \begin{canvas}{4.25}
+    \nbrowc[cBlue]{0}{NB 23}{\colab{07_industry_applications/23_churn_clv_retention.ipynb}}{Churn and customer value}{who gets the offer?}{2 h 45 min}
+    \nbrowc[cOrange]{-0.71}{NB 24}{\colab{07_industry_applications/24_fraud_anomaly_detection.ipynb}}{Fraud detection}{a list for a team with little time}{2 h 45 min}
+    \nbrowc[cTeal]{-1.42}{NB 25}{\colab{07_industry_applications/25_segmentation_recommenders.ipynb}}{Groups and suggestions}{who is similar, what is next?}{2 h 50 min}
+    \nbrowc[cPurple]{-2.13}{NB 26}{\colab{07_industry_applications/26_demand_maintenance.ipynb}}{Demand and maintenance}{how much, and when?}{2 h 45 min}
+    \nbrowc[cNavy]{-2.84}{A1 to A14}{\repofolder{07_industry_applications}}{Fourteen more areas}{choose the one that fits you}{2 h 45 min each}
+    \nbrowc[cGray]{-3.55}{Quiz}{\colab{quizzes/quiz_07_industry_applications.ipynb}}{Check yourself}{five questions}{10 min}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 23, sections 1 to 4. Then double the price of the offer.}
+  \note{\textbf{About 2 minutes.} Open Notebook 23 and show the first section. It has the same company, the same plans and the same offer as this lecture.\par
+  \textbf{The notebooks are long.} Nobody has to do one in a single session. A good portion is one or two sections, with the short exercises marked ``Live checkpoint''. The ``Practice'' and ``Stretch'' exercises at the end are for later.\par
+  \textbf{Homework until next time:} Notebook 23 up to the end of section 4. Then change the cost of the offer from 60 to 120 euros. How many customers still get one, and why?\par
+  \textbf{For a project or a thesis:} choose one of the fourteen appendix notebooks. They are independent of each other.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 23 and decide who gets the offer.}{07_industry_applications}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2, C to Part~3 and D to Part~4.\par
+  \textbf{If nobody asks anything:} ``Think of your last job or internship. Which list did somebody work through there every day, and in which order?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \renewcommand{\aidacardh}{1.5}
+  \appcard{cBlue}{0}{0}{A}{\faUserMinus}{Customers who leave}{columns, value, the rule in code}
+  \appcard{cOrange}{7.5}{0}{B}{\faSearchDollar}{Rare events}{how long the list, which labels}
+  \appcard{cTeal}{0}{-1.75}{C}{\faUsers}{Groups and suggestions}{three numbers, k-means, code}
+  \appcard{cPurple}{7.5}{-1.75}{D}{\faBoxes}{Demand and machines}{past values, orders, visits}
+  \appcard{cNavy}{0}{-3.5}{E}{\faFlag}{Look up and test yourself}{fourteen more areas, words, quiz}
+}{Use this slide when a question comes that needs more detail. Click a card to jump to the section. The small label at the bottom of each appendix slide leads back to the lecture.}
+
+% ==================================================================
+\appsection[cBlue]{\faUserMinus}{Customers who leave}{which columns, what a customer is worth, the rule in code, how many offers}
+
+% ------------------------------------------------------------------
+\begin{frame}{What the model may know}{HelpDeskAI asks: who leaves in the next 90 days? The share of leavers in two groups of customers}
+  \app{features}{worth}
+  \begin{canvas}{3.45}
+    % shares calculated with all 4,000 customers of Notebook 23, section 1; 0 % at x = 8.3, 1 % = 0.102 cm
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (0,-0.2) {Column};
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cGreen] at (3.5,-0.2) {few leave};
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cRed] at (5.55,-0.2) {many leave};
+    \foreach \v in {0,20,40,60}{\draw[cLine,line width=0.5pt] (8.3+\v*0.102,-0.38) -- ++(0,-2.9);
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (8.3+\v*0.102,-0.2) {\v\,\%};}
+    \foreach \i/\n/\a/\b/\l/\h in {0/Support tickets/none/4 or more/3/54,1/Hours of use/30 or more/under 10/4/39,2/{Satisfaction, 0 to 10}/9 or 10/0 to 4/4/33,3/Plan/Enterprise/Basic/7/14,4/Seats/10 or more/1 to 3/8/14,5/Months as customer/more than 36/up to 12/11/14}{
+      \draw[cLine,line width=0.5pt] (0,-0.38-\i*0.483) -- (7.6,-0.38-\i*0.483);
+      \node[anchor=west,inner sep=0pt,font=\footnotesize] at (0,-0.62-\i*0.483) {\strut\n};
+      \node[anchor=west,inner sep=0pt,font=\footnotesize] at (3.5,-0.62-\i*0.483) {\strut\a};
+      \node[anchor=west,inner sep=0pt,font=\footnotesize] at (5.55,-0.62-\i*0.483) {\strut\b};
+      \draw[cGray!55,line width=2pt] (8.3+\l*0.102,-0.62-\i*0.483) -- (8.3+\h*0.102,-0.62-\i*0.483);
+      \fill[cGreen] (8.3+\l*0.102,-0.62-\i*0.483) circle (2.6pt); \fill[cRed] (8.3+\h*0.102,-0.62-\i*0.483) circle (2.6pt);
+      \node[anchor=east,inner sep=1pt,fill=white,font=\footnotesize\bfseries,text=cGreen] at (8.17+\l*0.102,-0.62-\i*0.483) {\l};
+      \node[anchor=west,inner sep=1pt,fill=white,font=\footnotesize\bfseries,text=cRed] at (8.43+\h*0.102,-0.62-\i*0.483) {\h};}
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{feat}%
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut The forbidden column: ``refund paid'']
+        \footnotesize With it, the AUC jumps from 0.80 to almost 1.00. But it is paid only after the customer has left.
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut The question for every column]
+        \footnotesize Is this value in the database on the day of the prediction? If not, leave the column out.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 23, sections 1 and 3, exercise 3. The shares were calculated with the data of the notebook (synthetic)}
+  \note{\textbf{About 2 minutes, only if somebody asks.} On average 12 per cent leave. Tickets, use and satisfaction separate the customers well, the time as a customer hardly.\par
+  \textbf{AUC in one sentence:} take one customer who leaves and one who stays. How often does the model give the leaver the higher risk? 0.5 is guessing, 1 is perfect.\par
+  \textbf{Question for the room:} ``Is the number of support tickets a leak?'' No, the tickets of the last 90 days are known today.\par
+  \textbf{Good to know:} in practice you train with older months and test with newer ones.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How long does a customer stay?}{From the share that leaves in 90 days to the value of a customer}
+  \app{clvcalc}{worth}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{tikzpicture}[x=0.118cm,y=2.55cm]
+        \path[use as bounding box] (-7.6,-0.37) rectangle (50.5,1.19);
+        \foreach \v/\l in {0/0\,\%,0.5/50\,\%,1/100\,\%}{\draw[cLine,line width=0.5pt] (0,\v) -- (48,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (-1,\v) {\l};}
+        \foreach \v in {0,12,24,36,48}{\draw[tick] (\v,0) -- ++(0,-2.5pt);\node[anchor=north,inner sep=4.5pt,font=\footnotesize,text=cGray] at (\v,0) {\v};}
+        % (1-c)^months with the monthly shares of Notebook 23, section 2
+        \draw[cBlue!55,line width=1.8pt] plot coordinates {(0,1.000)(3,0.859)(6,0.738)(9,0.634)(12,0.545)(15,0.468)(18,0.402)(21,0.346)(24,0.297)(27,0.255)(30,0.219)(33,0.188)(36,0.162)(39,0.139)(42,0.119)(45,0.103)(48,0.088)};
+        \draw[cBlue,line width=1.8pt] plot coordinates {(0,1.000)(3,0.886)(6,0.785)(9,0.695)(12,0.616)(15,0.545)(18,0.483)(21,0.428)(24,0.379)(27,0.336)(30,0.297)(33,0.263)(36,0.233)(39,0.207)(42,0.183)(45,0.162)(48,0.144)};
+        \draw[cNavy,line width=1.8pt] plot coordinates {(0,1.000)(3,0.935)(6,0.873)(9,0.816)(12,0.763)(15,0.713)(18,0.666)(21,0.623)(24,0.582)(27,0.544)(30,0.508)(33,0.475)(36,0.444)(39,0.415)(42,0.388)(45,0.362)(48,0.339)};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cNavy] at (24,0.64) {Enterprise};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cBlue] at (24,0.405) {Pro};
+        \node[anchor=base east,inner sep=0pt,font=\footnotesize\bfseries,text=cBlue!75] at (17,0.27) {Basic};
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (24,-0.33) {months from today};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0,1.09) {customers who are still there};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.42}
+      \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+        \toprule
+        & \textbf{Basic} & \textbf{Pro} & \textbf{Enterprise} \\
+        \midrule
+        Leave in 90 days & 14.1\,\% & 11.4\,\% & 6.5\,\% \\
+        Leave in one month & 4.9\,\% & 4.0\,\% & 2.2\,\% \\
+        Expected months & 20.3 & 25.3 & 44.8 \\
+        $\times$ margin a month & 23.20 & 79.20 & 319.20 \\
+        \midrule
+        \textbf{Value in euros} & \textbf{471} & \textbf{2{,}004} & \textbf{14{,}300} \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{clv}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut From 90 days to one month]
+        \footnotesize Stay for three months: $(1-c)^3 = 1 - 0.141$, so $c = 4.9\,\%$. The expected time is 1 divided by $c$.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A rough value, not a promise]
+        \footnotesize Pro: stop after 48 months and subtract 10\,\% interest a year, and 2{,}004 becomes 1{,}442 euros.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 23, section 2 and exercise 1. The curves were calculated with these shares}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The curve shows how many of 100 customers are still there if the same share leaves every month.\par
+  \textbf{A common mistake:} dividing the 90-day share by three. This gives 4.7 instead of 4.9 per cent for Basic, and the value becomes 5 per cent too high.\par
+  \textbf{Question for the room:} ``Is the share really the same every month?'' No, many customers leave early, and those who stay for years are loyal.\par
+  \textbf{Good to know:} the value uses only the training customers. Otherwise the answers of the test would be part of it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Model, money, decision in a few lines}{The rule of the Bob and Eve slide for all 1{,}200 test customers}
+  \app{offercode}{bobeve}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+SAVE_RATE, OFFER_COST = 0.30, 60
+
+test["p_churn"] = model.predict_proba(X_test)[:, 1]
+test["clv"] = test["plan"].map(clv_table["CLV_eur"])
+test["ev_offer"] = (test["p_churn"] * SAVE_RATE * test["clv"]
+                    - OFFER_COST)
+
+target = test[test["ev_offer"] > 0]
+target = target.sort_values("ev_offer", ascending=False)
+print(len(target))                       # 155 offers
+print(target["plan"].value_counts())     # 73 Pro, 60 Basic,
+                                         # 22 Enterprise
+print((test["p_churn"] > 0.5).sum())     # 81, the usual rule
+\end{lstlisting}
+      \vspace{1pt}
+      \begin{infobox}[\strut At what risk does an offer pay off?]
+        \footnotesize 60 divided by (0.30 $\times$ value): from 42.5\,\% for Basic, 10\,\% for Pro and 1.4\,\% for Enterprise.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.345\textwidth}
+      \footnotesize
+      \begin{card}[cBlue]{\faRobot\ \ Model}
+        \footnotesize \cmd{predict\_proba} gives the risk of leaving, a number from 0 to 1.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faCoins\ \ Money}
+        \footnotesize \cmd{clv} is the value of the customer's plan, \cmd{ev\_offer} the expected gain.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cGreen]{\faCheckCircle\ \ Decision}
+        \footnotesize Everybody with an expected gain above 0 gets the offer. The best ones come first.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 23, section 4, shortened. The table ``test'' is a copy of the test customers}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The model is finished before the first line. Everything here is simple arithmetic with columns.\par
+  \textbf{The one point:} one fixed limit for all customers is wrong. A valuable customer gets an offer at a very small risk already.\par
+  \textbf{Question for the room:} ``What changes if the offer costs 120 euros?'' All three limits double, and fewer customers get an offer.\par
+  \textbf{Good to know:} the usual rule, risk above 50 per cent, chooses 81 customers, but only 6 of the 134 Enterprise customers in the test.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How many offers, and for whom?}{Six rules for the same 1{,}200 test customers. Profit in euros, average of 200 simulated campaigns}
+  \app{howmany}{campaign}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+    \toprule
+    \textbf{Who gets an offer?} & \textbf{Offers} & \textbf{These customers} & \textbf{New customers} \\
+    \midrule
+    300 customers by chance & 300 & 2{,}000 & 200 \\
+    The 300 with the highest risk & 300 & 23{,}800 & 22{,}600 \\
+    The 300 with the highest expected gain & 300 & 32{,}200 & 31{,}600 \\
+    Everybody with an expected gain above 0 & 155 & 35{,}900 & 30{,}200 \\
+    All Enterprise customers, without a model & 134 & 36{,}400 & 26{,}400 \\
+    Expected gain above 0, with corrected probabilities & 291 & \textbf{45{,}500} & \textbf{38{,}400} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{many}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The model promises too much]
+        \footnotesize For its 155 offers it expected 46{,}100 euros. 35{,}900 came. It prefers customers whose risk it has overestimated.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut What helps]
+        \footnotesize First correct the probabilities with real results (calibration). Then promise and result differ by only 2\,\% here.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  % calculated: rows 1, 5 and the last column with the simulator of Notebook 23; new customers = mean over 200 new samples of 1,200 customers from the same generator
+  \source{Notebook 23, sections 5 and 6, stretch exercise A. Row 5 and the last column: own calculation, 200 new samples of 1{,}200 customers}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The last column repeats everything with new customers from the same generator, 200 times.\par
+  \textbf{The one point:} the value matters as much as the model. ``All Enterprise customers'' needs no model and beats the list that is sorted by risk. The best rule needs both.\par
+  \textbf{Question for the room:} ``Why is the promise too high?'' If you pick the highest of many uncertain numbers, you mostly pick those that are too high. This is the \emph{winner's curse}.\par
+  \textbf{Good to know:} calibration is explained in Notebook 18.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faSearchDollar}{Rare events}{how long the list should be, and what happens without known cases}
+
+% ------------------------------------------------------------------
+\begin{frame}{How good is a list of 330 cases?}{30 days, 9{,}923 payments, 45 frauds. The team checks the top of the list.}
+  \app{topk}{queue}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.24}
+      \begin{tabularx}{\textwidth}{@{}Yrrrr@{}}
+        \toprule
+        \textbf{Checks a day} & \textbf{Found} & \textbf{Precision} & \textbf{Recall} & \textbf{Euros} \\
+        \midrule
+        \multicolumn{5}{@{}l}{\textbf{\color{cOrange}Sorted by the model}} \\
+        5 & 26 & 17.3\,\% & 58\,\% & 5{,}120 \\
+        \textbf{11} & \textbf{42} & \textbf{12.7\,\%} & \textbf{93\,\%} & \textbf{7{,}920} \\
+        30 & 42 & 4.7\,\% & 93\,\% & 5{,}640 \\
+        50 & 42 & 2.8\,\% & 93\,\% & 3{,}240 \\
+        \midrule
+        \multicolumn{5}{@{}l}{\textbf{\color{cGray}Largest amounts first, without a model}} \\
+        11 & 13 & 3.9\,\% & 29\,\% & 1{,}540 \\
+        50 & 45 & 3.0\,\% & 100\,\% & 3{,}900 \\
+        \midrule
+        \multicolumn{5}{@{}l}{\textbf{\color{cGray}A rule of an expert: at night and over 80 euros}} \\
+        9 & 39 & 14.3\,\% & 87\,\% & 7{,}492 \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{infobox}[\strut With 11 checks a day]
+        \footnotesize Precision: $42\,/\,330 = 12.7\,\%$\\ Recall: $42\,/\,45 = 93\,\%$\\ Euros: $42\cdot220 - 330\cdot4 = 7{,}920$
+      \end{infobox}
+      \begin{keybox}[\strut When does a check pay off?]
+        \footnotesize If more than 4 of the next 220 checks find a fraud (1.8\,\%). The average of the list does not tell you this.
+      \end{keybox}
+      \begin{warnbox}[\strut Choose the length honestly]
+        \footnotesize 11 was chosen with older days. The best value on the test days was 9, but nobody knows that before.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 24, section 5. The rows without a model were calculated with the data of the notebook}
+  \note{\textbf{About 3 minutes, only if somebody asks.} A longer list raises the recall and lowers the precision. From about 270 checks on, this model finds nothing more.\par
+  \textbf{Question for the room:} ``Why is sorting by amount better at 50 checks a day?'' It also reaches the last three frauds. The model puts them far down.\par
+  \textbf{Be honest:} the rule of the expert is almost as good as the model. In this synthetic data most frauds follow this pattern. In real data it is hidden and changes.\par
+  \textbf{Example for the green box:} from 11 to 30 checks a day, 570 more checks find nothing new. The precision of the whole list is still 4.7 per cent, but these checks were for nothing.\par
+  \textbf{A simplification:} the list is made for the whole month. With 11 places every day, the team finds 40.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{With and without known frauds}{Two ways to look for rare cases, and what can go wrong later}
+  \app{labels}{queue}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\textwidth}{@{}L{4.7cm}YY@{}}
+    \toprule
+    & \textbf{Learns from known frauds} & \textbf{Looks for unusual payments} \\
+    \midrule
+    What it needs & old payments with the answer & only the payments \\
+    What it finds & what looks like earlier frauds & what is strange, even if it is normal \\
+    Found with 11 checks a day & \textbf{42 of 45} & 12 of 45 \\
+    Compared with guessing (PR-AUC) & 37 times as good & 8 times as good \\
+    The same after a new trick & \textbf{\color{cRed}0.9 times}, like guessing & 3.4 times as good \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{lab}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The model destroys its own lessons]
+        \footnotesize Blocked payments never get an answer. If the next model learns without them, its PR-AUC falls from 0.205 to 0.033.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut What companies do]
+        \footnotesize Fixed rules and a model together, a few random checks, new training again and again, an alarm if the results change.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 24, sections 3 to 6, stretch exercises A and D. The new trick is simulated: small payments during the day}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Left: a classification model as in Module 5. Right: an \emph{Isolation Forest}. It asks how easy it is to separate a payment from all others. Of the 100 strangest payments, 94 are normal.\par
+  \textbf{PR-AUC in one sentence:} the average precision when you go down the list. Guessing gives the share of frauds.\par
+  \textbf{Question for the room:} ``Why does the second method survive the new trick better?'' It never learned the old pattern.\par
+  \textbf{Good to know:} the change over time is called \emph{drift}, the missing answers \emph{selective labels}. Banks have the same problem with refused loans.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faUsers}{Groups and suggestions}{three numbers for every customer, k-means, the suggestion in code}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three numbers for every customer}{RFM: when was the last order, how many orders, how much money? (recency, frequency, monetary)}
+  \app{rfm}{groups}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.36}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\textwidth}{@{}L{2.35cm}L{2.55cm}rrrrY@{}}
+    \toprule
+    \textbf{Group} & \textbf{Rule} & \textbf{Customers} & \textbf{Last order} & \textbf{Orders} & \textbf{Euros} & \hspace{8pt}\textbf{An idea for them} \\
+    \midrule
+    Champions & recent, often & 302 & 7 days & 37 & 8{,}000 & \hspace{8pt}ask for a reference \\
+    New or promising & recent, seldom & 90 & 7 days & 12 & 10{,}500 & \hspace{8pt}help with the start \\
+    At risk & not recent, often & 63 & 48 days & 32 & 9{,}600 & \hspace{8pt}call them, see Part 1 \\
+    Sleeping & not recent, seldom & 335 & 199 days & 5 & 4{,}400 & \hspace{8pt}an email, no call \\
+    Regulars & all others & 410 & 25 days & 23 & 12{,}200 & \hspace{8pt}one more product \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rfm}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut How it works]
+        \footnotesize The best fifth gets 5 points, the next fifth 4, and so on. ``Recent'' and ``often'': 4 or 5 points. ``Not recent'' and ``seldom'': 1 or 2.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Many orders, but not the most money]
+        \footnotesize The Champions order most often, but the Regulars and the New ones spend more per customer. The Regulars bring 48\,\% of the money.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 25, section 2. Averages per customer in each group. The share of 48\,\% was calculated with the same table}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read one row: the 63 customers ``at risk'' ordered 32 times, but their last order was 48 days ago.\par
+  \textbf{Compare it with k-means:} RFM says how good a customer is at the moment. The groups in the lecture say what a customer buys.\par
+  \textbf{Question for the room:} ``For which group would you spend money first?'' The ones at risk: only 63, almost 10,000 euros each, and they have just become quiet.\par
+  \textbf{Good to know:} the ideas in the last column are examples. They have to be tested.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How many groups are right?}{k-means needs the number of groups from you. Two checks and one trap}
+  \app{kmeans}{groups}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.445\textwidth}
+      \begin{tikzpicture}[x=0.82cm,y=8.6cm]
+        \path[use as bounding box] (0.9,-0.095) rectangle (8.75,0.375);
+        \foreach \v in {0,0.1,0.2,0.3}{\draw[cLine,line width=0.5pt] (1.6,\v) -- (8.4,\v);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (1.5,\v) {\v};}
+        \foreach \v in {2,...,8}{\draw[tick] (\v,0) -- ++(0,-2.5pt);\node[anchor=north,inner sep=4.5pt,font=\footnotesize,text=cGray] at (\v,0) {\v};}
+        \draw[cTeal,line width=1.8pt] plot coordinates {(2,0.188)(3,0.237)(4,0.245)(5,0.268)(6,0.252)(7,0.272)(8,0.287)};
+        \foreach \x/\y in {2/0.188,3/0.237,5/0.268,6/0.252,7/0.272,8/0.287}{\fill[cTeal] (\x,\y) circle (2.2pt);}
+        \fill[cOrange] (4,0.245) circle (3.6pt);
+        \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cOrange] at (4.15,0.138) {our choice: 4};
+        \draw[cOrange,line width=0.7pt] (4,0.23) -- (4,0.172);
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (5,-0.085) {number of groups};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (1.6,0.345) {Silhouette: 1 is perfect, 0 is no difference};
+      \end{tikzpicture}
+      \begin{graybox}[\strut What decides?]
+        \footnotesize No curve knows the right number. Take the one where you can do something different for each group.
+      \end{graybox}
+    \end{column}
+    \begin{column}{0.525\textwidth}
+      \begin{infobox}[\strut How k-means works]
+        \footnotesize Choose 4 centres. Every customer joins the nearest centre. Every centre moves to the middle of its customers. Repeat until nobody changes.
+      \end{infobox}
+      \begin{warnbox}[\strut The trap: first the same scale]
+        \footnotesize Euros are large numbers, orders are small ones. Without scaling, the four groups are only four bands of revenue.
+      \end{warnbox}
+      \begin{keybox}[\strut Are the groups real?]
+        \footnotesize Repeat it with 70\,\% of the customers: 98.8\,\% land in the same group again. By chance: 39\,\%.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 25, section 3, exercises 2 and 3, stretch exercise A}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The silhouette compares two distances: to the own group and to the next group. The curve has no clear peak, so it does not decide for us. The notebook takes four, because these groups have a clear profile.\par
+  \textbf{Question for the room:} ``Why not eight groups, if the value is higher?'' The extra groups are small and special. Nobody plans eight campaigns.\par
+  \textbf{Good to know:} the data was generated with four types of customers. Three of them come back clearly. The fourth type orders only once or twice and is spread over all groups.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The suggestion in code}{Shortened from Notebook 25. First run the cells of the notebook up to section 5.}
+  \app{reccode}{recommend}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+# one row per customer, one column per product, 1 = bought
+upm = (orders.pivot_table(index="customer_id",
+         columns="product", values="qty",
+         aggfunc="sum", fill_value=0) > 0).astype(int)
+sim = pd.DataFrame(cosine_similarity(upm.T),
+                   index=upm.columns, columns=upm.columns)
+
+def recommend(customer, n=3):
+    owned = upm.columns[upm.loc[customer] == 1]
+    points = sim[owned].sum(axis=1).drop(owned)
+    return points.nlargest(n)
+
+print(recommend(0))  # toner 3.01, whiteboard 2.62, desk 2.45
+\end{lstlisting}
+      \vspace{1pt}
+      \begin{infobox}[\strut Why toner for customer 0?]
+        \footnotesize The customer has a chair, coffee, paper and snacks. The similarity of toner to them is $0.70+0.71+0.86+0.74=3.01$.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.345\textwidth}
+      \footnotesize
+      \begin{card}[cTeal]{\faTable\ \ Similarity}
+        \footnotesize 1 means: always the same buyers. 0: nobody bought both.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faSnowflake\ \ Cold start}
+        \footnotesize Nobody has bought a new product yet. So it is never suggested.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cGreen]{\faLightbulb\ \ The way out}
+        \footnotesize Treat a standing desk like desk and chair until it has buyers.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 25, section 5 and stretch exercise D}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The first block makes a table with 1,200 rows and 12 columns. The second compares every pair of columns. The function adds up the similarities to everything that the customer already has.\par
+  \textbf{The one point:} the method can explain itself: ``toner, because you bought paper and snacks''.\par
+  \textbf{Question for the room:} ``What happens with a new customer?'' One purchase is enough. After toner the method suggests paper, snacks and a whiteboard.\par
+  \textbf{Good to know:} with only 12 products a fixed list of good pairs works almost as well.}
+\end{frame}
+
+% ==================================================================
+\appsection[cPurple]{\faBoxes}{Demand and machines}{a table that only looks back, how much to order, what a visit saves}
+
+% ------------------------------------------------------------------
+\begin{frame}{A table that only looks back}{Four rows of the product with promotions. The last column is what the model has to predict.}
+  \app{pastvalues}{forecast}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}Yrrrr>{\columncolor{cPurple!10}[\tabcolsep][0pt]}r@{}}
+    \toprule
+    \textbf{Day} & \textbf{7 days before} & \textbf{14 days before} & \textbf{Weekday} & \textbf{Promotion} & \textbf{Units sold} \\
+    \midrule
+    22 November & 7 & 13 & Saturday & no & 11 \\
+    23 November & 26 & 13 & Sunday & no & 23 \\
+    24 November & 9 & 17 & Monday & \textbf{\color{cPurple}yes} & 37 \\
+    25 November & 20 & 20 & Tuesday & \textbf{\color{cPurple}yes} & 31 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.515\textwidth}
+      \renewcommand{\arraystretch}{1.24}
+      \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+        \toprule
+        \textbf{Average error a day} & \textbf{Steady} & \textbf{Office} & \textbf{Impulse} \\
+        \midrule
+        Same as last week & 10.3 & 6.5 & 9.6 \\
+        Trend and weekday & \textbf{5.9} & 4.9 & 6.7 \\
+        Model with calendar & 7.3 & 5.0 & \textbf{5.4} \\
+        Model without calendar & 6.7 & \textbf{4.8} & 7.7 \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.455\textwidth}
+      \begin{keybox}[\strut Allowed: what you know in the morning]
+        \footnotesize Old sales, the weekday, planned promotions, the weather forecast.
+      \end{keybox}
+      \begin{badbox}[\strut Forbidden: today's own number]
+        \footnotesize An average that includes today is a leak. The score hides it: 0.618 with, 0.609 without.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  % 0.609: calculated with the solution code of Notebook 26, exercise 3 (the notebook prints only 0.618)
+  \source{Notebook 26, section 2 and exercise 3 (machines). The score 0.609 was calculated with the solution of the exercise}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The model does not know what time is. So we put the past into columns. On 24 November, only the column ``promotion'' tells it that this Monday is different.\par
+  \textbf{The table below:} ``Impulse'' is the product from the lecture. The two others hardly react to promotions. There the simple method is as good or better.\par
+  \textbf{Question for the room:} ``Why seven days before, and not the day before?'' The shop orders for a whole week.\par
+  \textbf{The red box:} a small model for the machines gets a PR-AUC of 0.618 with the leak and 0.609 without. The first model cannot work in real life.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How much do we order?}{Two rules for the extra units, and a test of the second one in eight weeks}
+  \app{newsvendor}{safety}
+  \begin{columns}[T,onlytextwidth]\eqboxes{news}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Safety stock]
+        \footnotesize buffer $=z\,\times$ usual error of one week\\[3pt]
+        95\,\%: $1.64\times15.4=25$ units, if the errors follow a bell curve\\[3pt]
+        The number $z$ belongs to the chosen safety: 1.28 for 90\,\%, 2.33 for 99\,\%.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The newspaper seller]
+        \footnotesize Too few: 4 euros a unit. Too many: 1 euro a unit.\\[3pt]
+        $4\,/\,(4+1)=80\,\%$: order enough for 80 of 100 weeks, here 152 instead of 138 units.\\[3pt]
+        Fresh food, too few 2 euros, too many 8 euros: only 20\,\%. Then order less than the forecast.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \vspace{5pt}
+  \begin{canvas}{2.5}
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (0,-0.25) {What did it cost in the eight weeks of the test? In euros, less is better};
+    \foreach \i/\t/\v/\c in {0/{the forecast plus 3 units, known only afterwards}/143/cGray!60,1/{the forecast, nothing else}/160/cPurple,2/{the 80\,\% rule}/173/cOrange,3/{the 80\,\% rule after a correction of the forecast}/220/cRed}{
+      \node[anchor=west,inner sep=0pt,font=\footnotesize] at (0,-0.66-\i*0.51) {\strut\t};
+      \fill[\c,rounded corners=2pt] (7.1,-0.46-\i*0.51) rectangle ++(\v*0.0305,-0.4);
+      \node[anchor=west,inner sep=0pt,font=\footnotesize\bfseries] at (7.25+\v*0.0305,-0.66-\i*0.51) {\strut\v};}
+  \end{canvas}
+  \takeaway{The rules help against chance. They cannot repair a forecast that is always too high or too low.}
+  \source{Notebook 26, sections 3 and 4. The 15.4 was calculated with a new forecast every week}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Left: the buffer of the lecture slide. Right: a seller buys newspapers in the morning, and in the evening the rest is worthless.\par
+  \textbf{Below is the honest part:} the rule was worse than the plain forecast. This forecast was 8 units a week too high, and the rule added even more. A correction from older weeks made it worse, because there the forecast had been too low.\par
+  \textbf{For the lecture slide:} the table in the notebook has 45 and 26 units, because there the classical forecast looks up to four weeks ahead. The slide compares fairly: both forecasts are new every week.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What does each plan cost?}{40 machines, 95 days, 30 breakdowns. A breakdown costs 2{,}500 euros, a visit 150 euros.}
+  \app{maintcost}{machine}
+  \begin{canvas}{3.62}
+    \foreach \i/\t/\s/\v/\l/\c in {%
+      0/Every machine once a week/{560 visits, no breakdown}/84/84{,}000/cGray,
+      1/Wait until it breaks/{no visit, 30 breakdowns}/75/75{,}000/cGray,
+      2/Every machine every three weeks/{200 visits, 14 breakdowns}/65/65{,}000/cGray,
+      3/A simple rule for the temperature/{60 visits, no breakdown}/9/9{,}000/cPurple!60,
+      4/The model{,} alarm from 6\,\%/{58 visits, no breakdown}/8.7/8{,}700/cPurple}{
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (0,-0.24-\i*0.735) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0,-0.58-\i*0.735) {\s};
+      \fill[\c,rounded corners=2.5pt] (5.4,-0.06-\i*0.735) rectangle ++(\v*0.087,-0.54);
+      \node[anchor=west,inner sep=0pt,font=\footnotesize\bfseries] at (5.55+\v*0.087,-0.33-\i*0.735) {\strut\l\ euros};}
+  \end{canvas}
+  \vspace{2pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{maint}%
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut Count breakdowns, not rows]
+        \footnotesize The table has 200 warning days for 30 breakdowns. If you multiply days, you report 450{,}000 euros saved instead of 66{,}300.
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Is 6\,\% the best limit?]
+        \footnotesize It is a good start. With 50\,\% the technician drives 47 times, with 90\,\% only 32 times, and nothing is missed here. With real data this is risky.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 26, section 7 and exercise 4. Rows 1, 3 and 4 were calculated with its code. The limit in row 4 was set with the test days}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The first three plans need no data at all. Fixed dates are expensive, because most visits come at the wrong time.\par
+  \textbf{Be honest:} the simple rule sends a visit when the average of the last week is 3.5 above the normal value of the machine. The 3.5 was chosen with the test days.\par
+  \textbf{Question for the room:} ``Why does nobody trust the alarm after a year?'' Too many false alarms, this is called \emph{alert fatigue}.\par
+  \textbf{Good to know:} after a repair you never see whether the machine would have broken down. The same happens with blocked payments (\aidaid{labels}).}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{the pattern as a table, fourteen more areas, glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{The pattern of this module}{Four notebooks, five decisions. Read each row from left to right.}
+  \app{pattern}{roadmap}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.17}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabularx}{\textwidth}{@{}L{1.5cm}L{2.65cm}L{3.3cm}L{2.95cm}Y@{}}
+    \toprule
+    & \textbf{\color{cNavy}Model} & \textbf{\color{cNavy}Money} & \textbf{\color{cNavy}Decision} & \textbf{\color{cRed}Trap} \\
+    \midrule
+    \textbf{Leaving}\newline {\color{cGray}NB 23} & risk that a customer leaves & offer 60 euros, value 471 to 14{,}300 euros & offer, if the expected gain is above 0 & risky does not mean easy to keep \\ \addlinespace[4pt]
+    \textbf{Fraud}\newline {\color{cGray}NB 24} & payments, sorted by risk & check 4 euros, missed fraud 220 euros & check the first 11 every day & 99.5\,\% accuracy, and nothing found \\ \addlinespace[4pt]
+    \textbf{Similar}\newline {\color{cGray}NB 25} & groups, and three suggestions & extra sales, which nobody knows yet & show them to one half, then compare & they would have bought it anyway \\ \addlinespace[4pt]
+    \textbf{Demand}\newline {\color{cGray}NB 26} & units in the next week & too few 4 euros, too many 1 euro a unit & order the forecast plus a buffer & the model does not know the calendar \\ \addlinespace[4pt]
+    \textbf{Machines}\newline {\color{cGray}NB 26} & risk of a breakdown in 7 days & visit 150 euros, breakdown 2{,}500 euros & visit, if the risk is above 6\,\% & counting days, not breakdowns \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{First fill in the columns ``money'' and ``decision''. Then build the model.}
+  \source{Notebooks 23 to 26. All prices are assumptions of the notebooks}
+  \note{\textbf{About 2 minutes, only if somebody asks.} This table is the whole module on one page. For a project, fill in the same columns for your own company.\par
+  \textbf{The one point:} the money column is the hard one. The numbers do not come from the data, but from people in the company.\par
+  \textbf{Question for the room:} ``In which row do we know the least about the money?'' In the row with the suggestions. That is why the decision there is an experiment.\par
+  \textbf{Good to know:} the limits for leaving, fraud and machines are the same calculation: the cost of the action divided by what it saves.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Fourteen more areas: A1 to A7}{One notebook each, about 2 h 45 min. Click a number to open it.}
+  \app{areas1}{fourteen}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}L{0.55cm}L{3.45cm}L{4.6cm}Y@{}}
+    \toprule
+    \textbf{NB} & \textbf{Question} & \textbf{Method} & \textbf{Trap} \\
+    \midrule
+    \areaid{A1}{A1_pricing_promotions} & What price should we charge? & Regression: how much less do we sell if the price goes up? & Old prices were no experiment. Season and promotions are mixed in. \\ \addlinespace[2pt]
+    \areaid{A2}{A2_experiments_ab_testing} & Does the change really help? & Two random halves. First calculate which effect the test can see. & Looking every day turns 5\,\% false alarms into 23\,\%. \\ \addlinespace[2pt]
+    \areaid{A3}{A3_credit_risk_scorecards} & Who gets credit? & Points for every answer. Yes, if the risk is below 15.6\,\%. & We only know the results of the customers that we accepted. \\ \addlinespace[2pt]
+    \areaid{A4}{A4_causal_uplift} & Whom does an offer change? & Two random groups, one with and one without the offer. & The offer went to risky customers, so it looked as if it did harm. \\ \addlinespace[2pt]
+    \areaid{A5}{A5_people_analytics} & When do people quit, and is the pay fair? & Survival curve: how many are still here after each month? & Only the leavers: median 6 months. All employees: 41 months. \\ \addlinespace[2pt]
+    \areaid{A6}{A6_finance_ar_cashflow} & When do customers pay, and is there enough cash? & Days late for each invoice, then many simulated futures. & One best guess says ``no danger''. The simulation says 25\,\%. \\ \addlinespace[2pt]
+    \areaid{A7}{A7_sales_pipeline} & Which deals will close? & A model with the data as it was on that day. & Fields filled in later: AUC 1.00 instead of 0.85. \\
+    \bottomrule
+  \end{tabularx}
+  \source{Notebooks A1 to A7, all with synthetic data}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Do not read the table. Ask which department interests the students, and talk about this row only.\par
+  \textbf{Three rows in one sentence each:} A3: a bad loan costs much more than a good loan earns, so the limit is far below 50 per cent. A4: the honest answer to the four kinds of customers in Part~1. A5: people who are still in the company have not left \emph{yet}, and this is information too.\par
+  \textbf{Good to know:} the simulation in A6 is still too optimistic. The notebook tests it with four older Mondays.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Fourteen more areas: A8 to A14}{One notebook each, about 2 h 45 min. Click a number to open it.}
+  \app{areas2}{fourteen}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}L{0.55cm}L{3.45cm}L{4.6cm}Y@{}}
+    \toprule
+    \textbf{NB} & \textbf{Question} & \textbf{Method} & \textbf{Trap} \\
+    \midrule
+    \areaid{A8}{A8_procurement_spend} & Which supplier is really cheap? & Compare like with like, then add all costs of the purchase. & The cheapest invoice, 105 euros, costs 114 euros in the end. \\ \addlinespace[2pt]
+    \areaid{A9}{A9_marketing_mix} & Which advertising works? & Regression with weekly spending, then a test in some regions. & The last click shows who closed the sale, not who caused it. \\ \addlinespace[2pt]
+    \areaid{A10}{A10_service_operations} & How many people do we need, and when? & Forecast for every half-hour, then a formula for queues. & Planning for the average day. Only 15\,\% of the half-hours are close to it. \\ \addlinespace[2pt]
+    \areaid{A11}{A11_routing_allocation} & Who drives where, and in which order? & Optimise the route, then simulate a normal bad day. & The tightest plan is best on paper only: 231 euros become 742. \\ \addlinespace[2pt]
+    \areaid{A12}{A12_insurance_pricing} & What is a fair price for each customer? & Number of claims times cost of a claim. & One price for all drives the good customers away. \\ \addlinespace[2pt]
+    \areaid{A13}{A13_product_analytics} & Where do we lose users? & Follow groups of users that started at the same time. & Users who invite colleagues stay longer, but inviting itself adds little. \\ \addlinespace[2pt]
+    \areaid{A14}{A14_bandits_adaptive} & Which of six offers do we show? & Show the better offers more often while you learn. & Good for earning, bad for measuring: 64\,\% reported, 43\,\% true. \\
+    \bottomrule
+  \end{tabularx}
+  \source{Notebooks A8 to A14, all with synthetic data}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Again: only the row that somebody asks about.\par
+  \textbf{Three rows in one sentence each:} A8: another supplier has a higher invoice, but costs only 110 euros in the end. A9: a customer who types the brand name into the search field had already decided, so the last click gets too much praise. A11: with 12 minutes of extra time for each drive the real cost falls from 742 to 548 euros.\par
+  \textbf{A small quiz:} ``Which traps are the same?'' In A3, A4 and A13 the groups were different before we started. In A10 and A12 an average hides the important part.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Calibration}{Correcting probabilities: 30\,\% really means 30 of 100.}{\applink{howmany}}}
+          {\term{Expected gain}{Risk times success times value, minus the cost.}{\applink{offercode}}}
+  \vfill
+  \pairrow{\term{Churn}{Customers leave. The churn rate is their share.}{\applink{features}}}
+          {\term{Leakage}{The model sees what it cannot know in real use.}{\applink{features}}}
+  \vfill
+  \pairrow{\term{Cluster}{A group of similar cases, found by the computer.}{\applink{kmeans}}}
+          {\term{Precision}{Share of the checks that find a fraud.}{\applink{topk}}}
+  \vfill
+  \pairrow{\term{Cold start}{No data yet about a new product or customer.}{\applink{reccode}}}
+          {\term{Recall}{Share of all frauds that are found.}{\applink{topk}}}
+  \vfill
+  \pairrow{\term{Customer lifetime value}{The profit we still expect from a customer.}{\applink{clvcalc}}}
+          {\term{Safety stock}{Extra units, because the forecast can be wrong.}{\applink{newsvendor}}}
+  \vfill
+  \pairrow{\term{Drift}{The pattern changes, the model can get worse.}{\applink{labels}}}
+          {\term{Uplift}{The difference that an offer really makes.}{\applink{areas1}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} risk and uplift. The risk says who will leave. The uplift says for whom our offer changes something.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{Risk 50\,\%, value 1{,}000 euros. An offer for 60 euros works in 30\,\% of cases. Expected gain?}}
+          {\question{5}{A team checks 100 payments and finds 20 of the 25 frauds. Precision? Recall?}}
+  \pairline
+  \pairrow{\question{2}{Two customers have the same risk. Only one gets the offer. How can that be right?}}
+          {\question{6}{The computer finds five groups of customers. How do you see whether they are useful?}}
+  \pairline
+  \pairrow{\question{3}{The risk that a customer leaves is 95\,\%. Why can the offer still be wasted?}}
+          {\question{7}{The hidden purchase is among the suggestions in 76\,\% of the cases. Does the shop sell more?}}
+  \pairline
+  \pairrow{\question{4}{One payment in 200 is fraud. How accurate is a program that never raises an alarm?}}
+          {\question{8}{A visit costs 200 euros, a breakdown 4{,}000 euros. At what risk do you send a technician?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. Questions 1, 4, 5 and 8 need a small calculation, no calculator.\par
+  \textbf{What a good answer needs:} a number or a reason. ``The offer is wasted, because the customer moves to another city'' is better than ``it does not work''.\par
+  After that ask: ``Which question was the hardest?'' and discuss only this one.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{$0.5\times0.3\times1{,}000-60=90$ euros. The offer pays off.}{\applink{offercode}}}
+          {\answer{5}{Precision: 20 of 100, that is 20\,\%. Recall: 20 of 25, that is 80\,\%.}{\applink{topk}}}
+  \pairline
+  \pairrow{\answer{2}{Their value is different. For a small customer the offer costs more than it brings.}{\applink{clvcalc}}}
+          {\answer{6}{Can you treat each group differently? Do the same groups come back with new data?}{\applink{kmeans}}}
+  \pairline
+  \pairrow{\answer{3}{Perhaps nothing can keep this customer. The risk does not say what the offer changes.}{\applink{areas1}}}
+          {\answer{7}{We do not know. Many would have bought it anyway. Only an experiment can show it.}{\applink{areas1}}}
+  \pairline
+  \pairrow{\answer{4}{199 of 200 answers are right, that is 99.5\,\%. It finds no fraud at all.}{\applink{topk}}}
+          {\answer{8}{From $200\,/\,4{,}000=5\,\%$ on.}{\applink{maintcost}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 3 is the best one for a discussion.} The company closes, the customer moves away, a competitor offers a function that we do not have.\par
+  \textbf{A follow-up to question 5:} ``Is a precision of 20 per cent bad?'' It depends on the money. With 4 euros for a check and 220 euros for a missed fraud it is excellent.\par
+  \textbf{A follow-up to question 8:} ``And if the technician often comes for nothing?'' Then the trust in the alarm gets lost.}
+\end{frame}
+
+\end{document}

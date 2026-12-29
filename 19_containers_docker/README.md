@@ -1,6 +1,8 @@
 # Module 19 — Containers & Docker (from first principles)
 
-> 🧭  [◀ Compound AI Evaluation](../18_compound_ai_evaluation/)  ·  [🏠 Course home](../README.md)
+> 🧭  [◀ Compound AI Evaluation](../18_compound_ai_evaluation/)  ·  [🏠 Course home](../README.md)  ·  [Typed Decision Models ▶](../20_typed_decision_models/)
+
+> 🎓  **Lecture slides:** [Containers and Docker](../course_slides/module_19_containers_docker.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
 
 Welcome. This module answers a question that [Module 14 (CI/CD, Docker & Deployment)](../14_cicd/) deliberately postpones: **what *is* a container, actually?**
 

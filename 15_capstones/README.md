@@ -2,6 +2,8 @@
 
 > 🧭  [◀ CI/CD & Deployment](../14_cicd/)  ·  [🏠 Course home](../README.md)  ·  [Business AI ▶](../16_business_ai/)
 
+> 🎓  **Lecture slides:** [Capstone Projects](../course_slides/module_15_capstones.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Apply everything from the technical track (NB 1–46) to ship two real-shape projects you can talk about in an interview or a code review.
 
 **Estimated time:** 6–10 hours each if you work them as full projects — the guided run alone is ~75–120 min (Capstone A) and ~90–120 min (Capstone B). Capstone A is mostly analytical; Capstone B is mostly engineering.

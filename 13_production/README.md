@@ -2,6 +2,8 @@
 
 > 🧭  [◀ DeepTab](../12_deeptab/)  ·  [🏠 Course home](../README.md)  ·  [CI/CD & Deployment ▶](../14_cicd/)
 
+> 🎓  **Lecture slides:** [From Notebook to Production](../course_slides/module_13_production.pdf). They introduce the topic in class: one idea per slide, with the details in a linked appendix. The material below then goes deeper.
+
 **Goal:** Take the code you've been writing in notebooks and graduate it into a packaged, tested, scheduled, observable Python project that another engineer can pick up.
 
 **Estimated time:** 5–7 hours.

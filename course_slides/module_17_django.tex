@@ -1,0 +1,1350 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Web Apps with Django -- lecture deck for Module 17 (folder 17_django)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from the chapters, the two labs and the example app ChurnScope (chapter numbers as in the README).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% browser window: \webwin{x}{y}{w}{h}{address}   (header 0.62 cm high)
+\newcommand{\webwin}[5]{%
+  \fill[white,rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);
+  \begin{scope}\clip[rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);\fill[cLine!55] (#1,#2) rectangle ++(#3,-0.62);\end{scope}
+  \draw[cLine,line width=0.9pt,rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);
+  \foreach \wk/\wc in {0/cRed!60,1/cOrangeB!80,2/cGreen!60}{\fill[\wc] ($(#1,#2)+(0.28+\wk*0.22,-0.31)$) circle (0.07);}
+  \fill[white,rounded corners=2pt] ($(#1,#2)+(1.02,-0.11)$) rectangle ($(#1,#2)+(#3-0.22,-0.51)$);
+  \node[anchor=west,inner sep=0pt,font=\ttfamily\footnotesize,text=cGray] at ($(#1,#2)+(1.14,-0.31)$) {\strut#5};}
+% dark terminal window: \shellwin{x}{y}{w}{h}{header colour}{icon and name}{lines}
+\newcommand{\shellwin}[7]{%
+  \fill[cDeep,rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);
+  \begin{scope}\clip[rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);\fill[#5] (#1,#2) rectangle ++(#3,-0.62);\end{scope}
+  \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at ($(#1,#2)+(0.3,-0.31)$) {\strut#6};
+  \node[anchor=north west,inner sep=0pt,align=left,font=\ttfamily\small,text=white] at ($(#1,#2)+(0.3,-0.86)$) {\strut#7\strut};}
+% like \codecard, but with smaller type for long lines: \codecardf[colour]{x}{y}{w}{h}{file name}{code}
+\newcommand{\codecardf}[7][cNavy]{%
+  \codecard[#1]{#2}{#3}{#4}{#5}{#6}{}
+  \node[anchor=north west,inner sep=0pt,align=left,font=\ttfamily\footnotesize] at ($(#2,#3)+(0.3,-0.86)$) {\strut #7\strut};}
+% speech bubble with a small tail: \bubble[colour]{x}{y}{w}{h}{-1 = tail on the left, 1 = on the right}{text}
+\newcommand{\bubble}[7][cGray]{%
+  \fill[#1!13,rounded corners=7pt] (#2,#3) rectangle ++(#4,-#5);
+  \ifnum#6<0 \fill[#1!13] ($(#2,#3)+(0.02,-0.3)$) -- ++(-0.24,-0.17) -- ++(0.24,-0.17) -- cycle;
+  \else \fill[#1!13] ($(#2,#3)+(#4-0.02,-0.3)$) -- ++(0.24,-0.17) -- ++(-0.24,-0.17) -- cycle;\fi
+  \node[anchor=west,align=left,inner sep=0pt,font=\normalsize] at ($(#2,#3)+(0.3,-#5/2)$) {#7};}
+% round picture of a person: \avatar[colour]{x}{y}{icon}
+\newcommand{\avatar}[4][cGray]{\fill[#1] (#2,#3) circle (0.47);\node[text=white,inner sep=0pt] at (#2,#3) {\fontsize{13}{13}\selectfont#4};}
+
+\title[Web Apps with Django]{Web Apps\\ with Django}
+\subtitle{From a model in your notebook to a page that every colleague can use}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{17}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Web Apps with Django (Module 17)},pdfsubject={Lecture slides for Module 17 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={Django, web app, ORM, forms, login, API, model serving},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} start the example app of the module on your computer (two commands: \texttt{migrate} and \texttt{runserver}) and create a login with \texttt{createsuperuser}. Then you can show the real page next to the slides.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~2.\par
+\textbf{What the students need:} functions and classes from Module 1. ChurnScope is known from Module 9. No knowledge of HTML.\par
+\textbf{What this lecture does:} it follows one example from the first click to the finished page. Code appears only in small pieces. Longer code is in the appendix.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{``Nice model. Where do I click?''}{ChurnScope estimates which customers will leave. Customer service would like to use it.}
+  \slide{hook}
+  \begin{canvas}{4.7}
+    \codecard[cNavy]{0}{0}{7.2}{4.65}{\faLaptopCode\ \ Your notebook}{churn\_probability(\\[4pt]
+      \ind tenure\_months=3,{\sffamily\footnotesize\color{cGray}\ \ \ 3 months with us}\\[4pt]
+      \ind monthly\_charges=95,\\[4pt]
+      \ind support\_tickets=4,\\[4pt]
+      \ind contract=\pystr{"month-to-month"})}
+    \fill[white,rounded corners=4pt] (0.3,-3.72) rectangle (6.9,-4.42);
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=cRed] at (0.5,-4.16) {0.9541};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (2.05,-4.16) {a high risk of leaving};
+    \avatar[cOrange]{8.2}{-0.55}{\faHeadset}
+    \bubble[cOrange]{8.95}{-0.08}{5.6}{0.95}{-1}{\textbf{Nice model. Where do I click?}}
+    \avatar[cNavy]{14.2}{-1.95}{\faUser}
+    \bubble[cNavy]{7.7}{-1.48}{5.75}{1.75}{1}{Easy. Install Python, open the\\ notebook, change four values\\ and run the cell.}
+    \avatar[cOrange]{8.2}{-4.1}{\faHeadset}
+    \bubble[cOrange]{8.95}{-3.63}{5.6}{0.95}{-1}{The customer is on the phone!}
+  \end{canvas}
+  \punch{A model helps nobody until \textbf{other people can use it}, without Python.}
+  \source{Chapter 7 (Serving a model), section ``A JSON API''. The dialogue is an invented example}
+  \note{\textbf{About 3 minutes.} Read the call aloud. A customer has been with us for 3 months, pays 95 per month, has asked for help 4 times and can leave every month. The model answers 0.95. This is an estimate: close to 1 means a high risk, close to 0 a low one. Then read the dialogue.\par
+  \textbf{The point:} the model is finished, and still nobody in the company can use it.\par
+  \textbf{Question for the room:} ``Which part of your answer would your colleague not do?'' Every part. Nobody in customer service installs Python during a phone call.\par
+  \textbf{Good to know:} ChurnScope is the tool from Module 9. The scorer in this app is a simple formula that stands in for a trained model. We replace it on slide \aidalecno{seam}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from the notebook to the page}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faCubes}{Why a framework?}{what most apps need,\\ and what Django brings}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faPuzzlePiece}{Building blocks}{a table, a page with gaps,\\ a form and a login}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faChartLine}{A model behind it}{load it, save the scores,\\ test it, go online}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} start ChurnScope on your own computer and score a customer}
+  \end{canvas}
+  \punch{The same model as before, now \textbf{inside a web app}.}
+  \note{\textbf{About 1 minute.} Part~1 shows what belongs to a web app and why you should not build all of it yourself. Part~2 opens the four most important building blocks of Django. Part~3 connects the model with the page and prepares the app for real users.\par
+  \textbf{You do not want to program web pages?} You will still order such an app one day, or judge an offer for one. Then it helps to know the parts.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.}
+\end{frame}
+
+% ==================================================================
+\section{Why a framework?}
+\partnote{\textbf{This part: about 14 minutes.} It answers two questions. What does a web app need besides the page that everybody sees? And who brings these parts along?\par
+\textbf{Start with a picture:} you open a restaurant. The guests see the dining room. The kitchen, the cold store, the cash desk and the fire doors are behind the wall, and every restaurant needs them. A framework is a building in which all of this is already installed. You bring the menu.\par
+\textbf{If time is short:} leave out slide \aidalecno{addresses} and name the five addresses on slide \aidalecno{request}.}
+\partslide[cBlue]{\faCubes}{You write what is special. The framework brings the rest.}{%
+  \goal{Name what a web app needs besides its page}%
+  \goal{Choose between Streamlit, FastAPI and Django}%
+  \goal{Follow one click through the whole app}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Users see one page. Most of the app lies below it}
+  \slide{iceberg}\details{tools}
+  \begin{canvas}{4.75}
+    \fill[cBlue!11,rounded corners=6pt] (0,-1.5) rectangle (14.7,-4.75);
+    \fill[cBlue!11] (0,-1.5) rectangle (14.7,-2.2);
+    \draw[cBlue!55,line width=1.3pt] (0,-1.5) -- (14.7,-1.5);
+    % the tip
+    \filldraw[fill=white,draw=cBlue!45,line width=1pt,line join=round] (2.7,-1.5) -- (3.7,-0.78) -- (4.3,-0.88) -- (5.15,-0.02) -- (6.2,-0.45) -- (6.8,-0.34) -- (8.2,-1.5) -- cycle;
+    \draw[cBlue!30,line width=0.8pt,line join=round] (4.3,-0.88) -- (4.75,-1.5) (6.2,-0.45) -- (5.95,-1.0) -- (6.45,-1.5);
+    \node[inner sep=0pt,text=cBlue] at (5.3,-0.98) {\fontsize{20}{20}\selectfont\faMousePointer};
+    % the body
+    \fill[cBlue,line join=round] (0.55,-1.62) -- (10.35,-1.62) -- (10.75,-2.35) -- (10.1,-3.2) -- (8.95,-3.55) -- (8.3,-4.5) -- (6.1,-4.75) -- (3.2,-4.55) -- (2.35,-3.5) -- (1.0,-3.2) -- (0.2,-2.45) -- cycle;
+    \fill[white,opacity=0.09] (0.55,-1.62) -- (3.1,-1.62) -- (2.35,-3.5) -- (1.0,-3.2) -- (0.2,-2.45) -- cycle;
+    \fill[black,opacity=0.09] (8.3,-1.62) -- (10.35,-1.62) -- (10.75,-2.35) -- (10.1,-3.2) -- (8.95,-3.55) -- cycle;
+    \fill[black,opacity=0.06] (5.7,-3.4) -- (8.95,-3.55) -- (8.3,-4.5) -- (6.1,-4.75) -- cycle;
+    \foreach \x/\y/\ic/\t in {1.65/-2.15/\faMapSigns/addresses,4.15/-2.15/\faDatabase/stored data,6.95/-2.15/\faClipboardCheck/checked entries,9.45/-2.15/\faKey/login,
+      4.35/-3.55/\faTable/back office,7.1/-3.55/\faShield*/protection}{
+      \node[inner sep=0pt,text=white] at (\x,\y) {\fontsize{17}{17}\selectfont\ic};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=white] at (\x,\y-0.72) {\t};}
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (11.1,-0.62) {What users see};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (11.1,-1.12) {a form, a button};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cBlue] at (11.1,-2.75) {Most apps};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cBlue] at (11.1,-3.27) {need this};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (11.1,-3.77) {again and again};
+  \end{canvas}
+  \punch{Django is a \textbf{framework}: much of the lower part is ready. You add what is \textbf{special}.}
+  \source{Chapter 2 (Why Django)}
+  \note{\textbf{About 3 minutes.} Start above the water: a form, a button, a result. This looks like one afternoon of work. Then go down. Each address must lead to the right page. The scores must be stored. Every entry must be checked. Somebody must log in. The team wants to look at the data. And strangers on the internet will try to break in.\par
+  \textbf{The point:} these parts are the same in a web shop, a travel portal and a churn tool. A framework brings them along, so you do not build them again.\par
+  \textbf{Question for the room:} ``Which part would you forget?'' Usually the protection or the back office.\par
+  \textbf{Good to know:} the chapter calls this ``batteries included'': you open the box, and the device works at once.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Who will use it? Start with this question}
+  \slide{tool}\details{tools}
+  \begin{canvas}{4.75}
+    \fill[cBlue!14,rounded corners=7pt] (0,-1.05) rectangle (3.5,-3.65);
+    \node[inner sep=0pt,text=cBlue] at (1.75,-1.8) {\fontsize{24}{24}\selectfont\faUsers};
+    \node[align=center,font=\large\bfseries,inner sep=0pt] at (1.75,-2.85) {Who will use\\ your model?};
+    \foreach \i/\c/\ic/\a/\b/\t/\s in {
+      0/cGray/\faLightbulb/{you and your team,}/{to try out an idea}/Streamlit/{one file, quickly built},
+      1/cGray/\faCogs/{only a program}/{that needs the score}/FastAPI/{an address for programs},
+      2/cBlue/\faAddressCard/{many people,}/{every day}/Django/{pages, login, data}}{
+      \draw[barr,\c!75] (3.62,-2.35) -- (4.75,-0.73-\i*1.62);
+      \fill[\c!11,rounded corners=5pt] (4.9,-\i*1.62) rectangle ++(9.8,-1.46);
+      \fill[\c,rounded corners=5pt] (4.9,-\i*1.62) rectangle ++(1.46,-1.46);
+      \node[text=white,inner sep=0pt] at (5.63,-0.73-\i*1.62) {\fontsize{18}{18}\selectfont\ic};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (6.7,-0.64-\i*1.62) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (6.7,-1.1-\i*1.62) {\b};
+      \node[text=\c,inner sep=0pt] at (10.4,-0.73-\i*1.62) {\faChevronRight};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (10.95,-0.62-\i*1.62) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.95,-1.1-\i*1.62) {\s};}
+  \end{canvas}
+  \punch{The more \textbf{people and data} around the model, the more Django pays off.}
+  \source{Chapter 2 (Why Django) and Notebook 34 (Module 9), sections 3 and 4}
+  \note{\textbf{About 3 minutes.} Three tools, three situations. In Module 9 you built ChurnScope with Streamlit: one file, no database, and everything is forgotten when the tab is closed. That is perfect for an idea. Then you added FastAPI, an address that other programs can call. Django is for the case that many people work with the app every day.\par
+  \textbf{The price:} Django takes longer to learn, because it brings more parts.\par
+  \textbf{Question for the room:} ``Your boss wants to see tomorrow whether the idea works. Which tool?'' Streamlit. Nobody needs a login for a first look.\par
+  \textbf{Misconception:} you do not have to choose one for ever. Many companies use Django for the pages and FastAPI for the scores.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The app has five main addresses. You write three}
+  \slide{addresses}\details{folder,viewcode}
+  \begin{canvas}{4.7}
+    \foreach \i/\c/\a/\t/\f in {
+      0/cBlue/{/}/{enter a customer}/{index},
+      1/cBlue/{/history/}/{all scores so far}/{history},
+      2/cBlue/{/api/score}/{the score for programs}/{api\_score},
+      3/cGray/{/accounts/login/}/{log in}/{},
+      4/cGray/{/admin/}/{the back office}/{}}{
+      \fill[\c!10,rounded corners=5pt] (0,-\i*0.94) rectangle ++(11.6,-0.86);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=\c!90!black] at (0.35,-0.53-\i*0.94) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (4.25,-0.53-\i*0.94) {\t};
+      \ifnum\i<3
+        \draw[barr,\c!70,line width=1.4pt] (8.3,-0.43-\i*0.94) -- ++(0.75,0);
+        \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize] at (9.25,-0.53-\i*0.94) {\f()};
+      \fi}
+    \fill[cBlue,rounded corners=6pt] (11.8,0) rectangle (14.7,-2.74);
+    \node[text=white,inner sep=0pt] at (13.25,-0.75) {\fontsize{20}{20}\selectfont\faPen};
+    \node[align=center,text=white,font=\normalsize\bfseries,inner sep=0pt] at (13.25,-1.75) {You write\\ three functions};
+    \fill[cGray,rounded corners=6pt] (11.8,-2.82) rectangle (14.7,-4.62);
+    \node[text=white,inner sep=0pt] at (13.25,-3.28) {\fontsize{16}{16}\selectfont\faBoxOpen};
+    \node[align=center,text=white,font=\normalsize\bfseries,inner sep=0pt] at (13.25,-4.05) {two come\\ with Django};
+  \end{canvas}
+  \punch{Each of your addresses leads to \textbf{one function} in Python: the \textbf{view}.}
+  \source{Example app, \emph{churnscope/urls.py} and \emph{scoring/urls.py}}
+  \note{\textbf{About 2 minutes.} This is the whole app. The first address is for customer service. The second one shows the stored scores after a login. The third one is for other programs. For each of these three we write one Python function.\par
+  \textbf{The two grey rows} need one line each in the list of addresses. Django brings what is behind them: log in, log out, change the password, and a back office with many pages of its own. Only the look of the login page is yours, a template of 13 lines.\par
+  \textbf{Show it live:} enter the customer from slide \aidalecno{hook}, then try \texttt{/history/}. The app sends you to the login.\par
+  \textbf{Question for the room:} ``What happens if you type an address that is not on the list?'' The answer is ``page not found'', the well-known 404.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What happens between the click and the answer?}{The scorer is our churn model. The names in small type are the real files.}
+  \slide{request}\details{viewcode}
+  \begin{canvas}{4.72}
+    \webwin{0}{0}{3.3}{4.7}{/}
+    \foreach \i/\t in {0/{3 months},1/{month-to-month}}{
+      \draw[cLine,line width=0.8pt,rounded corners=2pt] (0.25,-0.82-\i*0.5) rectangle ++(2.8,-0.4);
+      \node[anchor=west,inner sep=0pt,font=\footnotesize,text=cGray] at (0.4,-1.02-\i*0.5) {\strut\t};}
+    \fill[cBlue,rounded corners=3pt] (0.25,-1.9) rectangle ++(2.8,-0.55);
+    \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (1.65,-2.175) {\strut Score customer};
+    \fill[cRed!10,rounded corners=4pt] (0.25,-3.0) rectangle ++(2.8,-1.4);
+    \node[anchor=base,inner sep=0pt,font=\LARGE\bfseries,text=cRed] at (1.65,-3.65) {0.95};
+    \node[anchor=base,inner sep=0pt,font=\small] at (1.65,-4.15) {likely to churn};
+    % address
+    \draw[barr] (3.4,-2.175) -- (4.3,-2.175);
+    \fill[cBlue!14,rounded corners=6pt] (4.4,-1.2) rectangle ++(2.3,-1.95);
+    \node[anchor=base,inner sep=0pt,font=\large\bfseries] at (5.55,-1.78) {Address};
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\small,text=cGray] at (5.55,-2.27) {urls.py};
+    \node[anchor=base,inner sep=0pt,font=\small] at (5.55,-2.8) {finds the view};
+    \draw[barr] (6.8,-2.175) -- (7.7,-2.175);
+    % view
+    \fill[cBlue,rounded corners=6pt] (7.8,0) rectangle ++(1.95,-4.7);
+    \node[text=white,inner sep=0pt] at (8.775,-0.95) {\fontsize{22}{22}\selectfont\faUserCog};
+    \node[anchor=base,inner sep=0pt,font=\Large\bfseries,text=white] at (8.775,-2.3) {View};
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\small,text=white] at (8.775,-2.8) {views.py};
+    % helpers
+    \foreach \i/\a/\b/\f in {1/Form/checks/forms.py,2/Scorer/calculates/scorer.py,3/Table/stores/models.py,4/Template/shows/form.html}{
+      \draw[darr,line width=1.3pt] (9.85,0.675-\i*1.21) -- ++(0.75,0);
+      \fill[cBlue!10,rounded corners=5pt] (10.7,1.21-\i*1.21) rectangle ++(4.0,-1.07);
+      \node[circle,fill=cBlue,text=white,font=\small\bfseries,inner sep=0pt,minimum size=0.48cm] at (11.1,0.675-\i*1.21) {\i};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (11.5,0.77-\i*1.21) {\textbf{\a} \b};
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\footnotesize,text=cGray] at (11.5,0.37-\i*1.21) {\f};}
+    % way back
+    \draw[barr,cBlue] (7.7,-3.85) -- node[below=3pt,font=\normalsize,text=cInk] {the finished page} (3.4,-3.85);
+  \end{canvas}
+  \punch{The \textbf{view} is the clerk. It asks four helpers and sends the \textbf{finished page} back.}
+  \source{Chapter 3 (Project anatomy), section ``The request cycle''}
+  \note{\textbf{About 4 minutes.} This is the most important picture of the lecture. Think of a letter that arrives at an office. The reception reads the address and gives the letter to the right clerk. The clerk asks four helpers: Is everything filled in correctly? What is the score? Please store it. Please write it on our letter paper.\par
+  \textbf{Question for the room:} ``What happens if helper 1 finds a mistake?'' Helpers 2 and 3 have a break. The page comes back with a message.\par
+  \textbf{Careful with one word:} Django calls the description of a table a \emph{model}. This has nothing to do with our churn model. Therefore the slide says ``table'' and ``scorer''.\par
+  \textbf{Good to know:} the short name for the pattern is MTV: model, template, view.}
+\end{frame}
+
+% ==================================================================
+\section{The building blocks}
+\partnote{\textbf{This part: about 16 minutes.} Four building blocks, always with the same idea: you describe something once, and Django does the rest.\par
+\textbf{Start with a picture:} you order a kitchen. You do not saw the boards yourself. You write down the measures, and the kitchen arrives. A class in Django is such an order form.\par
+\textbf{If time is short:} show slide \aidalecno{admin} only as a live page (\texttt{/admin/}) and leave out the code.}
+\partslide[cOrange]{\faPuzzlePiece}{Say it once, and Django uses it everywhere.}{%
+  \goal{Get a table and a back office with a few lines}%
+  \goal{Read a page with gaps and a form with rules}%
+  \goal{Tell a login from a permission}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Describe a table once, and Django builds it}{Django calls this description a \emph{model}. A machine-learning model is something else.}
+  \slide{table}\details{sql--orm}
+  \begin{canvas}{4.72}
+    \codecardf[cOrange]{0}{0}{7.75}{3.15}{\faPython\ \ scoring/models.py, 3 of 7 fields}{%
+      \pykw{class} Prediction(models.Model):\\[6pt]
+      \ind contract = models.CharField(max\_length=20)\\[6pt]
+      \ind probability = models.FloatField()\\[6pt]
+      \ind will\_churn = models.BooleanField()}
+    \draw[barr,cOrange] (7.8,-1.75) -- (8.4,-1.75);
+    \fill[white,rounded corners=6pt] (8.45,0) rectangle ++(6.25,-3.15);
+    \begin{scope}\clip[rounded corners=6pt] (8.45,0) rectangle ++(6.25,-3.15);
+      \fill[cOrange] (8.45,0) rectangle ++(6.25,-0.62);
+      \fill[cOrange!12] (8.45,-0.62) rectangle ++(6.25,-0.6);
+    \end{scope}
+    \draw[cOrange!60,line width=0.9pt,rounded corners=6pt] (8.45,0) rectangle ++(6.25,-3.15);
+    \node[anchor=west,inner sep=0pt,text=white,font=\footnotesize] at (8.7,-0.31) {\strut\faDatabase\ \ scoring\_prediction, 3 of 6 rows};
+    \foreach \x/\t in {8.7/contract,11.4/probability,13.05/will\_churn}{\node[anchor=west,inner sep=0pt,font=\footnotesize\bfseries] at (\x,-0.92) {\strut\t};}
+    \foreach \i/\a/\b/\c in {0/month-to-month/0.9656/yes,1/one-year/0.2621/no,2/two-year/0.0328/no}{
+      \node[anchor=west,inner sep=0pt,font=\small] at (8.7,-1.55-\i*0.56) {\strut\a};
+      \node[anchor=west,inner sep=0pt,font=\small] at (11.4,-1.55-\i*0.56) {\strut\b};
+      \node[anchor=west,inner sep=0pt,font=\small] at (13.05,-1.55-\i*0.56) {\strut\c};
+      \ifnum\i>0 \draw[cLine,line width=0.5pt] (8.65,-1.27-\i*0.56) -- (14.5,-1.27-\i*0.56);\fi}
+    \foreach \x/\n/\c/\t in {0/1/makemigrations/{writes the change into a file},7.6/2/migrate/{changes the database}}{
+      \fill[cGrayL,rounded corners=5pt] (\x,-3.45) rectangle ++(7.1,-1.22);
+      \node[circle,fill=cOrange,text=white,font=\normalsize\bfseries,inner sep=0pt,minimum size=0.62cm] at (\x+0.6,-4.06) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries] at (\x+1.2,-3.95) {\c};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (\x+1.2,-4.4) {\t};}
+  \end{canvas}
+  \punch{For a new column, \textbf{change the class} and run \textbf{both commands} again.}
+  \source{Chapter 4 (Models and admin) and Lab 1, sections 3 and 4}
+  \note{\textbf{About 3 minutes.} One class is one table. One line in the class is one column, with the kind of data: a short text, a number, yes or no.\par
+  \textbf{Two commands} turn the description into a table. You never write \texttt{CREATE TABLE} yourself. The first one writes down what has changed. The second one changes the database. The file from step 1 is called a \emph{migration}. It is saved with the code, so every colleague gets the same table.\par
+  \textbf{Question for the room:} ``Tomorrow you want to store the region of a customer. What do you do?'' One new line in the class, then both commands.\par
+  \textbf{Misconception:} changing the class alone is not enough. Without the two commands, the database does not know the new column.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A few lines of code, and a back office is ready}{Colleagues without Python can sort and filter the stored scores.}
+  \slide{admin}\details{orm,logincode}
+  \begin{canvas}{4.72}
+    \codecard[cOrange]{0}{0}{4.1}{4.65}{\faPython\ \ admin.py, shortened}{%
+      {\color{cOrange}\bfseries list\_display} = (\\[3pt]
+      \ind\pystr{"contract"},\\[3pt]
+      \ind\pystr{"tenure\_months"},\\[3pt]
+      \ind\pystr{"probability"})\\[3pt]
+      {\color{cPurple}\bfseries list\_filter} = (\\[3pt]
+      \ind\pystr{"contract"},)}
+    \webwin{4.35}{0}{10.35}{4.65}{/admin/scoring/prediction/}
+    \fill[cDeep!75!cTeal] (4.37,-0.62) rectangle (14.68,-1.12);
+    \node[anchor=west,inner sep=0pt,text=white,font=\small\bfseries] at (4.65,-0.87) {\strut Django administration};
+    \node[anchor=west,inner sep=0pt,font=\normalsize] at (4.65,-1.45) {\strut Home\ \ {\color{cGray}\footnotesize\faChevronRight}\ \ Scoring\ \ {\color{cGray}\footnotesize\faChevronRight}\ \ Predictions};
+    \fill[cOrange!14] (4.65,-1.78) rectangle (11.34,-2.28);
+    \foreach \x/\t in {4.8/Contract,7.42/Tenure months,9.65/Probability}{\node[anchor=west,inner sep=0pt,font=\footnotesize\bfseries,text=cOrange!90!black] at (\x,-2.03) {\strut\t};}
+    \foreach \i/\a/\b/\c in {0/month-to-month/13/0.8635,1/month-to-month/7/0.9166,2/month-to-month/2/0.9656}{
+      \node[anchor=west,inner sep=0pt,font=\small] at (4.8,-2.55-\i*0.52) {\strut\a};
+      \node[inner sep=0pt,font=\small] at (8.35,-2.55-\i*0.52) {\strut\b};
+      \node[anchor=west,inner sep=0pt,font=\small] at (9.65,-2.55-\i*0.52) {\strut\c};
+      \draw[cLine,line width=0.5pt] (4.65,-2.81-\i*0.52) -- (11.34,-2.81-\i*0.52);}
+    \node[anchor=west,inner sep=0pt,font=\small,text=cGray] at (4.8,-4.2) {\strut 3 predictions};
+    \draw[cPurple!60,fill=cPurple!6,line width=0.9pt,rounded corners=4pt] (11.5,-1.32) rectangle (14.45,-4.45);
+    \foreach \i/\t in {0/{\bfseries\color{cPurple}Filter},1/{By contract},2/{\color{cGray}All},3/{\bfseries month-to-month},4/{\color{cGray}one-year},5/{\color{cGray}two-year}}{
+      \node[anchor=west,inner sep=0pt,font=\small] at (11.7,-1.63-\i*0.5) {\strut\t};}
+  \end{canvas}
+  \punch{You name \textbf{columns and filters}. Django builds the page, the sorting and the login.}
+  % rows: Lab 1, section 4. Order and number of rows checked with a run of the example app and the address ?contract=month-to-month
+  \source{Chapter 4 (Models and admin) and example app. The page is redrawn with rows from Lab 1, section 4}
+  \note{\textbf{About 2 minutes.} On the left are the only things you decide: which columns, and which filters. On the right is the page that Django makes out of it. A click on ``month-to-month'' leaves three of six customers.\par
+  \textbf{Show it live:} open \texttt{/admin/}, log in and click on the head of a column.\par
+  \textbf{Question for the room:} ``In our app nobody can change a score here, not even the boss. Why?'' The table is a record of what the app has said. Nobody should correct it afterwards.\par
+  \textbf{Good to know:} the chapter says that such a back office takes days of work in a small framework like Flask. It is made for staff. Customers never see it. The locked fields need a few more lines.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A page is a text with gaps}{Django calls this text a \emph{template}. It works like a mail merge in Word.}
+  \slide{template}\details{viewcode}
+  \begin{canvas}{4.72}
+    \setlength{\fboxsep}{2pt}
+    \codecard[cOrange]{0}{0}{7.4}{4.65}{\faCode\ \ form.html, the part with the result}{%
+      <p>Churn probability:\\[5pt]
+      \colorbox{cOrange!24}{\{\{ result.probability|floatformat:2 \}\}}\\[5pt]
+      </p>\\[5pt]
+      {\color{cPurple}\bfseries\{\% if result.will\_churn \%\}}\\[5pt]
+      \ind likely to churn\\[5pt]
+      {\color{cPurple}\bfseries\{\% else \%\}} likely to stay {\color{cPurple}\bfseries\{\% endif \%\}}}
+    \foreach \y/\c/\k/\v/\r/\p/\l in {0/cRed/{3 months, month-to-month}/{likely to churn}/{0.9541}/{0.95}/{0.5 or more},-2.45/cGreen/{55 months, two-year}/{likely to stay}/{0.0328}/{0.03}/{below 0.5}}{
+      \draw[barr,\c!75] (7.6,\y-1.15) -- node[above=3pt,font=\ttfamily\normalsize\bfseries,text=\c] {\r} node[below=4pt,font=\footnotesize,text=cGray] {\l} (9.25,\y-1.15);
+      \webwin{9.4}{\y}{5.3}{2.2}{/}
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.7,\y-1.0) {\k};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.7,\y-1.47) {Churn probability: \textbf{\p}};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (9.7,\y-1.94) {\v};}
+  \end{canvas}
+  \punch{The template only \textbf{shows} the result. The \textbf{scorer} has calculated it before.}
+  \source{Chapter 5 (Views, templates and forms), example app (\emph{form.html}), customers from Chapter 7 and Lab 1, section 4}
+  \note{\textbf{About 3 minutes.} The text on the left exists only once. The orange line is a gap: here Django writes the probability with two decimals. The purple lines are small decisions: which sentence should appear? On the right you see two customers and two finished pages.\par
+  \textbf{The point:} the words in angle brackets are HTML, the language of web pages. The curly brackets belong to Django.\par
+  \textbf{Question for the room:} ``Where would you change the word \emph{churn} into \emph{leave}?'' Only in the template. The model and the view stay as they are.\par
+  \textbf{Where does ``likely'' come from?} From a limit: 0.5 or more counts as ``will leave''. The limit stands in the view, and the company decides it. ``What happens to the number of calls if we raise it to 0.8?'' It falls, but some customers leave without a call.\par
+  \textbf{Good to know:} a template can also repeat a line for every row of a table. The history page works like this.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The form checks every entry before the scorer sees it}
+  \slide{form}\details{formcode}
+  \begin{canvas}{4.72}
+    \fill[cOrange!14,rounded corners=5pt] (0,0) rectangle ++(14.7,-0.82);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange!90!black] at (0.35,-0.51) {Your rule};
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small] at (2.45,-0.51) {tenure\_months = forms.IntegerField(\textbf{min\_value=0}, max\_value=120)};
+    \foreach \i/\f/\e/\m in {0/tenure\_months/{-2}/{Ensure this value is greater than or equal to 0.},1/monthly\_charges/{lots}/{Enter a number.},2/support\_tickets/{}/{This field is required.},3/contract/{weekly}/{Select a valid choice.}}{
+      \fill[cGrayL,rounded corners=5pt] (0,-1.12-\i*0.9) rectangle ++(14.7,-0.8);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\small,text=cGray] at (0.35,-1.62-\i*0.9) {\f};
+      \draw[cGray!70,fill=white,line width=0.8pt,rounded corners=2pt] (3.45,-1.25-\i*0.9) rectangle ++(1.85,-0.54);
+      \node[anchor=base west,inner sep=0pt,font=\ttfamily\normalsize\bfseries] at (3.65,-1.62-\i*0.9) {\e};
+      \node[inner sep=0pt,text=cRed,font=\normalsize] at (5.85,-1.52-\i*0.9) {\faTimesCircle};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cRed] at (6.25,-1.62-\i*0.9) {\m};}
+  \end{canvas}
+  \punch{You write each rule \textbf{once}. An impossible entry never reaches the scorer.}
+  \source{Chapter 5 (Views, templates and forms) and Lab 1, section 7. The last message is shortened}
+  \note{\textbf{About 3 minutes.} At the top is one of four rules: the tenure is a whole number between 0 and 120. Below you see one bad form with four mistakes: a negative number, a word, an empty field, a contract that does not exist. Django finds all four and writes the messages itself.\par
+  \textbf{The point:} everything that comes from outside is text, typed by strangers. After the check, the scorer gets clean numbers.\par
+  \textbf{Question for the room:} ``The customer has been here for 30 months, somebody types 3. What does the form say?'' Nothing. It checks whether a value is possible. It cannot know whether it is true.\par
+  \textbf{Good to know:} the browser also checks a part of this, but it can be tricked. The check on the server counts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A login asks who you are, not what you may see}{Three people open the page \texttt{/history/} with all stored scores.}
+  \slide{login}\details{logincode}
+  \begin{canvas}{4.72}
+    \foreach \i/\c/\n/\s/\o/\oc in {0/cGray/A stranger/no account/{goes to the login page}/cRed,1/cNavy/The analyst/logged in/{sees all scores}/cGreen,2/cPurple/The intern/logged in/{sees all scores, too}/cGreen}{
+      \fill[\c!11,rounded corners=5pt] (0,-\i*1.27) rectangle ++(4.35,-1.14);
+      \avatar[\c]{0.72}{-0.57-\i*1.27}{\faUser}
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.45,-0.5-\i*1.27) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.45,-0.93-\i*1.27) {\s};
+      \draw[barr] (4.45,-0.57-\i*1.27) -- ++(0.85,0);
+      \draw[barr,\oc!80] (9.2,-0.57-\i*1.27) -- ++(0.85,0);
+      \fill[\oc!11,rounded corners=5pt] (10.15,-\i*1.27) rectangle ++(4.55,-1.14);
+      \node[anchor=base,inner sep=0pt,font=\normalsize,text=\oc!85!black] at (12.425,-0.68-\i*1.27) {\o};}
+    \fill[cOrange,rounded corners=6pt] (5.4,0) rectangle (9.1,-3.68);
+    \node[text=white,inner sep=0pt] at (7.25,-0.85) {\fontsize{26}{26}\selectfont\faLock};
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=white] at (7.25,-2.05) {@login\_required};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=white] at (7.25,-2.75) {Are you logged in?};
+    \fill[cGrayL,rounded corners=5pt] (0,-3.92) rectangle (14.7,-4.7);
+    \node[anchor=base,inner sep=0pt,font=\normalsize] at (7.35,-4.41) {{\color{cOrange}\faQuestionCircle}\ \ Should the intern see everything? This needs a second rule: a \textbf{permission}.};
+  \end{canvas}
+  \punch{One line locks the page. Who is \textbf{allowed} to see it is \textbf{your decision}.}
+  \source{Chapter 6 (Auth and the history page) and Lab 2, section 6 with the exercise ``A second pair of eyes''}
+  \note{\textbf{About 4 minutes.} The orange box is one line of code above the function of the page. It asks one question: are you logged in? The stranger is sent to the login page. The analyst comes in. The intern comes in, too, and sees every score, also those of the analyst.\par
+  \textbf{Question for the room:} ``Is this a mistake?'' It depends. In a small team it is fine. When customers log in, it is a data leak.\par
+  \textbf{The two words:} who you are, and what you may see. Django has a second line for the second question. Then a person without the right gets an error page.\par
+  \textbf{Good to know:} passwords are stored as a calculated code, never as text. Whoever steals the database cannot simply read them.}
+\end{frame}
+
+% ==================================================================
+\section{A model behind the page}
+\partnote{\textbf{This part: about 19 minutes.} Now the churn model moves in. The questions are practical: when is it loaded, what is stored, who else may ask, who notices mistakes, and what changes before strangers can reach the app?\par
+\textbf{Start with a question:} ``Your model is retrained every month. How often do you want to change the page?'' Never. This is the first slide of this part.\par
+\textbf{If time is short:} leave out slide \aidalecno{api}. The second lab covers it in detail.}
+\partslide[cTeal]{\faChartLine}{The page stays the same when the model gets better.}{%
+  \goal{Say when a model is trained, loaded and used}%
+  \goal{Name what must be stored with every score}%
+  \goal{Prepare an app for people you do not know}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Replace the model, and the page stays the same}{The customer from the beginning: 3 months, 95 per month, 4 tickets, month-to-month}
+  \slide{seam}\details{realmodel}
+  \begin{canvas}{4.72}
+    \webwin{0}{0}{3.7}{4.65}{/}
+    \node[inner sep=0pt,text=cTeal!80] at (1.85,-1.75) {\fontsize{30}{30}\selectfont\faWpforms};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (1.85,-3.0) {The page};
+    \node[anchor=north,align=center,inner sep=0pt,font=\small,text=cGray] at (1.85,-3.25) {\strut form, template,\\ \strut stored scores};
+    \draw[darr,line width=1.8pt] (3.85,-2.33) -- (4.75,-2.33);
+    \fill[cTeal,rounded corners=7pt] (4.9,-0.75) rectangle ++(4.5,-3.15);
+    \node[text=white,inner sep=0pt] at (7.15,-1.4) {\fontsize{22}{22}\selectfont\faPlug};
+    \node[anchor=base,inner sep=0pt,font=\ttfamily\normalsize\bfseries,text=white] at (7.15,-2.35) {churn\_probability};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=white] at (7.15,-2.95) {four values in,};
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=white] at (7.15,-3.42) {one probability out};
+    \foreach \y/\t/\s/\v/\d in {0/A hand-made formula/in the example app/0.9541/solid,-2.45/A trained model/in Lab 2/0.9431/dashed}{
+      \fill[cTeal!11,rounded corners=6pt] (10.6,\y) rectangle ++(4.1,-2.2);
+      \draw[cTeal!70,line width=0.9pt,\d,rounded corners=6pt] (10.6,\y) rectangle ++(4.1,-2.2);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (10.9,\y-0.6) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.9,\y-1.03) {\s};
+      \node[anchor=base west,inner sep=0pt,font=\Large\bfseries,text=cTeal] at (10.9,\y-1.78) {\v};}
+    \draw[darr,line width=1.8pt] (9.5,-1.75) -- (10.5,-1.1);
+    \draw[darr,line width=1.8pt,dashed] (9.5,-2.95) -- (10.5,-3.55);
+  \end{canvas}
+  \punch{Keep the \textbf{name, inputs and output} of the function. Then the model can change.}
+  \source{Chapter 7 (Serving a model), step 3, and Lab 2, sections 3 and 4}
+  \note{\textbf{About 3 minutes.} In the middle is one Python function. Its name, its four inputs and its output stay fixed. The example app has a simple formula behind it. In Lab 2 you train a real model on 600 invented customers and put it in the same place.\par
+  \textbf{The two numbers} are close, but not equal: 0.95 and 0.94. Both say that the customer will probably leave.\par
+  \textbf{Question for the room:} ``What does this mean for the work in a team?'' One person can improve the model while another one improves the page.\par
+  \textbf{Good to know:} it only works if the meaning stays the same, too. If the new model returns the chance that the customer \emph{stays}, the page shows nonsense, and no error message appears.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Load the model once, not for every visitor}{Suppose loading takes 2 seconds, and the calculation takes almost no time.}
+  \slide{loadonce}\details{realmodel}
+  \begin{canvas}{4.72}
+    \begin{scope}[shift={(4.1,0)},x=1.02cm]
+      \draw[cGray!70,line width=0.8pt] (0,-3.88) -- (10.2,-3.88);
+      \foreach \v in {0,2,4,6,8,10}{\draw[cGray!70,line width=0.8pt] (\v,-3.88) -- (\v,-3.98);\node[anchor=north,inner sep=0pt,font=\footnotesize,text=cGray] at (\v,-4.05) {\v};}
+      \node[anchor=north east,inner sep=0pt,font=\footnotesize,text=cGray] at (10.2,-4.42) {seconds after the start of the app};
+      % visitors
+      \foreach \n/\v in {1/2.5,2/5,3/7.5}{
+        \node[inner sep=0pt,text=cNavy] at (\v,-0.42) {\fontsize{12}{12}\selectfont\faUser};
+        \node[anchor=west,inner sep=0pt,font=\footnotesize,text=cNavy] at (\v+0.24,-0.42) {\strut visitor \n};
+        \draw[cNavy!60,line width=0.9pt,densely dotted] (\v,-0.65) -- (\v,-3.88);
+        \fill[cRed!78,rounded corners=3pt] (\v+0.03,-0.95) rectangle ++(1.94,-0.8);
+        \node[text=white,inner sep=0pt,font=\small\bfseries] at (\v+1,-1.35) {\strut loading};
+        \node[circle,fill=cGray,text=white,inner sep=0pt,minimum size=0.42cm] at (\v+1.78,-2.07) {\fontsize{6}{6}\selectfont\faCheck};
+        \node[anchor=east,inner sep=0pt,font=\small,text=cGray] at (\v+1.48,-2.07) {\strut answer};
+        \node[circle,fill=cGreen,text=white,inner sep=0pt,minimum size=0.52cm] at (\v,-3.05) {\footnotesize\faCheck};
+        \node[anchor=west,inner sep=0pt,font=\small,text=cGreen!85!black] at (\v+0.36,-3.05) {\strut answer};}
+      \fill[cGreen!80!black,rounded corners=3pt] (0.03,-2.65) rectangle ++(1.94,-0.8);
+      \node[text=white,inner sep=0pt,font=\small\bfseries] at (1,-3.05) {\strut loading};
+    \end{scope}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (0,-1.2) {Load in the view};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-1.63) {every visitor waits};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (0,-2.9) {Load at the start};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-3.33) {nobody waits for it};
+  \end{canvas}
+  \punch{Train \textbf{before}. Load \textbf{at the start}. For each visitor, only \textbf{calculate}.}
+  \source{Chapter 7 (Serving a model), ``Where to load the model''. The 2 seconds are an assumption}
+  \note{\textbf{About 3 minutes.} The upper row is the classic mistake: the model file is loaded inside the function for the page. Each visitor waits 2 seconds. In the lower row the app loads the file when it starts, before anybody comes. A big server starts the app several times, and each copy loads the file once.\par
+  \textbf{Do the sum:} 1,000 visitors a day wait 2,000 seconds in the first case, more than half an hour together.\par
+  \textbf{Question for the room:} ``Where does the training belong?'' Outside of the app, for example every night.\par
+  \textbf{Be honest:} the model of Lab 2 is a file of 3 kilobytes. It loads in less than a millisecond, and nobody feels the difference. Large models need seconds.\par
+  \textbf{Good to know:} the file can contain any program code. Load only files that you have made yourself.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every score leaves a trace}{In spring somebody asks: which values and which model gave this score?}
+  \slide{trace}\details{reload}
+  \begin{canvas}{4.72}
+    \foreach \x/\w/\q/\c in {0/2.75/When?/cTeal,2.9/5.2/What did we know?/cTeal,8.25/2.35/The answer?/cTeal,10.75/3.95/Which model?/cPurple}{
+      \fill[\c,rounded corners=5pt] (\x,0) rectangle ++(\w,-0.85);
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at ($(\x,0)+(\w/2,-0.425)$) {\strut\q};
+      \fill[cGrayL,rounded corners=3pt] (\x,-0.97) rectangle ++(\w,-0.6);
+      \fill[cGrayL,rounded corners=3pt] (\x,-1.65) rectangle ++(\w,-0.6);
+      \fill[\c!14,rounded corners=3pt] (\x,-2.33) rectangle ++(\w,-1.35);}
+    \foreach \y/\b/\p in {-1.27/{2 months, 99.50, 4 tickets, ...}/{0.9489},-1.95/{48 months, 60, 0 tickets, ...}/{0.0604}}{
+      \node[inner sep=0pt,font=\small,text=cGray] at (1.375,\y) {\strut 13 Nov 2026};
+      \node[inner sep=0pt,font=\small,text=cGray] at (5.5,\y) {\strut\b};
+      \node[inner sep=0pt,font=\small,text=cGray] at (9.425,\y) {\strut\p};
+      \node[inner sep=0pt,font=\ttfamily\small,text=cGray] at (12.725,\y) {2026-07-logreg-v1};}
+    \node[align=center,inner sep=0pt,font=\normalsize\bfseries] at (1.375,-3.005) {13 Nov 2026\\ 07:27};
+    \node[align=center,inner sep=0pt,font=\normalsize\bfseries] at (5.5,-3.005) {3 months, 95 per month,\\ 4 tickets, month-to-month};
+    \node[inner sep=0pt,font=\Large\bfseries,text=cRed] at (9.425,-3.005) {0.9431};
+    \node[inner sep=0pt,font=\ttfamily\small\bfseries,text=cPurple] at (12.725,-3.005) {2026-07-logreg-v1};
+    \draw[arr,cPurple,line width=1.2pt] (12.725,-4.12) -- (12.725,-3.75);
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cPurple] at (12.3,-4.5) {you add this column yourself};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (0,-4.5) {One row per score. In real life: also a customer number};
+  \end{canvas}
+  \punch{Store \textbf{what went in, what came out} and \textbf{which model} it was.}
+  % 0.9489 and 0.0604 calculated with the code of Lab 2 (section 5: printed as 0.95; exercise ``The ledger never lies'')
+  \source{Lab 2, sections 3 to 6 and stretch exercise A, and Chapter 7, ``Versioning the model file''}
+  \note{\textbf{About 3 minutes.} The app writes one row for each score. The row answers the question of the subtitle: on that morning the values were 3 months, 95 per month and 4 tickets, and the first model of July 2026 gave the score. The three rows are examples in the form of Lab 2.\par
+  \textbf{The last column} is missing in the example app. You add it in Lab 2. Without this column nobody can say which one made the score.\par
+  \textbf{Question for the room:} ``What is still missing for a real company?'' A customer number, who asked for the score, and what the company did then: was the customer called? As soon as you store data about people, data protection applies: who may read it, and for how long?\par
+  \textbf{Good to know:} if the user reloads the page after a click, the browser sends the form again, and the table gets a second row. See the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A second door, for programs}{Such a door is called an \emph{API}: a program sends values and gets the answer as values.}
+  \slide{api}\details{apicode,csrf}
+  \begin{canvas}{4.72}
+    \codecard[cNavy]{0}{0}{5.7}{2.1}{\faUser\ \ A colleague opens \texttt{/}}{}
+    \foreach \x/\w/\t in {0.3/0.6/3,1.0/0.75/95,1.85/0.6/4,2.55/2.6/month-to-month}{
+      \draw[cGray!70,fill=white,line width=0.8pt,rounded corners=2pt] (\x,-0.8) rectangle ++(\w,-0.48);
+      \node[anchor=west,inner sep=0pt,font=\footnotesize] at (\x+0.13,-1.04) {\strut\t};}
+    \fill[cNavy,rounded corners=3pt] (0.3,-1.42) rectangle ++(2.7,-0.5);
+    \node[text=white,inner sep=0pt,font=\small\bfseries] at (1.65,-1.67) {\strut Score customer};
+    \codecardf[cGray]{0}{-2.25}{5.7}{2.42}{\faServer\ \ A program calls \texttt{/api/score}}{%
+      \{\pystr{"tenure\_months"}: 3,\\
+      \ \pystr{"monthly\_charges"}: 95,\\
+      \ \pystr{"support\_tickets"}: 4,\\
+      \ \pystr{"contract"}: \pystr{"month-to-month"}\}}
+    \fill[cTeal,rounded corners=7pt] (6.55,0) rectangle (9.35,-4.67);
+    \foreach \y/\ic/\t in {-0.62/\faClipboardCheck/same rules,-2.1/\faCalculator/same scorer,-3.58/\faDatabase/same table}{
+      \node[text=white,inner sep=0pt] at (7.95,\y) {\fontsize{18}{18}\selectfont\ic};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=white] at (7.95,\y-0.68) {\t};}
+    \codecard[cNavy]{10.2}{0}{4.5}{2.1}{\faUser\ \ sees a page}{}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (10.5,-1.15) {Probability: \textbf{0.95}};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (10.5,-1.7) {likely to churn};
+    \codecardf[cGray]{10.2}{-2.25}{4.5}{2.42}{\faServer\ \ gets names and values}{%
+      \{\pystr{"probability"}: 0.9541,\\[4pt]
+      \ \pystr{"will\_churn"}: true\}}
+    \foreach \y/\c in {-1.05/cNavy,-3.46/cGray}{
+      \draw[barr,\c!80] (5.78,\y) -- (6.48,\y);
+      \draw[barr,\c!80] (9.42,\y) -- (10.12,\y);}
+  \end{canvas}
+  \punch{Two doors, \textbf{one set of rules}. In real life, the second door needs \textbf{a password}, too.}
+  \source{Chapter 7 (Serving a model), section ``A JSON API'': example app with the formula}
+  \note{\textbf{About 3 minutes.} The upper row is known. In the lower row nobody is sitting at a screen. The customer system of the company sends four values, and two values come back. This format of names and values is called JSON.\par
+  \textbf{The point:} both doors lead to the same check, the same scorer and the same table.\par
+  \textbf{Question for the room:} ``Which program in a company would use this door?'' For example the list of calls for tomorrow, or a report that runs every night.\par
+  \textbf{Be careful:} in the teaching app the second door is open for everybody. In a real company the program shows a \emph{token}, a long secret text that works like a password.\par
+  \textbf{Good to know:} the page rounds to two decimals, the API to four. It is the same score. This is the example app with its formula. In Lab 2 the trained model gives 0.9431 for the same customer.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Somebody deletes one line. Who notices?}{The app still runs. But now every stranger can read all scores.}
+  \slide{tests}\details{testcode}
+  \begin{canvas}{4.72}
+    \codecard[cTeal]{0}{0}{5.7}{2.05}{\faPython\ \ views.py}{\ \\[4pt] \pykw{def} history(request):}
+    \fill[cRed!16,rounded corners=2pt] (0.2,-0.8) rectangle (5.5,-1.27);
+    \node[anchor=base west,inner sep=0pt,font=\ttfamily\small\bfseries,text=cRed] at (0.3,-1.12) {@login\_required};
+    \draw[cRed,line width=0.7pt] (0.25,-1.07) -- (3.1,-1.07);
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (5.35,-1.12) {\faTrash*\ \ deleted};
+    \fill[cRed!9,rounded corners=6pt] (0,-2.3) rectangle ++(5.7,-2.35);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.3,-2.82) {A stranger opens \texttt{/history/}};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.3,-3.52) {expected:};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (2.15,-3.52) {the login {\small(code 302)}};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cRed] at (0.3,-4.12) {found:};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cRed] at (2.15,-4.12) {the full list {\small(code 200)}};
+    \shellwin{6.0}{0}{8.7}{4.65}{cGray}{\faTerminal\ \ The computer runs all tests}{\$ python manage.py test\\[9pt]
+      \textcolor{cRed!42!white}{FAIL: test\_anonymous\_redirected\_to\_login}\\[3pt]
+      AssertionError: 200 != 302\\[9pt]
+      Ran 17 tests in 0.329s\\[3pt]
+      \textcolor{cRed!42!white}{\textbf{FAILED (failures=1)}}}
+  \end{canvas}
+  \punch{17 small tests, \textbf{written once}, notice it in \textbf{less than a second}.}
+  % own run: copy of the example app without the line @login_required, Django 5.2.19. The output is shortened
+  \source{Example app, \emph{scoring/tests.py}, run once without the line (output shortened), and Chapter 6, ``Testing auth without a browser''}
+  \note{\textbf{About 3 minutes.} A colleague tidies up the code and deletes a line by mistake. Then the computer runs the tests. One of them plays a stranger: it opens the history page without a login and expects to be sent to the login page. Now it gets the full list. The test fails.\par
+  \textbf{The two numbers:} every answer on the web has a code. 200 means ``here is the page''. 302 means ``please go to another address''.\par
+  \textbf{Question for the room:} ``Why not check it by hand?'' You would have to do it after every change, and you would forget it on a Friday afternoon.\par
+  \textbf{Good to know:} in Module 14 a server runs such tests after every change. If one fails, the new version does not go online.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Going public? First change three settings}
+  \slide{online}\details{production}
+  \begin{canvas}{4.75}
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (5.075,-0.3) {\faLaptop\ \ On your laptop};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGreen] at (8.7,-0.3) {\faGlobe\ \ On the internet};
+    \foreach \i/\n/\a/\b/\w in {
+      0/DEBUG/{on}/{off}/{If on: error pages show\\ the inside of the app.},
+      1/SECRET\_KEY/{in the code}/{not in the code}/{It protects the logins.\\ Keep it secret.},
+      2/ALLOWED\_HOSTS/{any name}/{your web address}/{The app answers only\\ to its own name.}}{
+      \fill[cGrayL,rounded corners=5pt] (0,-0.55-\i*1.13) rectangle ++(14.7,-1.03);
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\normalsize\bfseries] at (0.3,-1.065-\i*1.13) {\strut\n};
+      \fill[white,rounded corners=4pt] (3.85,-0.75-\i*1.13) rectangle ++(2.45,-0.63);
+      \node[inner sep=0pt,font=\normalsize,text=cGray] at (5.075,-1.065-\i*1.13) {\strut\a};
+      \draw[barr,cGreen,line width=1.5pt] (6.4,-1.065-\i*1.13) -- (7.05,-1.065-\i*1.13);
+      \fill[cGreen,rounded corners=4pt] (7.15,-0.75-\i*1.13) rectangle ++(3.1,-0.63);
+      \node[inner sep=0pt,font=\normalsize\bfseries,text=white] at (8.7,-1.065-\i*1.13) {\strut\b};
+      \node[anchor=west,align=left,inner sep=0pt,font=\small] at (10.65,-1.065-\i*1.13) {\strut\w\strut};}
+    \fill[cTeal!11,rounded corners=5pt] (0,-3.98) rectangle (14.7,-4.7);
+    \node[inner sep=0pt,font=\normalsize] at (7.35,-4.34) {\strut\textbf{Module 14 shows how:}\ \ {\color{cTeal}\faBox}\ \ pack it (Docker)\ \ {\color{cGray}\faChevronRight}\ \ {\color{cTeal}\faServer}\ \ run it online\ \ {\color{cGray}\faChevronRight}\ \ {\color{cTeal}\faLock}\ \ encrypt it (HTTPS)};
+  \end{canvas}
+  \punch{What is \textbf{comfortable} on your laptop is \textbf{dangerous} on the internet.}
+  \source{Chapter 8 (Testing and deployment) and Lab 2, section 8}
+  \note{\textbf{About 3 minutes.} Go through the three rows. While you develop, you want long error messages. A stranger who sees them learns how your app is built. Try it live: open an address that does not exist. The page lists all addresses of the app.\par
+  \textbf{The secret key} is a long random text that nobody else knows. It comes from outside, from the settings of the server. As soon as DEBUG is off, the app of the module does not start without it.\par
+  \textbf{Question for the room:} ``Why not write the key into the code?'' The code is shared with the team and stays in Git for ever.\par
+  \textbf{These three are only the start.} Encryption, a real server program and regular updates come on top.\par
+  \textbf{Good to know:} the start command \texttt{runserver} is only for your own computer. On a server another program does this job.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Below the page}{Describe table and form.\\ Django does the rest.}
+    \remembercard{1}{0}{2}{cBlue}{The view is the clerk}{It asks four helpers and\\ sends the page back.}
+    \remembercard{2}{0}{3}{cOrange}{Trust no entry}{The form checks first,\\ then the scorer works.}
+    \remembercard{0}{1}{4}{cOrange}{Login is not enough}{Who may see what? This\\ needs a permission.}
+    \remembercard{1}{1}{5}{cTeal}{Load it once}{At the start of the app,\\ not for each visitor.}
+    \remembercard{2}{1}{6}{cTeal}{Leave a trace}{Store values, score and\\ model version.}
+  \end{canvas}
+  \punch{A framework does the \textbf{usual work}. You decide what your app \textbf{is for}.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} draw how a click travels through the app, with address, view, form, scorer, table and template. Say why the model is not loaded in the view. Explain the difference between a login and a permission. Choose between Streamlit, FastAPI and Django for a given situation.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: one app, two labs}
+  \slide{notebooks}\details{exercises}
+  \begin{canvas}{4.9}
+    \nbrowc[cNavy]{0}{App}{\repofile{17_django/README.md}}{Start ChurnScope}{four commands, then score three customers}{5 min}
+    \nbrowc[cBlue]{-0.71}{Read}{\repofile{17_django/why-django.md}}{Chapters 2 to 5}{which tool, files, tables, pages, forms}{20 min}
+    \nbrowc[cOrange]{-1.42}{Lab 1}{\colab{17_django/lab01_django_in_a_notebook.ipynb}}{Django in a notebook}{table, template, view, form}{60 min}
+    \nbrowc[cTeal]{-2.13}{Read}{\repofile{17_django/auth-and-history.md}}{Chapters 6 to 8}{login, a real model, going online}{35 min}
+    \nbrowc[cTeal]{-2.84}{Lab 2}{\colab{17_django/lab02_serving_a_model_with_auth.ipynb}}{Serve a model}{train, load, API, login, tests}{60 min}
+    \nbrowc[cTeal]{-3.55}{Do}{\repofile{17_django/exercises.md}}{Chapter 9}{five exercises: change the app yourself}{as you like}
+    \nbrowc[cGray]{-4.26}{Quiz}{\colab{quizzes/quiz_17_django.ipynb}}{Check yourself}{five questions, best a few days later}{10 min}
+  \end{canvas}
+  \punch{\textbf{For next time:} start the app, score three customers, then do Lab 1.}
+  \note{\textbf{About 2 minutes.} Show the README of the module and the part ``Run it''. The app needs only Django. Both labs run in the browser: they start a real Django inside the notebook, without a server.\par
+  \textbf{Homework until next time:} start the app, score three customers and look at the history page. Then Lab 1. Lab 2 needs the ideas of Lab 1, so keep the order.\par
+  \textbf{If the app does not start:} the most common reason is a second program on the same port, or the command \texttt{migrate} was forgotten.\par
+  \textbf{The reading times} are estimates for the chapters without the exercises.\par
+  \textbf{Outlook:} Module 14 brings the app to a server, Module 19 explains the container around it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then start ChurnScope and score your first customer.}{17_django}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Think of a list in Excel that several people use in your company. Which of the six blocks under the water does it need first?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faCubes}{Why a framework?}{four tools, the folder, address and view in code}
+  \appcard{cOrange}{7.5}{0}{B}{\faPuzzlePiece}{The building blocks}{tables, migrations, queries, form and login in code}
+  \appcard{cTeal}{0}{-2.6}{C}{\faChartLine}{A model behind the page}{real model, API, protection, tests, going online}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{exercises, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the code comes from:} the chapters, the two labs and the example app of the module, shortened. The Python code was run with Django 5.2. The start command for a real server was not run.}
+
+% ==================================================================
+\appsection[cBlue]{\faCubes}{Why a framework?}{four tools, the folder, address and view in code}
+
+% ------------------------------------------------------------------
+\begin{frame}{Streamlit, FastAPI, Flask and Django side by side}{They solve different problems, and you can combine them}
+  \app{tools}{tool}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}L{2.0cm}YYYY@{}}
+    \toprule
+     & \textbf{Streamlit} & \textbf{FastAPI} & \textbf{Flask} & \textbf{Django} \\
+    \midrule
+    The idea & a Python file becomes a page & a Python function becomes an address & a small core, you choose the parts & everything for a complete app \\ \addlinespace[2.5pt]
+    Comes with it & buttons, tables, charts & checked JSON and its description & addresses and templates & database, forms, login, back office \\ \addlinespace[2.5pt]
+    You must add & a database, if data should last & database, login, pages & database, login, back office & a package, if the API gets large \\ \addlinespace[2.5pt]
+    To learn & fast & easy start & easy start & takes longer, then you are fast \\ \addlinespace[2.5pt]
+    Good for & trying out an idea & one model for other programs & a small website & many people, data that stays \\ \addlinespace[2.5pt]
+    In this course & Module 9 & Modules 9 and 14 & not used & Module 17 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Start with the smallest tool that solves your problem. You can combine them later.}
+  \source{Chapter 2 (Why Django) and Notebook 34 (Module 9), sections 3 and 4. The column for Flask in short}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the table by columns. Each column is a different idea of what comes with the tool and what you add yourself.\par
+  \textbf{Question for the room:} ``ChurnScope in Module 9 used Streamlit and FastAPI. Which row is the best reason to change to Django?'' ``Good for'': many people, and data that stays.\par
+  \textbf{Two tools together:} Django for the pages, and a small FastAPI service for the scores. For a large API inside Django, the chapter names two extra packages: Django REST Framework and Django Ninja.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Where is what? The folder of ChurnScope}{One project, one app, and a file for each building block}
+  \app{folder}{addresses}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language={}]
+example-app/
+  manage.py            commands: migrate, runserver, test
+  churnscope/          the PROJECT, the whole site
+    settings.py        database, login, safety
+    urls.py            first list of addresses
+  scoring/             an APP, one topic
+    urls.py            its own list of addresses
+    views.py           index, history, api_score
+    forms.py           rules for the entries
+    scorer.py          the churn model (a formula)
+    models.py          description of the table
+    admin.py           the back office
+    migrations/        changes of the table
+    templates/         pages with gaps
+    tests.py           17 small tests
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cNavy]{\faSitemap\ \ Project}
+        \footnotesize The whole website, with the settings and the first list of addresses.
+      \end{card}
+      \vspace{2pt}
+      \begin{card}[cBlue]{\faPuzzlePiece\ \ App}
+        \footnotesize One topic with its own table, pages and tests. A project can have many.
+      \end{card}
+      \vspace{2pt}
+      \begin{card}[cGray]{\faChartLine\ \ One file is not Django}
+        \footnotesize \cmd{scorer.py} is plain Python, so the model is easy to replace.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \takeaway{Looking for something? Ask which building block it is. There is one file for each.}
+  \source{Chapter 3 (Project anatomy) and example app}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the folder from top to bottom. The project is the building, the app is one department in it.\par
+  \textbf{Compare it with slide \aidalecno{request}:} the names under the helpers are exactly these files.\par
+  \textbf{Question for the room:} ``Customer service wants another text on the button. Which file?'' A file in \texttt{templates}. ``And a new limit for the tickets?'' \texttt{forms.py}.\par
+  \textbf{Good to know:} the command \texttt{startproject} creates the folder of a project, \texttt{startapp} the folder of an app.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{From the address to the page, in code}{The four numbers are the four helpers of slide \aidalecno{request}}
+  \app{viewcode}{request}
+\begin{lstlisting}
+# scoring/urls.py: the empty address leads to the function index
+urlpatterns = [path("", views.index, name="index")]
+def index(request):                                                    # scoring/views.py
+    result = None
+    if request.method == "POST":                                       # the button was clicked
+        form = ChurnForm(request.POST)
+        if form.is_valid():                                            # 1  form checks
+            p = churn_probability(**form.cleaned_data)                 # 2  scorer calculates
+            result = {"probability": p, "will_churn": p >= 0.5}
+            Prediction.objects.create(**form.cleaned_data, **result)   # 3  table stores
+    else:
+        form = ChurnForm()                                             # first visit: empty form
+    return render(request, "scoring/form.html",                        # 4  template shows
+                  {"form": form, "result": result})
+\end{lstlisting}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{vc}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Two kinds of visit]
+        \footnotesize \cmd{GET}: the browser only wants to see the page. \cmd{POST}: it sends the filled form.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut And with a wrong entry?]
+        \footnotesize Steps 2 and 3 are left out. The page comes back with the messages of the form.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  % run: the 17 tests of the example app pass with this version of index()
+  \source{Chapter 5 (Views, templates and forms), shortened, imports left out. Tested with the 17 tests of the example app}
+  \note{\textbf{About 3 minutes, only if somebody asks.} First cover the code and show only the four comments on the right. Then uncover it. The picture of the lecture is really in the code.\par
+  \textbf{The two stars:} \texttt{**form.cleaned\_data} passes the four values with their names, as if you had written \texttt{tenure\_months=3} and so on.\par
+  \textbf{The dictionary at the end} carries the values into the gaps of the template.\par
+  \textbf{Question for the room:} ``What does a visitor see who opens the page for the first time?'' The empty form. \texttt{result} is \texttt{None}, so there is no score.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faPuzzlePiece}{The building blocks}{tables, migrations, queries, form and login in code}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{One class, and the SQL that Django writes}{The complete description of the table, and what the database receives}
+  \app{sql}{table}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.515\textwidth}
+      {\small\bfseries\color{cOrange}\strut You write (Python)\par}
+\begin{lstlisting}
+class Prediction(models.Model):
+    created_at = models.DateTimeField(
+        auto_now_add=True)
+    tenure_months = models.PositiveIntegerField()
+    monthly_charges = models.FloatField()
+    support_tickets = models.PositiveIntegerField()
+    contract = models.CharField(max_length=20)
+    probability = models.FloatField()
+    will_churn = models.BooleanField()
+    class Meta:
+        ordering = ["-created_at"]
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      {\small\bfseries\color{cGray}\strut Django writes (SQL)\par}
+\begin{lstlisting}[language=SQL]
+CREATE TABLE "scoring_prediction" (
+  "id" integer NOT NULL PRIMARY KEY
+       AUTOINCREMENT,
+  "created_at" datetime NOT NULL,
+  "tenure_months" integer unsigned
+    NOT NULL CHECK ("tenure_months" >= 0),
+  "monthly_charges" real NOT NULL,
+  "support_tickets" integer unsigned
+    NOT NULL CHECK ("support_tickets" >= 0),
+  "contract" varchar(20) NOT NULL,
+  "probability" real NOT NULL,
+  "will_churn" bool NOT NULL);
+\end{lstlisting}
+    \end{column}
+  \end{columns}
+  \vspace{10pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{sq}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What Django adds]
+        \footnotesize The column \cmd{id} with a number for each row, and the name of the table: app, underscore, class.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut A second lock]
+        \footnotesize \cmd{CHECK} means: the database refuses a negative tenure, even if somebody forgets the form.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Chapter 4 (Models and admin), example app (\emph{models.py}) and Lab 1, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Match left and right: a \texttt{CharField} becomes \texttt{varchar}, a \texttt{FloatField} becomes \texttt{real}. If you know SQL from Module 3, you see nothing new on the right. But nobody has to write it.\par
+  \textbf{The last line on the left} says: newest first. Every list follows this rule.\par
+  \textbf{Question for the room:} ``Why seven fields on the left and eight columns on the right?'' The number of the row comes from Django.\par
+  \textbf{Good to know:} this is the SQL for SQLite, a database in one file. With PostgreSQL the same class gives slightly different SQL.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A new column later: this is a migration}{Exercise 1 of the module: the app should also store the region of a customer}
+  \app{migration}{table}
+\begin{lstlisting}[language={}]
+# 1  scoring/models.py: one new line in the class
+region = models.CharField(max_length=10, default="unknown")
+# 2  write the change down
+python manage.py makemigrations scoring
+    scoring/migrations/0002_prediction_region.py
+        + Add field region to prediction
+# 3  change the database
+python manage.py migrate
+    Applying scoring.0002_prediction_region... OK
+\end{lstlisting}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{mig}%
+    \begin{column}{0.315\textwidth}
+      \begin{infobox}[\strut Why a default?]
+        \footnotesize The old rows need a value, too. Without \cmd{default}, step 2 stops and asks for one.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[\strut Why a file?]
+        \footnotesize It is saved with the code. Every computer makes the same changes in the same order.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{warnbox}[\strut What else changes?]
+        \footnotesize The form, the scorer and all programs that call the API need the new value.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{A migration is like a commit for the table: small, numbered, and part of the history.}
+  % own run in a copy of the example app, output shortened. With region in the form, 3 of 17 tests fail
+  \source{Chapter 4 (Models and admin) and Chapter 9 (Exercises), exercise 1. Run in a copy of the app, output shortened}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The three steps are always the same. The indented lines are the answers of the computer.\par
+  \textbf{The orange box is the lesson of exercise 1.} As soon as the form asks for the region, three of the 17 tests fail, because their example customer has no region.\par
+  \textbf{Question for the room:} ``Your colleague gets the new code and sees an error about a missing column. What has he forgotten?'' The command \texttt{migrate}.\par
+  \textbf{Good to know:} never change the database by hand. Then the files and the table no longer fit together.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Ask the database in Python, without SQL}{The six customers of Lab 1. \texttt{P} stands for \texttt{Prediction.objects}}
+  \app{orm}{admin}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}L{4.4cm}YL{2.7cm}@{}}
+    \toprule
+    \textbf{Question} & \textbf{In Python} & \textbf{Answer} \\
+    \midrule
+    How many scores are stored? & \cmd{P.count()} & 6 \\
+    How many will probably leave? & \cmd{P.filter(will\_churn=True).count()} & 4 \\
+    Whose risk is above 0.8? & \cmd{P.filter(probability\_\_gt=0.8)} & three rows \\
+    Which are the two highest scores? & \cmd{P.order\_by("-probability")[:2]} & 0.9656 and 0.9166 \\
+    What is the average? & \cmd{P.aggregate(Avg("probability"))} & 0.5926 \\
+    How many for each contract? & \cmd{P.values("contract").annotate(Count("id"))} & 3, 2 and 1 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{4pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{orm}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut It waits until you need the answer]
+        \footnotesize \cmd{filter} and \cmd{order\_by} only describe the question. The database is asked when you print, count or loop.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The expensive loop]
+        \footnotesize Asked one by one in a loop, 3 contracts cost 3 questions. The last row of the table gets the same answer with \textbf{one}.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{This translator from Python to SQL is called \textbf{ORM} (object-relational mapper).}
+  \source{Lab 1, section 4 (six stored customers), and Chapter 4, ``The ORM''}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the first column and let the students guess the answers. The Python column is almost English.\par
+  \textbf{Two signs:} \texttt{\_\_gt} means ``greater than'', and the minus sign in \texttt{"-probability"} means ``highest first''.\par
+  \textbf{Why the loop matters:} with 10,000 customers it means 10,001 questions, one for the list and one more for each customer.\par
+  \textbf{Good to know:} Django sends the values separately from the SQL. So a piece of SQL that somebody types into a form does no harm. This attack is called SQL injection.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The form in code: rules, check, clean values}{Text goes in, numbers with the right type come out}
+  \app{formcode}{form}
+\begin{lstlisting}
+class ChurnForm(forms.Form):
+    tenure_months   = forms.IntegerField(min_value=0, max_value=120, initial=6)
+    monthly_charges = forms.FloatField(min_value=0, initial=70.0)
+    support_tickets = forms.IntegerField(min_value=0, max_value=50, initial=2)
+    contract        = forms.ChoiceField(choices=CONTRACT_CHOICES)
+form = ChurnForm({"tenure_months": "3", "monthly_charges": "95",
+                  "support_tickets": "4", "contract": "month-to-month"})
+form.is_valid()                 # True
+form.cleaned_data               # {'tenure_months': 3, 'monthly_charges': 95.0,
+                                #  'support_tickets': 4, 'contract': 'month-to-month'}
+\end{lstlisting}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{frm}%
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[\strut One class, three uses]
+        \footnotesize It draws the fields, checks the entries and writes the messages.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{badbox}[\strut The typical mistake]
+        \footnotesize \cmd{cleaned\_data} before \cmd{is\_valid()}: Django stops with an \cmd{AttributeError}.
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{warnbox}[\strut What it cannot see]
+        \footnotesize 3 instead of 30 months is possible, so the form accepts it. It does not know the truth.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{First \cmd{\small is\_valid()}, then \cmd{\small cleaned\_data}. Never read the raw entries yourself.}
+  \source{Example app (\emph{forms.py}) and Lab 1, section 7 and exercise 4. Imports left out}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Look at the quotation marks. Everything that comes from a web page is text, also the 3. After the check it is a real number, and the scorer can calculate with it.\par
+  \textbf{Question for the room:} ``What does \texttt{initial=6} do?'' It fills the field with a suggestion when the page is opened. It is not a rule.\par
+  \textbf{Good to know:} if a rule fails, \texttt{is\_valid()} is false, and \texttt{form.errors} has a message for each wrong field. The page and the API both use it.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{A login in three steps, and a permission in one more}
+  \app{logincode}{login}
+\begin{lstlisting}
+# 1  churnscope/urls.py: ready login, logout and passwords. You only add login.html
+path("accounts/", include("django.contrib.auth.urls")),
+# 2  churnscope/settings.py: three signposts
+LOGIN_URL = "/accounts/login/"          # strangers go here
+LOGIN_REDIRECT_URL = "/history/"        # after the login
+LOGOUT_REDIRECT_URL = "/"               # after the logout
+# 3  scoring/views.py: one line above the function. The second line is the permission
+@login_required
+@permission_required("scoring.view_prediction", raise_exception=True)
+def history(request): ...
+\end{lstlisting}
+  \vspace{1pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}L{4.6cm}YY@{}}
+    \toprule
+    \textbf{Who opens} \cmd{/history/}\textbf{?} & \textbf{Only} \cmd{@login\_required} & \textbf{Both lines} \\
+    \midrule
+    a stranger & to the login page (302) & to the login page (302) \\
+    the intern, no extra right & sees everything (200) & ``forbidden'' (403) \\
+    the analyst, with the right & sees everything (200) & sees everything (200) \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Django stores a calculated code instead of the password: \cmd{\small pbkdf2\_sha256\$1000000\$...}}
+  % own run: copy of the example app with both lines, users as in Lab 2
+  \source{Chapter 6 (Auth and the history page) and Lab 2, section 6. The table was run in a copy of the app}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Three small steps, and only the third one is Python code of our own. The page for the login is a short template.\par
+  \textbf{The table} is the lecture slide in a stricter version: the intern is known, but has no right to see the list. The answer is 403, ``I know you, but you may not''.\par
+  \textbf{Who gives the right?} The boss, in the back office, to a person or a group. No code has to change. The right is for the whole list. If people should see only their own scores, the table needs one more column with the owner.\par
+  \textbf{Good to know:} the logout is a button in a small form. With a simple link, another website could log you out.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faChartLine}{A model behind the page}{real model, API, protection, tests, going online}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Put a trained model behind the page}{Exercise 5 of the module. Before: train outside of the app and save the model with \texttt{joblib.dump}}
+  \app{realmodel}{seam}
+\begin{lstlisting}
+# scoring/apps.py: runs when the app starts
+class ScoringConfig(AppConfig):
+    name = "scoring"                            # the other lines of the file stay
+    def ready(self):
+        from . import scorer
+        scorer.load_model()
+# scoring/scorer.py: same name, same four values, same kind of answer as before
+_model = None
+def load_model():
+    global _model
+    _model = joblib.load(Path(__file__).with_name("churn_model.joblib"))
+def churn_probability(*, tenure_months, monthly_charges, support_tickets, contract):
+    row = [[CONTRACT_RISK[contract], tenure_months, monthly_charges, support_tickets]]
+    return float(_model.predict_proba(row)[0, 1])
+\end{lstlisting}
+  \vspace{0pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rm}%
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[\strut A test run]
+        \footnotesize All 17 tests pass, and our customer gets 0.9564.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{warnbox}[\strut The file must fit]
+        \footnotesize The model of Lab 2 needs a DataFrame, not this list.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{badbox}[\strut A model file is code]
+        \footnotesize Load only your own files, with the same scikit-learn.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  % own run in a copy of the example app: LogisticRegression on the 600 customers of Lab 2, section 3, columns as in Chapter 7
+  \source{Chapter 7, ``Swapping in a real model''. Trained on the 600 invented customers of Lab 2, run in a copy of the app. Imports left out}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The upper part runs once, when the app starts. The lower part runs for every customer. Compare \texttt{def churn\_probability} with slide \aidalecno{hook}: nothing has changed for the page.\par
+  \textbf{Why three numbers for one customer?} The formula says 0.9541, the model of Lab 2 says 0.9431, this one says 0.9564. The two models learned from the same customers, but they prepare the columns differently. All three say ``will probably leave''.\par
+  \textbf{The list in the code} fits the model of Chapter 7, which was trained without column names. Exercise 4 of Lab 2 shows the error that you get if the two do not fit together. In the test run, 100 calls loaded the file only once.\par
+  \textbf{Good to know:} \texttt{ready()} also runs for commands like \texttt{migrate}. With a very large file, load the model at the first question instead.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Ask the API: one question, one answer}{A program sends JSON and gets JSON back, together with a code that says how it went}
+  \app{apicode}{api}
+\begin{lstlisting}[language={}]
+curl -X POST http://127.0.0.1:8000/api/score -H "Content-Type: application/json" \
+     -d '{"tenure_months": 3, "monthly_charges": 95,
+          "support_tickets": 4, "contract": "month-to-month"}'
+{"probability": 0.9541, "will_churn": true}
+\end{lstlisting}
+  \vspace{2pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabularx}{\textwidth}{@{}L{1.1cm}L{3.9cm}Y@{}}
+    \toprule
+    \textbf{Code} & \textbf{Meaning} & \textbf{When it appears in ChurnScope} \\
+    \midrule
+    200 & fine, here is the answer & a complete and possible customer \\
+    302 & please go to this address & a stranger opens \cmd{/history/} \\
+    400 & your values are wrong & tenure \cmd{-3} or contract \cmd{weekly}. The answer names each wrong field \\
+    403 & you may not do this & a form without the secret stamp, see \applink{csrf} \\
+    404 & this address does not exist & \cmd{/nope/} \\
+    405 & you called me the wrong way & somebody opens \cmd{/api/score} in the browser \\
+    500 & a mistake in our program & never on purpose. It means that you have to repair something \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Codes with 4: the request was not accepted. Codes with 5: our program has failed.}
+  % the call and the codes 200 to 405 were run against a copy of the example app
+  \source{Chapter 7 (Serving a model) and Lab 2, sections 4 to 6. All codes except 500 were seen in a copy of the app}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{curl} is a small program that calls an address from the command line. In a real company, the customer system does this.\par
+  \textbf{Question for the room:} ``A partner says that your API is broken and shows you the code 400. Whose turn is it?'' The partner's. The answer even names the wrong field.\par
+  \textbf{Why a bad customer must not give 500:} the program would crash, and nobody would know why.\par
+  \textbf{Good to know:} the lab writes the address with a slash at the end, \texttt{/api/score/}. The example app writes it without.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Why does every form carry a secret stamp?}{The attack is called CSRF, short for cross-site request forgery}
+  \app{csrf}{api}
+  \begin{columns}[T,onlytextwidth]\eqboxes{cs}%
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut Without the stamp]
+        \footnotesize
+        \iconitem{\color{cRed}\bfseries 1}{You are logged in to ChurnScope.}\vspace{2pt}
+        \iconitem{\color{cRed}\bfseries 2}{In another tab you open a bad website.}\vspace{2pt}
+        \iconitem{\color{cRed}\bfseries 3}{It sends a form to ChurnScope in secret. Your browser adds your login by itself.}\vspace{2pt}
+        \iconitem{\color{cRed}\bfseries 4}{ChurnScope thinks that it was you.}
+      \end{badbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut With the stamp]
+        \footnotesize
+        \iconitem{\color{cGreen}\bfseries 1}{Django puts a secret text into each form.}\vspace{2pt}
+        \iconitem{\color{cGreen}\bfseries 2}{In the template: \cmd{\{\% csrf\_token \%\}}}\vspace{2pt}
+        \iconitem{\color{cGreen}\bfseries 3}{The bad website cannot read this text.}\vspace{2pt}
+        \iconitem{\color{cGreen}\bfseries 4}{A form without it gets the answer 403.}
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \vspace{5pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}L{3.15cm}L{4.7cm}L{3.45cm}Y@{}}
+    \toprule
+    \textbf{Who sends?} & \textbf{How does it prove who it is?} & \textbf{Protection} & \textbf{Test, no stamp} \\
+    \midrule
+    a person, with the page & the browser adds the login by itself & the stamp in the form & 403 \\
+    a program, with the API & in real life a token, here nothing & no stamp: \cmd{@csrf\_exempt} & 200 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Never switch the stamp off for a form page. Without a token, the API is open for everybody.}
+  \source{Lab 2, sections 4 and 5, and Chapter 7 (Serving a model)}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Tell the left box as a story. The bad website never sees your password. It uses the fact that the browser sends your login automatically.\par
+  \textbf{Question for the room:} ``Why does this trick not work with the API?'' No browser is involved. A program has to show a token, and the bad website does not have it.\par
+  \textbf{Careful:} the teaching app has no token yet. Everybody who reaches the address gets a score.\par
+  \textbf{Good to know:} Django also asks the browser to send the login only with its own forms. The stamp is the second lock.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{One click, two rows: the reload trap}{A user sees the result and presses the reload button of the browser}
+  \app{reload}{trace}
+  \begin{canvas}{3.25}
+    \foreach \y/\c/\h/\a/\b/\d/\e in {0/cRed/{ChurnScope today}/{sends the form}/{shows the result}/{sends the form again}/{2 rows},-1.75/cGreen/{With a redirect}/{sends the form}/{``go to the list''}/{asks for the list again}/{1 row}}{
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=\c] at (0,\y-0.25) {\h};
+      \foreach \x/\w/\who/\t in {0/3.0/browser/\a,3.85/3.0/app/\b,7.7/3.9/reload/\d}{
+        \fill[\c!10,rounded corners=4pt] (\x,\y-0.45) rectangle ++(\w,-0.98);
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+0.2,\y-0.8) {\who};
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries] at (\x+0.2,\y-1.2) {\t};}
+      \foreach \x in {3.05,6.9,11.65}{\draw[arr,\c] (\x,\y-0.94) -- ++(0.72,0);}
+      \fill[\c,rounded corners=4pt] (12.45,\y-0.45) rectangle ++(2.25,-0.98);
+      \node[text=white,inner sep=0pt,font=\normalsize\bfseries] at (13.575,\y-0.94) {\strut\e};}
+  \end{canvas}
+\begin{lstlisting}
+Prediction.objects.create(probability=p, will_churn=will_churn, **data)
+return redirect("scoring:history")            # instead of showing the result directly
+\end{lstlisting}
+  \vspace{3pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{rl}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The rule]
+        \footnotesize Answer a stored form with ``go to another page''. A reload then only shows this page again.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The test complains]
+        \footnotesize It expects the answer 200, and now it gets 302. You wanted this, so you change the test.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  % own run in two copies of the example app: 1 and 2 rows, with redirect 1 and 1 row; test_form_post_logs_prediction expects 200
+  \source{Chapter 5 (Views, templates and forms), ``The reload trap''. Both versions were run in a copy of the app}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Everybody knows the message of the browser: ``Do you want to send the form again?'' In a web shop it would be a second order.\par
+  \textbf{The remedy} is called Post/Redirect/Get: send, move on, look. After the redirect the browser has only opened a page.\par
+  \textbf{Question for the room:} ``Where does the user see the score then?'' At the top of the list, because the newest row comes first.\par
+  \textbf{Good to know:} the list needs a login. For customer service a page with this one result would be better.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Three tests in code}{\texttt{python manage.py test} finds and runs them. \texttt{self.client} is a small browser without a screen}
+  \app{testcode}{tests}
+\begin{lstlisting}
+CUSTOMER = {"tenure_months": 3, "monthly_charges": 95,
+            "support_tickets": 4, "contract": "month-to-month"}
+
+class SlideTests(TestCase):
+    def test_form_stores_one_row(self):
+        self.client.post("/", CUSTOMER)
+        self.assertEqual(Prediction.objects.count(), 1)
+    def test_stranger_goes_to_login(self):
+        resp = self.client.get("/history/")
+        self.assertRedirects(resp, "/accounts/login/?next=/history/")
+    def test_analyst_sees_the_list(self):
+        self.client.force_login(User.objects.create_user("analyst"))
+        self.client.post("/", CUSTOMER)
+        self.assertContains(self.client.get("/history/"), "month-to-month")
+\end{lstlisting}
+  \vspace{0pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{tst}%
+    \begin{column}{0.315\textwidth}
+      \begin{infobox}[\strut A test is a sentence]
+        \footnotesize ``A stranger who opens the list is sent to the login.''
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{keybox}[\strut Test both sides]
+        \footnotesize The stranger stays outside, and the analyst gets in.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{infobox}[\strut A fresh start each time]
+        \footnotesize Every test has its own empty table. Your data is safe.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Example app (\emph{tests.py}), Chapters 6 and 8, shortened to three tests and run in a copy of the app. Imports left out}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Read the names of the tests aloud. They already say what the app promises. The second test is the one that failed on slide \aidalecno{tests}.\par
+  \textbf{Question for the room:} ``Why is the third test necessary, too?'' If somebody locks the page for everybody, the second test is still happy.\par
+  \textbf{The 17 tests of the app:} two for the scorer, four for the form and the API, eight for the values that the API receives, three for the login and the list.\par
+  \textbf{Good to know:} \texttt{force\_login} skips the password. This keeps the tests fast.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{From your laptop to a server}{The settings come from outside. The code stays the same.}
+  \app{production}{online}
+\begin{lstlisting}[language={}]
+export DJANGO_DEBUG=0
+export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+export DJANGO_ALLOWED_HOSTS="churnscope.example.com"
+export DJANGO_CSRF_TRUSTED_ORIGINS="https://churnscope.example.com"
+python manage.py check --deploy                          # lists what is still open
+gunicorn churnscope.wsgi:application --bind 0.0.0.0:8000     # instead of runserver
+\end{lstlisting}
+  \vspace{2pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.17}
+  \begin{tabularx}{\textwidth}{@{}L{4.4cm}YL{4.7cm}@{}}
+    \toprule
+    \textbf{Trap} & \textbf{What happens} & \textbf{Remedy} \\
+    \midrule
+    \cmd{DEBUG} is still on & error pages show all addresses & \cmd{DJANGO\_DEBUG=0} \\
+    no secret key & the app does not start, on purpose & create it once, never save it in Git \\
+    the name of the server is missing & every page gives the answer 400 & the third line above \\
+    HTTPS in front of the app & forms can give the answer 403 & the fourth line above \\
+    SQLite inside a container & all scores are gone after \cmd{docker rm} & a mounted file, or PostgreSQL \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Module 14 shows the next steps: Docker, a bigger database, automatic tests, HTTPS.}
+  % own run in a copy: with these four variables check --deploy lists 4 open points (HSTS, SSL redirect, two secure cookies)
+  % traps 2, 3 and 4 were run with Django's test client in a copy of the app: no start, 400, 403 (and 200 with the fourth line)
+  \source{Chapter 8 (Testing and deployment) and \emph{settings.py}. The line with gunicorn was not run for this slide}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The first four lines set values on the server. The app reads them when it starts. So the same code runs on the laptop and on the server. Create the secret key once and keep it on the server: with a new key, everybody has to log in again.\par
+  \textbf{The fifth line} lets Django check itself. With these four values, four points are still open in our app. All of them concern the encrypted connection, for example ``send the login cookie only over HTTPS''.\par
+  \textbf{Good to know:} \texttt{gunicorn} is a program that answers many visitors at the same time. \texttt{runserver} is made for one developer.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{exercises, glossary, eight questions}
+
+% ------------------------------------------------------------------
+\begin{frame}{Six commands and five exercises}{Everything happens in the folder of the example app}
+  \app{exercises}{notebooks}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.02}
+  \begin{tabularx}{\textwidth}{@{}L{5.6cm}Y@{}}
+    \toprule
+    \textbf{Command:} \cmd{python manage.py ...} & \textbf{What it does} \\
+    \midrule
+    \cmd{migrate} & creates or changes the tables. Always the first command \\
+    \cmd{runserver} & starts the app on \cmd{http://127.0.0.1:8000/}. Ctrl and C stops it \\
+    \cmd{createsuperuser} & makes a login for the back office and the list of scores \\
+    \cmd{makemigrations} & writes a changed class into a migration \\
+    \cmd{test} & runs all tests \\
+    \cmd{shell} & opens Python with your app already loaded \\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{3pt}
+  \begin{tabularx}{\textwidth}{@{}L{5.6cm}YL{1.6cm}@{}}
+    \toprule
+    \textbf{Exercise} & \textbf{What you learn} & \textbf{More on} \\
+    \midrule
+    1\ \ Store the region of a customer & one field changes the form, the table and the tests & \applink{migration} \\
+    2\ \ Filter the list by contract & first filter, then divide into pages & \applink{orm} \\
+    3\ \ Better messages of the API & the form already does most of the work & \applink{apicode} \\
+    4\ \ Test the scorer & a rule of the business becomes a test & \applink{testcode} \\
+    5\ \ Put in a trained model & the page and the tests stay as they are & \applink{realmodel} \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Work in a copy of the folder. Then you can always go back to a version that runs.}
+  \source{Chapter 3 (Project anatomy), Chapter 9 (Exercises) and README}
+  \note{\textbf{For self-study.} Put the upper table next to the keyboard when you start the app for the first time.\par
+  \textbf{In class:} let small groups choose one exercise. Exercise 1 is the best start, because it goes through the whole app. Exercise 5 is for people who liked Module 5.\par
+  \textbf{Exercises 1 to 4 have a solution} that you can unfold in the chapter. For exercise 5, read ``Swapping in a real model'' in Chapter 7.\par
+  \textbf{Good to know:} the server keeps its window busy. For a second command you need a second window in the same folder.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Twelve words you should be able to explain}{The label on the right leads to the slide with more details}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Admin site}{The ready back office for the stored data.}{\leclink{admin}}}
+          {\term{Model (in Django)}{The description of a table, written as a class.}{\applink{sql}}}
+  \vfill
+  \pairrow{\term{API}{An address for programs, without a page.}{\applink{apicode}}}
+          {\term{ORM}{Translates Python into questions for the database.}{\applink{orm}}}
+  \vfill
+  \pairrow{\term{CSRF token}{The secret stamp in a form.}{\applink{csrf}}}
+          {\term{Permission}{A rule that says what a person may see or do.}{\applink{logincode}}}
+  \vfill
+  \pairrow{\term{Form}{Rules for entries: it checks them and cleans them.}{\applink{formcode}}}
+          {\term{Project and app}{The whole site, and one topic in it.}{\applink{folder}}}
+  \vfill
+  \pairrow{\term{Framework}{A frame that already does the usual work.}{\applink{tools}}}
+          {\term{Template}{A page with gaps.}{\leclink{template}}}
+  \vfill
+  \pairrow{\term{Migration}{A file with one change of the table.}{\applink{migration}}}
+          {\term{View}{The function that answers an address.}{\applink{viewcode}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} the model in Django and the model from machine learning. The first one describes a table, the second one calculates a score. In ChurnScope the second one lives in the file \texttt{scorer.py}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{Name three parts that almost every web app needs and that its users never see.}}
+          {\question{5}{Somebody types 3 months, but the customer has been here for 30. Does the form notice it?}}
+  \pairline
+  \pairrow{\question{2}{Your boss wants to see tomorrow whether your idea works. Streamlit, FastAPI or Django?}}
+          {\question{6}{The intern logs in and sees all scores. Is the login broken?}}
+  \pairline
+  \pairrow{\question{3}{A colleague clicks on the button. Put in order: template, scorer, address, form, view.}}
+          {\question{7}{When does the app load the model, and why not in the view?}}
+  \pairline
+  \pairrow{\question{4}{You add a line to the class. The database does not know the new column. What is missing?}}
+          {\question{8}{A program sends a tenure of \cmd{-3} to the API. What comes back, and what is stored?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason. ``No, because the form checks only whether a value is possible'' is better than ``no''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{For example the storage, the check of the entries, the protection against attacks.}{\leclink{iceberg}}}
+          {\answer{5}{No. Both values are possible. The form checks rules, it does not know the truth.}{\applink{formcode}}}
+  \pairline
+  \pairrow{\answer{2}{Streamlit. One file is enough for a first look, and nobody needs a login.}{\applink{tools}}}
+          {\answer{6}{No. A login only asks who you are. What you may see needs a permission.}{\applink{logincode}}}
+  \pairline
+  \pairrow{\answer{3}{Address, view, form, scorer, template. The view calls the last three.}{\leclink{request}}}
+          {\answer{7}{When it starts. In the view, every visitor would wait until it is loaded.}{\leclink{loadonce}}}
+  \pairline
+  \pairrow{\answer{4}{The two commands \cmd{makemigrations} and \cmd{migrate}.}{\applink{migration}}}
+          {\answer{8}{The code 400 with the name of the wrong field. Nothing is stored.}{\applink{apicode}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 3 is the best one for a discussion.} Draw the picture of slide \aidalecno{request} on the board without the names and let the students fill it in.\par
+  \textbf{A follow-up to question 6:} ``Who decides in a company what the intern may see?'' Not the developer alone. The owner of the data decides, and the developer writes the rule.}
+\end{frame}
+
+\end{document}

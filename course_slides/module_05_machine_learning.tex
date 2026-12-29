@@ -1,0 +1,1221 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% Machine Learning -- lecture deck for Module 5 (folder 05_machine_learning)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from Notebooks 17 to 19 (synthetic data of 600 customers).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+% ticks at 0, 0.5 and 1 on both axes of a unit square
+\newcommand{\ticks}{\foreach \v in {0,0.5,1}{%
+  \draw[cGray!70,line width=0.6pt] (\v,0) -- ++(0,-2pt);\node[anchor=north,inner sep=3.5pt,font=\scriptsize,text=cGray] at (\v,0) {\v};
+  \draw[cGray!70,line width=0.6pt] (0,\v) -- ++(-2pt,0);\node[anchor=east,inner sep=3.5pt,font=\scriptsize,text=cGray] at (0,\v) {\v};}}
+% decision borders on "last login" (0 to 89 days) and NPS (-60 to 100), calculated with the code of Notebook 17, section 3.7
+\newcommand{\bordertree}{(2.13,0)--(3.9,0)--(3.9,1.03)--(0,1.03)--(0,0.81)--(2.13,0.81)--cycle (0,1.05)--(3.9,1.05)--(3.9,1.33)--(3.7,1.33)--(3.7,1.47)--(0.65,1.47)--(0.65,1.83)--(0.59,1.83)--(0.59,1.47)--(0,1.47)--cycle (1.01,1.27)--(1.01,1.46)--(3.44,1.46)--(3.44,1.27)--cycle (0.24,1.97)--(0.29,1.97)--(0.29,2.42)--(0.24,2.42)--cycle (2.41,2.19)--(3.9,2.19)--(3.9,2.75)--(2.41,2.75)--cycle}
+\newcommand{\borderknn}{(0.48,0.00)--(3.90,0.00)--(3.90,1.49)--(3.77,1.48)--(3.68,1.45)--(3.55,1.45)--(3.47,1.43)--(3.41,1.40)--(3.37,1.43)--(3.34,1.39)--(3.40,1.35)--(3.33,1.30)--(3.27,1.27)--(3.20,1.29)--(3.11,1.30)--(3.19,1.24)--(3.13,1.20)--(3.01,1.24)--(2.91,1.26)--(2.86,1.23)--(2.75,1.24)--(2.62,1.20)--(2.58,1.15)--(2.50,1.15)--(2.37,1.24)--(2.29,1.26)--(2.18,1.26)--(2.17,1.35)--(2.01,1.36)--(1.98,1.32)--(1.84,1.29)--(1.81,1.32)--(1.93,1.39)--(1.92,1.42)--(1.77,1.41)--(1.69,1.40)--(1.58,1.34)--(1.57,1.30)--(1.67,1.28)--(1.68,1.21)--(1.63,1.18)--(1.69,1.14)--(1.67,1.05)--(1.56,0.88)--(1.46,0.81)--(1.14,0.36)--(0.96,0.25)--(0.76,0.18)--(0.48,0.00)--cycle (0.00,0.54)--(0.19,0.62)--(0.44,0.85)--(0.76,1.03)--(0.85,1.21)--(0.80,1.28)--(0.84,1.41)--(0.96,1.50)--(0.93,1.53)--(0.73,1.55)--(0.76,1.59)--(0.57,1.59)--(0.52,1.52)--(0.37,1.45)--(0.24,1.40)--(0.21,1.32)--(0.00,1.16)--cycle (2.58,1.25)--(2.74,1.31)--(2.84,1.29)--(2.93,1.31)--(2.80,1.33)--(2.82,1.35)--(2.64,1.38)--(2.60,1.34)--cycle (2.44,1.38)--(2.46,1.43)--(2.45,1.47)--(2.44,1.53)--(2.47,1.57)--(2.24,1.57)--(2.19,1.51)--(2.18,1.45)--(2.35,1.42)--cycle (2.90,1.39)--(2.95,1.41)--(2.93,1.45)--(2.78,1.46)--(2.83,1.41)--cycle (2.63,1.57)--(2.76,1.65)--(2.79,1.72)--(2.62,1.73)--(2.55,1.66)--cycle (1.84,1.59)--(1.86,1.62)--(1.71,1.68)--(1.67,1.65)--cycle}
+\newcommand{\borderpoints}{%
+  \foreach \x/\y in {3.29/1.57,1.93/2.15,1.23/1.78,0.31/2.54,0.53/2.06,0.04/2.40,2.41/1.34,1.10/1.75,0.66/2.10,0.96/2.07,3.42/1.35,1.58/2.04,1.01/2.58,0.57/2.16,0.92/2.35,2.67/1.98,1.80/1.39,1.62/2.34,1.10/2.33,1.84/2.12,2.76/1.19,3.64/1.72,1.84/1.80,0.09/2.20,2.80/1.48,1.36/2.30,1.67/1.61,1.23/2.01}{\fill[cBlue] (\x,\y) circle (1.5pt);}
+  \foreach \x/\y in {3.11/0.87,0.79/1.93,3.77/1.25,2.98/1.06,3.02/0.53,2.37/1.50,3.16/1.07,2.19/1.12,3.59/0.70,3.46/1.36,2.59/1.20,3.68/1.23,1.49/1.32,1.80/1.61,3.29/0.97,3.33/1.25,3.64/1.38,3.16/1.15,3.64/0.62,3.51/1.38}{\fill[cOrange] (\x,\y) circle (1.5pt);}}
+\tikzset{
+  mlbox/.style={big=#1,minimum width=2.75cm,minimum height=1.2cm,inner sep=2pt,anchor=west},
+  mlboxs/.style={bigs=#1,minimum width=2.75cm,minimum height=1.2cm,inner sep=2pt,anchor=west},
+  mlsmall/.style={anchor=base west,inner sep=0pt,font=\small,text=cGray},
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+}
+
+\title[Machine Learning]{Machine\\ Learning}
+\subtitle{Learn from past cases, predict new ones, and judge honestly how good the prediction is}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{5}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={Machine Learning (Module 5)},pdfsubject={Lecture slides for Module 5 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={machine learning, scikit-learn, classification, evaluation, feature engineering},pdflang={en-GB}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 17 in Colab in a second window, so that you can show the first cells at the end.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after Part~1.\par
+\textbf{What the students need:} Modules 1 and 2, that is, some Python and a feeling for tables. No mathematics beyond percentages.\par
+\textbf{What this lecture does:} it explains the ideas. The code is in Notebooks 17 to 19, and the appendix has the technical terms.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{Which customer will leave us next?}{A software company has 600 customers. Three in ten have already cancelled.}
+  \slide{question}
+  \begin{canvas}{5.0}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (9.0,-4.9);
+      \fill[cNavy] (0,0) rectangle (9.0,-0.75);
+      \fill[cNavy!6] (0,-0.75) rectangle (9.0,-3.97);
+      \fill[cOrangeL] (0,-3.97) rectangle (9.0,-4.9);\end{scope}
+    \foreach \x/\a/\t in {0.35/west/Plan,4.25/east/Last login,7.1/east/Satisfaction,8.65/east/Left?}{
+      \node[anchor=base \a,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x,-0.5) {\t};}
+    \foreach \p/\d/\s/\l/\c [count=\i from 0] in {Premium/81 days ago/23/yes/cRed,Premium/27 days ago/39/no/cGreen,Premium/48 days ago/42/yes/cRed,Standard/18 days ago/66/no/cGreen,Premium/68 days ago/14/no/cGreen}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.35,-1.2-\i*0.625) {\p};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize] at (4.25,-1.2-\i*0.625) {\d};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize] at (7.1,-1.2-\i*0.625) {\s};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=\c] at (8.65,-1.2-\i*0.625) {\l};}
+    \foreach \x/\a/\t in {0.35/west/Free,4.25/east/75 days ago,7.1/east/\minus10}{
+      \node[anchor=base \a,inner sep=0pt,font=\normalsize\bfseries] at (\x,-4.56) {\t};}
+    \node[anchor=base east,inner sep=0pt,font=\Large\bfseries,text=cOrange] at (8.65,-4.6) {?};
+    \crow[cNavy]{9.35}{0}{5.35}{1.4}{\faHistory}{Past customers}{we know who left}
+    \crow[cOrange]{9.35}{-1.75}{5.35}{1.4}{\faUser}{A new case}{will this one leave too?}
+    \crow[cGreen]{9.35}{-3.5}{5.35}{1.4}{\faPhone}{The benefit}{we call in time}
+  \end{canvas}
+  \punch{Machine learning finds the \textbf{pattern in old cases} and applies it to a \textbf{new one}.}
+  \source{Notebook 17, synthetic data. Satisfaction: a score for every customer, from \minus100 to 100}
+  \note{\textbf{About 3 minutes.} The five rows are the first five customers of the data set in Notebook 17. The data is synthetic, but every column is something that a real customer database contains. About 30 per cent of the 600 customers have left.\par
+  \textbf{The point:} nobody has to know the rule in advance. The known cases contain it.\par
+  \textbf{Question for the room:} ``Would you call the last customer? Why?'' Most will say yes: no login for 75 days and very unhappy. Then point to the fifth row: 68 days, unhappy, and still there. A single simple rule does not work.\par
+  \textbf{Good to know:} in a real project you fix a period first: ``Who cancels within the next 30 days?'' Without a period nobody can say what was already known on the day of the prediction. In the notebook the satisfaction column is called \texttt{nps}. A real Net Promoter Score belongs to a whole group of customers, so read it here as a personal score.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from examples to decisions}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faGraduationCap}{Learning from examples}{how a model learns\\ and what it can predict}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faBalanceScale}{Is the model any good?}{two kinds of mistakes,\\ their price, honest tests}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faTable}{Better data}{turn a messy table into\\ good input for a model}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} three notebooks about this company}
+  \end{canvas}
+  \punch{The lecture introduces the \textbf{ideas}. In the notebooks you \textbf{practise} them.}
+  \note{\textbf{About 1 minute.} Part~1 explains how learning from examples works. Part~2 is the most important one: how to find out whether a model is good enough for a real decision. Part~3 looks at the data that goes in.\par
+  \textbf{How the deck works:} a small ``Details'' label at the bottom right names the appendix slides with the background. In the PDF both directions are clickable. Part~1 belongs to appendix A, Part~2 to B, Part~3 to C. A glossary and a self-test are in D.\par
+  The three notebooks follow the same order: 17 (first models), 18 (evaluation) and 19 (features).}
+\end{frame}
+
+% ==================================================================
+\section{Learning from examples}
+\partnote{\textbf{This part: about 16 minutes.} It needs no mathematics. One idea carries it: the computer finds the rule, people supply the examples.\par
+\textbf{Start with a question:} ``How does your email program know that a message is spam?'' Nobody wrote a list of all bad sentences. The program saw many examples that people had marked.\par
+\textbf{If time is short:} leave out slide \aidalecno{fitpredict} and show it live in the notebook instead.}
+\partslide[cBlue]{\faGraduationCap}{The computer finds the rule. You supply the cases.}{%
+  \goal{Explain how machine learning differs from ordinary programming}%
+  \goal{Tell classification from regression}%
+  \goal{Say why we always keep some data back}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Write the rules, or show examples?}
+  \slide{rules}\details{steps}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\t/\s/\a/\b/\r in {%
+      -0.95/cGray/Classic program/people write the rule/Rules/Data/Answers,
+      -3.55/cBlue/Machine learning/the computer finds the rule/Data/Known answers/Rules}{
+      \fill[\c!8,rounded corners=7pt] (0,\y+0.95) rectangle (14.7,\y-1.15);
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (0.4,\y+0.02) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.4,\y-0.48) {\s};
+      \node[fill=white,rounded corners=4pt,minimum width=2.9cm,minimum height=0.72cm,font=\normalsize,one] (a) at (6.35,\y+0.36) {\a};
+      \node[fill=white,rounded corners=4pt,minimum width=2.9cm,minimum height=0.72cm,font=\normalsize,one] (b) at (6.35,\y-0.54) {\b};
+      \node[circle,fill=\c,text=white,minimum size=1.35cm,inner sep=0pt,font=\fontsize{17}{17}\selectfont] (m) at (9.85,\y-0.09) {\faDesktop};
+      \node[bigs=\c,minimum width=2.4cm,minimum height=0.95cm,font=\normalsize\bfseries,one] (r) at (12.95,\y-0.09) {\r};
+      \draw[barr] (7.95,\y-0.09) -- (m.west);
+      \draw[barr] (m.east) -- (r.west);}
+  \end{canvas}
+  \punch{You no longer write the rule. You collect \textbf{good examples with known answers}.}
+  \note{\textbf{About 3 minutes.} Read the two lanes from left to right. In a classic program a person writes the rule: ``If the last login is more than 60 days ago, call the customer.'' In machine learning the input is the data together with the known answers, and the result is the rule. This learned rule is called a \emph{model}.\par
+  \textbf{Question for the room:} ``When is a hand-written rule better?'' When the rule is known and fixed, for example VAT, or when every decision must follow a law word for word.\par
+  \textbf{Misconception:} ``The computer understands the customers.'' It does not. It finds a pattern in columns of numbers. If the examples are wrong or one-sided, the rule is too.\par
+  The seven steps of a complete project are on appendix slide \aidaid{steps}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Two questions, two kinds of prediction}
+  \slide{twokinds}\details{regression}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\ic/\q/\t/\s/\r/\l in {%
+      0/cBlue/\faDoorOpen/Will this customer leave?/Classification/gives a \textbf{category}/leaves/{with a probability of 86\,\%},
+      7.5/cPurple/\faSmile/How satisfied is this customer?/Regression/gives a \textbf{number}/\minus4 points/{on a scale from \minus100 to 100}}{
+      \fill[\c!9,rounded corners=7pt] (\x,-0.05) rectangle ++(7.2,-4.6);
+      \node[text=\c,inner sep=0pt] at (\x+0.95,-0.85) {\tileicon[24]{\ic}};
+      \node[anchor=west,inner sep=0pt,font=\normalsize\bfseries] at (\x+1.75,-0.85) {\strut\q};
+      \node[fill=\c,text=white,rounded corners=3pt,font=\normalsize\bfseries,minimum height=0.7cm,minimum width=2.9cm,anchor=west,one] at (\x+0.4,-1.95) {\t};
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (\x+3.5,-1.95) {\strut\s};
+      \node[anchor=base,inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=\c] at (\x+3.6,-3.5) {\r};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x+3.6,-4.15) {\l};}
+  \end{canvas}
+  \punch{The \textbf{question} decides what you predict and how you measure success.}
+  \source{Notebook 17: the same new customer (section 3.9) in the models of sections 3.8 and 4.2}
+  \note{\textbf{About 3 minutes.} Classification sorts a case into a group: leaves or stays, spam or not, defective or fine. The model gives a probability for each group. For the last customer on slide \aidalecno{question} it says: leaves, with 86 per cent. Regression predicts a quantity: satisfaction, price, delivery time. For the same customer it says minus 4 points. The true value was minus 10, so the model is wrong by 6 points.\par
+  \textbf{Words:} the columns that we know are called \emph{features}, the column that we want to predict is the \emph{target}.\par
+  \textbf{Question for the room:} ``Which kind is it: the price of a flat? Whether an invoice is a fraud? The number of parcels tomorrow?'' Regression, classification, regression.\par
+  \textbf{Good to know:} a category is right or wrong. A number is only closer or further away: on average this model is wrong by 10.3 points. How to measure this is on appendix slide \aidaid{regression}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Practise on some customers, test on others}
+  \slide{split}\details{steps,code}
+  \begin{canvas}{4.7}
+    \fill[cBlue,rounded corners=6pt] (0,-0.1) rectangle (11.56,-1.5);
+    \fill[cOrange,rounded corners=6pt] (11.76,-0.1) rectangle (14.7,-1.5);
+    \node[text=white,font=\Large\bfseries] at (5.78,-0.8) {480 customers};
+    \node[text=white,font=\Large\bfseries] at (13.23,-0.8) {120};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (0,-2.0) {Training data: 80\,\%};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (14.7,-2.0) {Test data: 20\,\%};
+    \crow[cBlue]{0}{-2.75}{7.2}{1.8}{\faBookOpen}{Like exercises before an exam}{the model sees the cases\\ and their answers, and learns}
+    \crow[cOrange]{7.5}{-2.75}{7.2}{1.8}{\faLock}{Like the exam itself}{locked away until the end,\\ then used exactly once}
+  \end{canvas}
+  \punch{A good score on customers that the model \textbf{already knows} proves nothing.}
+  \note{\textbf{About 3 minutes.} Before anything else, 120 of the 600 customers are put aside at random. The model learns from the other 480. Only at the end do we ask it about the 120 and compare its answers with the truth.\par
+  \textbf{The point:} we want to know how the model does with \emph{new} customers. The test customers play this role.\par
+  \textbf{Question for the room:} ``What happens if a teacher uses the exercise sheet as the exam?'' Everybody gets full marks, and nobody knows who has understood it. The same happens here.\par
+  \textbf{Good to know:} the share of leavers should be the same in both parts, about 30 per cent. In scikit-learn this is one small option, \texttt{stratify}. The code is on appendix slide \aidaid{code}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three models, three borders}{Blue points stayed, orange points left. The model colours the area where it expects a customer to leave.}
+  \slide{borders}\details{classifiers}
+  \begin{canvas}{4.75}
+    \foreach \i/\n/\s in {0/Logistic regression/draws a straight line,1/Decision tree/asks yes-or-no questions,2/Nearest neighbours/{looks at similar customers}}{
+      \begin{scope}[shift={(0.62+\i*4.98,-3.02)}]
+        \begin{scope}\clip[rounded corners=3pt] (0,0) rectangle (3.9,2.75);
+          \fill[cBlueL!70] (0,0) rectangle (3.9,2.75);
+          \ifnum\i=0 \fill[cOrange!28] (0,0)--(3.9,0)--(3.9,1.43)--(0,1.16)--cycle;\draw[cInk,line width=1pt] (0,1.16)--(3.9,1.43);\fi
+          \ifnum\i=1 \fill[cOrange!28,even odd rule] \bordertree;\draw[cInk,line width=0.6pt] \bordertree;\fi
+          \ifnum\i=2 \fill[cOrange!28,even odd rule] \borderknn;\draw[cInk,line width=0.6pt] \borderknn;\fi
+          \borderpoints
+        \end{scope}
+        \draw[cGray!50,line width=0.6pt,rounded corners=3pt] (0,0) rectangle (3.9,2.75);
+        \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (1.95,-1.0) {\n};
+        \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (1.95,-1.48) {\s};
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (1.95,-0.36) {days since last login\ \,{\scriptsize\faArrowRight}};
+      \end{scope}}
+    \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (0.3,-1.64) {satisfaction\ \,{\scriptsize\faArrowRight}};
+  \end{canvas}
+  \punch{Choosing a model means choosing the \textbf{shape of the border} that it may draw.}
+  \source{Notebook 17, section 3.7. Two features, a sample of the training data}
+  \note{\textbf{About 3 minutes.} All three pictures show the same customers. Those at the bottom right have not logged in for a long time and are unhappy. Most of the orange points are there. Each model separates the two groups in its own way.\par
+  \textbf{Logistic regression} can only draw a straight line. \textbf{A decision tree} asks yes-or-no questions one after the other, which gives boxes. \textbf{Nearest neighbours} looks at the seven most similar customers and takes the majority, which gives a ragged border.\par
+  \textbf{Question for the room:} ``Which border would you trust for new customers?'' The straight line looks too simple, but it is the best of the three here: 82.5 per cent correct with these two columns, against 79.2 and 80.0.\par
+  \textbf{Misconception:} ``A more complex model is a better model.'' The islands in the other two pictures follow single customers. We come back to this on slide \aidalecno{overfit}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Every model has the same two buttons}
+  \slide{fitpredict}\details{code,fitinside}
+  \begin{canvas}{4.7}
+    \foreach \x/\c/\ic/\n/\co/\s in {%
+      0/cBlue/\faGraduationCap/fit/{model.fit(X\_train, y\_train)}/{learn from known cases\\ and keep what was learned},
+      7.5/cTeal/\faMagic/predict/{model.predict(X\_new)}/{apply what was learned\\ to a new case}}{
+      \fill[\c!9,rounded corners=7pt] (\x,0) rectangle ++(7.2,-2.75);
+      \fill[\c,rounded corners=7pt] (\x+0.3,-0.3) rectangle ++(1.95,-2.15);
+      \node[text=white,inner sep=0pt] at (\x+1.275,-1.05) {\tileicon[23]{\ic}};
+      \node[text=white,font=\large\bfseries,inner sep=0pt] at (\x+1.275,-1.98) {\strut\n};
+      \node[anchor=north west,align=left,inner sep=0pt,font=\normalsize] at (\x+2.55,-0.4) {\strut\s};
+      \node[anchor=west,inner sep=0pt,font=\ttfamily\footnotesize,text=\c!85!black] at (\x+2.55,-2.1) {\co};}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (0,-3.4) {The same two buttons for every model:};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize,text=cGray] at (14.7,-3.4) {\texttt{X}: the table\qquad \texttt{y}: the known answers};
+    \foreach \i/\t in {0/Logistic regression,1/Decision tree,2/Random forest,3/Nearest neighbours}{
+      \fill[cGrayL,rounded corners=4pt] (\i*3.735,-3.72) rectangle ++(3.495,-0.85);
+      \node[inner sep=0pt,font=\normalsize] at (\i*3.735+1.7475,-4.145) {\strut\t};}
+  \end{canvas}
+  \punch{To try another model, you change \textbf{one line of code}.}
+  \note{\textbf{About 3 minutes.} This is the idea behind scikit-learn, the most used library for machine learning with tables. Every model, simple or complex, works with the same two commands. \texttt{X} stands for the table with the features, \texttt{y} for the column with the answers.\par
+  \textbf{fit} is the learning. It can take time. The model keeps what it has learned, for example one weight per column. \textbf{predict} does not learn. It only applies the result and names the group, for example ``leaves''. Its sister \texttt{predict\_proba} gives the probability, for example 86 per cent.\par
+  \textbf{Question for the room:} ``Which of the two buttons does the company press every day?'' Predict. Fit is pressed again only when there is enough new data.\par
+  \textbf{The four models:} three of them were on the last slide. A \emph{random forest} is many decision trees that vote. What exactly \texttt{fit} remembers is on appendix slide \aidaid{fitinside}.}
+\end{frame}
+
+% ==================================================================
+\section{Is the model any good?}
+\partnote{\textbf{This part: about 20 minutes. It is the heart of the lecture.} Training a model takes three lines of code. Knowing whether you may use it takes thought.\par
+\textbf{Start with a claim:} ``I have a program that finds out with 99.9 per cent accuracy whether a passenger at the airport is a terrorist. It always says no.'' Let the students find the trick. It leads directly to slide \aidalecno{baseline}.\par
+\textbf{If time is short:} leave out slide \aidalecno{cv}.}
+\partslide[cOrange]{\faBalanceScale}{One number is never enough.}{%
+  \goal{Compare a model with the simplest possible guess}%
+  \goal{Read a confusion matrix and put a price on mistakes}%
+  \goal{Recognise a model that has only learned by heart}}
+
+% ------------------------------------------------------------------
+\begin{frame}{84\,\% correct. Is that good?}
+  \slide{baseline}\details{classifiers}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\t/\s/\p/\w in {%
+      -0.2/cGray/A lazy program/{always says ``stays''}/70\,\%/7.0,
+      -2.55/cOrange/Our model/{learned from 480 customers}/84\,\%/8.42}{
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (0,\y-0.85) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,\y-1.35) {\s};
+      \fill[cGrayL,rounded corners=5pt] (4.7,\y-0.3) rectangle ++(10,-1.45);
+      \fill[\c,rounded corners=5pt] (4.7,\y-0.3) rectangle ++(\w,-1.45);
+      \node[anchor=west,inner sep=0pt,text=white,font=\fontsize{23}{23}\selectfont\bfseries] at (5.1,\y-1.02) {\p};}
+    \draw[cInk,dashed,line width=0.9pt] (11.7,-0.28) -- (11.7,-4.5);
+  \end{canvas}
+  \punch{Always compare with the \textbf{simplest possible guess}. The lazy program finds \textbf{nobody}.}
+  \source{Notebooks 17 and 18: 84 of the 120 test customers stayed, 101 were predicted correctly}
+  \note{\textbf{About 3 minutes.} Our model answers 101 of 120 test customers correctly, which is 84 per cent. That sounds good. But 84 of the 120 customers stayed, so a program that always says ``stays'' is right in 70 per cent of the cases, and it has not learned anything.\par
+  \textbf{The point:} the useful part is only the distance between the two bars. A score without a comparison has no meaning.\par
+  \textbf{Question for the room:} ``Only one in a thousand payments is a fraud. How good is the lazy program there?'' 99.9 per cent, and it is still useless.\par
+  \textbf{Words:} the share of correct answers is called \emph{accuracy}, the simple comparison is called a \emph{baseline}. By chance, the number 84 appears twice here: 84 customers stayed, and the model is right in 84 per cent of the cases.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Two ways to be right, two ways to be wrong}
+  \slide{confusion}\details{metrics}
+  \begin{canvas}{4.95}
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (5.875,-0.3) {model says: stays};
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (11.825,-0.3) {model says: leaves};
+    \foreach \y/\t in {-1.65/stayed,-3.9/left}{
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,\y+0.25) {the customer};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (0,\y-0.25) {\t};}
+    \foreach \x/\y/\c/\n/\t/\s in {%
+      3.0/-0.6/cGreen/76/correct/nothing to do,
+      8.95/-0.6/cOrange/8/false alarm/an unnecessary call,
+      3.0/-2.85/cRed/11/missed/the customer is gone,
+      8.95/-2.85/cGreen/25/correct/we call in time}{
+      \fill[\c!12,rounded corners=6pt] (\x,\y) rectangle ++(5.75,-2.05);
+      \node[anchor=center,inner sep=0pt,font=\fontsize{30}{30}\selectfont\bfseries,text=\c] at (\x+1.05,\y-1.02) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c!90!black] at (\x+2.05,\y-0.92) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (\x+2.05,\y-1.48) {\s};}
+  \end{canvas}
+  \punch{Do not ask only \textbf{how many} mistakes a model makes. Ask \textbf{which} ones.}
+  \source{Notebook 18, section 3: logistic regression, 120 test customers}
+  \note{\textbf{About 3 minutes.} Take the rows first. The upper row has the 84 customers who stayed, the lower row the 36 who left. Then the columns: this is what the model said. Green is right, the other two are mistakes.\par
+  \textbf{The point:} the two mistakes are very different. A false alarm costs one friendly phone call. A missed customer costs the whole future business.\par
+  \textbf{Question for the room:} ``Which mistake is worse for a medical test? And for a spam filter?'' A missed illness is usually worse than a second test. An important email in the spam folder is usually worse than one spam message more.\par
+  \textbf{Words:} this table is called the \emph{confusion matrix}. The technical names of the four fields are on appendix slide \aidaid{metrics}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Precision and recall: two questions, two answers}
+  \slide{precrec}\details{metrics,curves}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\t/\q/\n/\d/\p in {%
+      -0.05/cBlue/Precision/{When the model raises the alarm, is it right?}/25/33/76\,\%,
+      -2.45/cPurple/Recall/How many of those who left did it find?/25/36/69\,\%}{
+      \fill[\c!9,rounded corners=7pt] (0,\y) rectangle ++(14.7,-2.15);
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=\c] at (0.4,\y-0.68) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (2.7,\y-0.68) {\q};
+      \foreach \k in {1,...,\d}{
+        \ifnum\k>\n \node[inner sep=0pt,font=\fontsize{8.6}{9}\selectfont,text=\c!30] at (0.22+\k*0.315,\y-1.45) {\faUser};
+        \else \node[inner sep=0pt,font=\fontsize{8.6}{9}\selectfont,text=\c] at (0.22+\k*0.315,\y-1.45) {\faUser};\fi}
+      \node[anchor=base east,inner sep=0pt,font=\fontsize{25}{25}\selectfont\bfseries,text=\c] at (14.3,\y-0.98) {\p};
+      \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (14.3,\y-1.6) {\n\ of \d};}
+  \end{canvas}
+  \punch{If you want to find more of them, you usually get \textbf{more false alarms}.}
+  \source{Notebook 18, section 4}
+  \note{\textbf{About 3 minutes.} Every little person is one customer. Top row: the model raised the alarm for 33 customers, and 25 of them really left. That is a precision of 76 per cent. Bottom row: 36 customers really left, and the model found 25 of them. That is a recall of 69 per cent.\par
+  \textbf{A picture that helps:} precision is about the quality of the alarms. Recall is about the holes in the net.\par
+  \textbf{Question for the room:} ``How do you reach a recall of 100 per cent without any effort?'' Raise the alarm for everybody. Then the precision falls to 30 per cent, the share of leavers.\par
+  \textbf{Good to know:} the F1 score combines both in one number (here 0.725). It is useful for a ranking, but it hides which of the two is weak.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to draw the line is a business decision}{Suppose a missed customer costs 200 dollars and a false alarm costs 5 dollars.}
+  \slide{threshold}\details{costcurve,calibration}
+  \begin{canvas}{4.65}
+    \foreach \x/\c/\t/\m/\f/\k in {%
+      0/cGray/Alarm from 50\,\%/11/8/2{,}240,
+      7.5/cGreen/Alarm from 2\,\%/0/71/355}{
+      \fill[\c!10,rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.55);
+      \begin{scope}\clip[rounded corners=7pt] (\x,0) rectangle ++(7.2,-4.55);\fill[\c] (\x,0) rectangle ++(7.2,-0.9);\end{scope}
+      \node[text=white,font=\large\bfseries,inner sep=0pt] at (\x+3.6,-0.45) {\strut\t};
+      \foreach \xx/\n/\l/\cc in {1.9/\m/missed/cRed,5.3/\f/false alarms/cOrange}{
+        \node[anchor=base,inner sep=0pt,font=\fontsize{24}{24}\selectfont\bfseries,text=\cc] at (\x+\xx,-1.95) {\n};
+        \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (\x+\xx,-2.5) {\l};}
+      \draw[cLine,line width=0.7pt] (\x+0.5,-2.95) -- ++(6.2,0);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (\x+0.55,-3.92) {total cost};
+      \node[anchor=base east,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=\c!80!black] at (\x+6.65,-3.98) {\$\k};}
+  \end{canvas}
+  \punch{The model gives a \textbf{probability}. \textbf{You} decide how high it must be before you act.}
+  \source{Notebook 18, section 5, costs on the 120 test customers}
+  \note{\textbf{About 4 minutes. This slide connects statistics with business.} The model does not say yes or no. It gives a probability, and somebody has to choose the line. Most programs take 50 per cent without asking.\par
+  Here a missed customer is 40 times as expensive as a false alarm. So it pays to raise the alarm early: 71 unnecessary calls for 5 dollars each are cheaper than 11 lost customers for 200 dollars each. 11 times 200 plus 8 times 5 is 2,240. 71 times 5 is 355. For comparison: calling all 120 customers without any model costs 84 times 5, that is 420 dollars.\par
+  \textbf{Question for the room:} ``Is it really sensible to call 107 of 120 customers?'' A good moment to doubt the price list. The calculation assumes that every customer who gets a call stays. If only 30 per cent of them stay, and every call costs 5 dollars, the saving shrinks from 1,885 to 290 dollars.\par
+  \textbf{Important:} the line was chosen with the training data and then checked once with the test data. How to find it is on appendix slide \aidaid{costcurve}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Too simple, just right, learned by heart}{Now a decision tree predicts the satisfaction. Score 1 is perfect, 0 is no better than the average.}
+  \slide{overfit}\details{tuning}
+  \begin{canvas}{4.7}
+    \begin{scope}[shift={(1.15,-3.95)},x=0.405cm,y=3.55cm]
+      \node[rotate=90,anchor=center,inner sep=0pt,font=\footnotesize,text=cGray] at (-2.35,0.5) {score};
+      \fill[cGreen!12] (3.6,0) rectangle (6.4,1.04);
+      \foreach \g in {0,0.5,1}{\draw[cLine,line width=0.5pt] (0.4,\g) -- (20.4,\g);\node[anchor=east,inner sep=0pt,font=\footnotesize,text=cGray] at (0,\g) {\g};}
+      \draw[cBlue,line width=2.2pt,line join=round] plot coordinates {(1,0.44)(2,0.54)(3,0.62)(4,0.71)(5,0.79)(6,0.85)(7,0.90)(8,0.93)(9,0.96)(10,0.98)(11,0.99)(12,0.99)(13,1)(14,1)(15,1)(16,1)(17,1)(18,1)(19,1)(20,1)};
+      \draw[cOrange,line width=2.2pt,line join=round] plot coordinates {(1,0.36)(2,0.43)(3,0.50)(4,0.55)(5,0.55)(6,0.52)(7,0.48)(8,0.47)(9,0.45)(10,0.46)(11,0.44)(12,0.41)(13,0.45)(14,0.40)(15,0.38)(16,0.41)(17,0.45)(18,0.45)(19,0.45)(20,0.45)};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize\bfseries,text=cGreen!85!black] at (5,0.08) {best};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cBlue] at (8.6,0.84) {customers it knows};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (8.6,0.27) {new customers};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0.4,-0.13) {simple tree};
+      \node[anchor=base east,inner sep=0pt,font=\footnotesize,text=cGray] at (20.4,-0.13) {complex tree\ \,{\scriptsize\faArrowRight}};
+    \end{scope}
+    \foreach \y/\c/\ic/\t/\s in {0/cGray/\faChild/Too simple/{misses the pattern},-1.6/cGreen/\faCheck/Just right/{learns the pattern},-3.2/cRed/\faBook/Learned by heart/{memorises noise}}{
+      \crow[\c]{9.95}{\y}{4.75}{1.4}{\ic}{\t}{\s}}
+  \end{canvas}
+  \punch{Better on known customers, worse on new ones: this is \textbf{overfitting}.}
+  \source{Notebook 17, section 4.5. The score is $R^2$. The best point is read from the test customers, only to show the idea}
+  \note{\textbf{About 4 minutes. This is perhaps the most important picture in machine learning.} From left to right the decision tree may ask more and more questions. The blue line is the score on the training customers. It rises until it reaches 1: the tree has stored every single customer. The orange line is the score on new customers. It rises first, has its best point at about five levels, and then falls.\par
+  \textbf{The point:} a perfect score on the training data is a warning, not a success.\par
+  \textbf{Question for the room:} ``Who has ever learned old exams by heart, and then the questions were different?'' That is the right end of the picture.\par
+  \textbf{Good to know:} the scores are 0.79 and 0.55 at the best point and 1.00 and 0.45 at the right end. More examples, a simpler model or many trees together (a random forest) help. In this picture we read the best depth from the test customers, only to show the idea. In a project you choose it with cross-validation, the topic of the next slide.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One test can be luck. Five tests tell you more.}{Will the customer leave? A score of 0.5 is guessing, and 1 is perfect.}
+  \slide{cv}\details{tuning}
+  \begin{canvas}{4.75}
+    \foreach \i/\s in {0/0.86,1/0.88,2/0.86,3/0.85,4/0.87}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (0,-0.75-\i*0.78) {round \the\numexpr\i+1\relax};
+      \foreach \j in {0,...,4}{
+        \ifnum\i=\j \fill[cOrange,rounded corners=3pt] (1.7+\j*1.62,-0.45-\i*0.78) rectangle ++(1.52,-0.6);\node[text=white,font=\small\bfseries] at (2.46+\j*1.62,-0.75-\i*0.78) {test};
+        \else \fill[cBlue!16,rounded corners=3pt] (1.7+\j*1.62,-0.45-\i*0.78) rectangle ++(1.52,-0.6);\fi}
+      \node[anchor=east,inner sep=0pt,font=\large\bfseries] at (10.75,-0.75-\i*0.78) {\s};}
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (5.7,-0.2) {all customers, cut into five equal parts};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (10.75,-0.2) {score};
+    \fill[cOrange!10,rounded corners=7pt] (11.35,-0.45) rectangle (14.7,-4.17);
+    \node[anchor=base,inner sep=0pt,font=\normalsize,text=cGray] at (13.025,-1.2) {on average};
+    \node[anchor=base,inner sep=0pt,font=\fontsize{27}{27}\selectfont\bfseries,text=cOrange] at (13.025,-2.25) {0.86};
+    \node[anchor=base,inner sep=0pt,font=\large\bfseries,text=cOrange] at (13.025,-2.95) {\textpm\,0.01};
+    \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (13.025,-3.7) {little variation};
+  \end{canvas}
+  \punch{Report the \textbf{average} and how much it \textbf{varies}, never one lucky number.}
+  \source{Notebook 18, section 8. The score is the ROC AUC. We test one fixed model, so all 600 customers may take part}
+  \note{\textbf{About 3 minutes.} Which 120 customers land in the test set is pure chance. With another draw, the score would be a little different. So we cut the data into five parts and run five rounds. Each part is the test once, and the other four are used for learning. The method is called \emph{cross-validation}.\par
+  \textbf{The point:} five scores show how much the result depends on the draw. Here they lie between 0.85 and 0.88, which is close together.\par
+  \textbf{Question for the room:} ``Model A has 0.86 plus or minus 0.01, model B 0.87 plus or minus 0.08. Which one do you take?'' There is no proof that B is better, and A is much more stable.\par
+  \textbf{What the score means:} take one leaver and one customer who stayed, at random. The score is the probability that the model gives the leaver the higher risk. It is \emph{not} the share of correct answers.\par
+  \textbf{Good to know:} here one fixed model is tested, so all 600 customers may take part. If you want to \emph{choose} a model, do this with the training data only.}
+\end{frame}
+
+% ==================================================================
+\section{Better data}
+\partnote{\textbf{This part: about 12 minutes.} In real projects, most of the time goes into the data. The models are ready-made, the data is not.\par
+\textbf{Start with a question:} ``A model can only add and multiply. What does it do with the word Premium?'' Nothing. Somebody has to translate it.\par
+\textbf{The slide that must stay} is \aidalecno{leakage} (leakage). It is the most expensive beginner's mistake.\par
+\textbf{Good to know:} Notebook 19 builds a new version of the customer table: 29 per cent have left, and there is no satisfaction column. So the scores of this part cannot be compared with those of Part~2.}
+\partslide[cTeal]{\faTable}{Most of the work is in the table, not in the model.}{%
+  \goal{Turn words, dates and amounts into useful numbers}%
+  \goal{Recognise data that gives away the answer}%
+  \goal{Know what a pipeline is good for}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A model can only calculate with numbers}
+  \slide{encode}\details{encoding}
+  \begin{canvas}{4.7}
+    \foreach \y/\c/\ic/\t/\a/\s in {%
+      0/cTeal/\faTags/A category/{Premium}/{one column per plan},
+      -1.6/cBlue/\faCalendar*[regular]/A date/{19 Aug 2023}/{how long is it ago?},
+      -3.2/cPurple/\faDivide/Two columns/{3 tickets, 2 months}/{set them in relation}}{
+      \fill[\c!9,rounded corners=6pt] (0,\y) rectangle ++(14.7,-1.42);
+      \fill[\c,rounded corners=6pt] (0,\y) rectangle ++(1.42,-1.42);
+      \node[text=white,font=\fontsize{18}{18}\selectfont] at (0.71,\y-0.71) {\ic};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.75,\y-0.63) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.75,\y-1.1) {\s};
+      \node[fill=white,rounded corners=4pt,minimum width=3.6cm,minimum height=0.85cm,font=\normalsize,one] at (7.3,\y-0.71) {\a};
+      \draw[barr] (9.3,\y-0.71) -- ++(0.75,0);}
+    \foreach \k/\h/\v in {0/Ent./0,1/Free/0,2/Prem./1,3/Std./0}{
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (10.8+\k*1.1,-0.42) {\h};
+      \node[fill=white,rounded corners=3pt,minimum width=0.95cm,minimum height=0.6cm,font=\normalsize\bfseries,text=cTeal!85!black,one] at (10.8+\k*1.1,-0.93) {\v};}
+    \node[anchor=west,inner sep=0pt,font=\large\bfseries,text=cBlue] at (10.35,-2.31) {\strut 287 days a customer};
+    \node[anchor=west,inner sep=0pt,font=\large\bfseries,text=cPurple] at (10.35,-3.91) {\strut 1.5 tickets a month};
+  \end{canvas}
+  \punch{Good features come from people who \textbf{know the business}.}
+  \source{Notebook 19, sections 2, 4 and 5: two customers from the table}
+  \note{\textbf{About 3 minutes.} A \emph{category} becomes one column per plan, with a 1 in the right one. This is called one-hot encoding. A \emph{date} means nothing to a model, but the time since then does: 287 days until 1 June 2024. Three support tickets are a lot for a customer of two months and very little for a customer of three years, so we divide the two \emph{columns}.\par
+  \textbf{Question for the room:} ``Why not simply Free = 1, Standard = 2, Premium = 3?'' Because the model then believes that Premium is three times Free. For plans one can defend an order. For regions such as Europe, Asia and America it makes no sense.\par
+  \textbf{The point:} this translation is called \emph{feature engineering}. A person who knows the business has the best ideas for it. The notebook has more of them, for example the logarithm for very large amounts.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Large numbers must not shout louder}
+  \slide{scaling}\details{scalingtable}
+  \begin{canvas}{4.75}
+    \foreach \x/\t in {0/Raw columns,5.35/Scaled columns}{
+      \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (\x,-0.35) {\t};
+      \foreach \y/\n in {-1.25/revenue,-2.85/tickets}{
+        \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (\x,\y+0.1) {\n};}}
+    \fill[cOrange,rounded corners=3pt] (0,-1.35) rectangle ++(4.5,-0.6);
+    \fill[cTeal,rounded corners=1pt] (0,-2.95) rectangle ++(0.05,-0.6);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=white] at (0.2,-1.74) {80 to 5,100};
+    \node[anchor=base west,inner sep=0pt,font=\small] at (0.25,-3.34) {0 to 9};
+    % StandardScaler on the 480 training customers of Notebook 19: revenue -1.15 to 6.41, tickets -1.64 to 4.19 (0.416 cm per unit)
+    \fill[cOrange,rounded corners=3pt] (5.554,-1.35) rectangle ++(3.145,-0.6);
+    \fill[cTeal,rounded corners=3pt] (5.35,-2.95) rectangle ++(2.425,-0.6);
+    \draw[white,line width=1.1pt] (6.032,-1.35) -- ++(0,-0.6) (6.032,-2.95) -- ++(0,-0.6);
+    \draw[cGray,line width=0.8pt] (6.032,-3.6) -- (6.032,-3.8);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=white] at (6.15,-1.74) {\minus1.1 to 6.4};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=white] at (6.15,-3.34) {\minus1.6 to 4.2};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (5.35,-4.2) {0 is the average};
+    \draw[cLine,line width=0.7pt] (9.0,-0.1) -- (9.0,-4.6);
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (9.6,-0.35) {Score of two models};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.6,-1.15) {Nearest neighbours};
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cGray] (k1) at (9.6,-2.0) {0.64};
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cTeal] at (12.2,-2.0) {0.74};
+    \draw[barr] (11.15,-1.8) -- ++(0.75,0);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.6,-3.1) {Random forest};
+    \node[anchor=base west,inner sep=0pt,font=\fontsize{21}{21}\selectfont\bfseries,text=cGray] at (9.6,-3.95) {0.74};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (11.15,-3.9) {no change};
+  \end{canvas}
+  \punch{Scaling puts all columns \textbf{on the same footing}. Trees do not need it.}
+  \source{Notebook 19, section 3, with another table of customers. The score is the one of slide \aidalecno{cv} (ROC AUC)}
+  \note{\textbf{About 3 minutes.} Nearest neighbours looks for similar customers and measures distances. Monthly revenue goes from about 80 to 5,100, the number of support tickets from 0 to 9. Without scaling, a difference of 9 tickets counts as much as a difference of 9 euros, so the model practically sees only the revenue.\par
+  \textbf{Scaling} rewrites every column in the same unit: how far is this value from the average? The score of the nearest neighbours rises from 0.64 to 0.74.\par
+  \textbf{Question for the room:} ``Why does a decision tree not care?'' It looks at one column at a time and only asks ``more or less than this value?''.\par
+  \textbf{Good to know:} with scaling, the random forest moves from 0.735 to 0.738. That is rounding, not an effect.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Leakage: when the answer hides in the data}
+  \slide{leakage}\details{leaktypes}
+  \begin{canvas}{4.75}
+    \foreach \x/\c/\t/\p/\s in {%
+      0/cGray/Honest columns/72\,\%/{revenue, tickets,\\ months as a customer},
+      4.15/cRed/One extra column/100\,\%/{calculated \textbf{with}\\ the answer itself}}{
+      \fill[\c!10,rounded corners=7pt] (\x,-0.05) rectangle ++(3.85,-4.6);
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (\x+1.925,-0.75) {\t};
+      \node[anchor=base,inner sep=0pt,font=\fontsize{27}{27}\selectfont\bfseries,text=\c] at (\x+1.925,-2.15) {\p};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x+1.925,-2.7) {correct};
+      \node[anchor=north,align=center,inner sep=0pt,font=\normalsize,text width=3.5cm] at (\x+1.925,-3.2) {\strut\s};}
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries,text=cRed] at (8.6,-0.5) {Ask for every column:};
+    \fill[white,draw=cRed!50,line width=0.9pt,rounded corners=6pt] (8.6,-0.95) rectangle (14.7,-2.5);
+    \node[align=center,font=\normalsize] at (11.65,-1.725) {Was this value known on\\ the \textbf{day of the prediction}?};
+    \foreach \y/\m/\t in {-3.1/\yesmark/date of the last login,-3.75/\nomark/reason for the cancellation,-4.4/\nomark/total revenue until the end}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (8.6,\y-0.1) {\makebox[1.7em][l]{\m}\t};}
+  \end{canvas}
+  \punch{Too good to be true? Then it \textbf{usually is not true}.}
+  \source{Notebook 19, section 6, with another table of customers than in Part 2: average of five tests}
+  \note{\textbf{About 3 minutes. This slide must stay.} In Notebook 19 we add one column called ``total engagement''. The model jumps from 72 to 100 per cent. The reason: the column was calculated with the information who has left. The model reads the answer instead of predicting it.\par
+  \textbf{Look at the 72 per cent too:} in this table, 71 per cent of the customers stayed. So the honest model is hardly better than the lazy guess, and the jump to 100 is even more suspicious.\par
+  \textbf{In the company} this is worse than a weak model. Everybody is happy about the 100 per cent, the model goes live, and then it fails, because for a customer who is still there the column does not have this information yet.\par
+  \textbf{Question for the room:} ``We predict whether an invoice is paid late. Which columns are forbidden?'' For example the date of the payment and the number of reminders.\par
+  \textbf{Rule of thumb:} if one new column lifts the score by more than ten points, be suspicious first and celebrate later. The checklist is on appendix slide \aidaid{leaktypes}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The pipeline: all steps in one box}
+  \slide{pipeline}\details{code,pipelinecode,morefeatures}
+  \begin{canvas}{4.6}
+    \node[big=cGray,minimum width=2.55cm,minimum height=2.3cm,anchor=west] (in) at (0,-1.8) {{\color{cGray}\tileicon[20]{\faTable}}\\[7pt]\textbf{Raw row}\\[2pt]{\small\color{cGray}Free, 75 days}};
+    \draw[cTeal,line width=1.3pt,rounded corners=9pt,fill=cTeal!7] (3.55,0) rectangle (11.15,-3.6);
+    \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries,text=cTeal] at (9.825,-0.5) {Pipeline};
+    \foreach \y/\ic/\t/\s/\k in {-1.05/\faBalanceScale/numbers/scale/a,-2.55/\faTags/categories/encode/b}{
+      \fill[cTeal,rounded corners=5pt] (4.2,\y+0.6) rectangle ++(3.7,-1.2);
+      \node[text=white,inner sep=0pt,font=\fontsize{16}{16}\selectfont] at (4.85,\y) {\ic};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (5.5,\y+0.08) {\s};
+      \node[anchor=base west,inner sep=0pt,text=white,font=\small] at (5.5,\y-0.36) {\t};
+      \coordinate (l\k) at (4.2,\y); \coordinate (r\k) at (7.9,\y);}
+    \node[bigs=cTeal,minimum width=1.95cm,minimum height=2.0cm,anchor=west] (p2) at (8.85,-1.8) {\tileicon[20]{\faBrain}\\[7pt]\textbf{\strut Model}};
+    \draw[barr] (in.east) -- ++(0.55,0) |- (la); \draw[barr] (in.east) -- ++(0.55,0) |- (lb);
+    \draw[barr] (ra) -| ++(0.4,-0.4) -- (8.85,-1.45); \draw[barr] (rb) -| ++(0.4,0.4) -- (8.85,-2.15);
+    \node[big=cOrange,minimum width=2.55cm,minimum height=2.3cm,anchor=west] (out) at (12.15,-1.8) {{\color{cOrange}\fontsize{21}{21}\selectfont\bfseries 86\,\%}\\[7pt]\textbf{risk}\\[2pt]{\small\color{cGray}call today}};
+    \draw[barr] (p2.east) -- (out.west);
+    \foreach \x/\t in {0/{learns only from the training data},7.5/{the same steps in the test and every day}}{
+      \node[anchor=west,inner sep=0pt,font=\normalsize] at (\x,-4.2) {\makebox[1.7em][l]{\yesmark}\strut\t};}
+  \end{canvas}
+  \punch{Preparation and model \textbf{travel together}. That keeps the test honest.}
+  \source{Notebook 17, sections 3.5 and 3.9}
+  \note{\textbf{About 3 minutes.} The preparation also learns something from the data, for example the average of a column. If it learns this from all customers, it has seen the test customers, and the test is no longer honest. The pipeline ties preparation and model together, so everything learns only from the training data.\par
+  \textbf{The second advantage} counts in daily use: a new customer goes in as a raw row, and a probability comes out. Nobody can forget a step or do it in the wrong order.\par
+  \textbf{Question for the room:} ``What happens if the person who wrote the preparation leaves the company and only the model was saved?'' The model is useless.\par
+  \textbf{What comes after the prediction:} call the customer, write down what happened, and check whether the calls really help. Module 7 is about this. The code of the pipeline is on appendix slides \aidaid{code} and \aidaid{pipelinecode}.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Examples, not rules}{The model finds the rule\\ in known cases.}
+    \remembercard{1}{0}{2}{cBlue}{Test on new cases}{A score on known data\\ proves nothing.}
+    \remembercard{2}{0}{3}{cOrange}{Compare first}{How good is the simplest\\ possible guess?}
+    \remembercard{0}{1}{4}{cOrange}{Price the mistakes}{Their cost decides\\ when you act.}
+    \remembercard{1}{1}{5}{cTeal}{Beware of leakage}{Use only what is known\\ at the time of prediction.}
+    \remembercard{2}{1}{6}{cTeal}{Keep it together}{A pipeline holds\\ preparation and model.}
+  \end{canvas}
+  \punch{Training a model is easy. \textbf{Trusting it for good reasons} is the real work.}
+  \note{\textbf{About 2 minutes.} Do not read the slide aloud. Ask everybody to choose the one sentence that was new to them and to explain it to the person next to them.\par
+  \textbf{For the exam:} draw the split into training and test data. Read a confusion matrix and calculate accuracy, precision and recall. Explain overfitting with the two lines. Find the leak in a list of columns.\par
+  \textbf{For self-study:} a glossary and eight questions with answers are at the end of the appendix.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn: three notebooks}{They run in the browser, without any installation. Click a row to open the notebook in Google Colab.}
+  \slide{notebooks}\details{further}
+  \begin{canvas}{4.8}
+    \nbrow[cBlue]{0}{NB 17}{\colab{05_machine_learning/17_sklearn_basics.ipynb}}{First models}{train four models on the 600 customers and compare them}{70 to 90 min}
+    \nbrow[cOrange]{-1.23}{NB 18}{\colab{05_machine_learning/18_model_evaluation.ipynb}}{Model evaluation}{put a price on mistakes and choose when to act}{60 to 75 min}
+    \nbrow[cTeal]{-2.46}{NB 19}{\colab{05_machine_learning/19_feature_engineering.ipynb}}{Feature engineering}{build better columns and hunt for a leak}{55 to 70 min}
+    \nbrow[cGray]{-3.69}{Quiz}{\colab{quizzes/quiz_05_machine_learning.ipynb}}{Check yourself}{questions on all three notebooks, best a few days later}{when you are ready}
+  \end{canvas}
+  \punch{\textbf{Start today:} Notebook 17, sections 1 to 3. Change one number and see what happens.}
+  \note{\textbf{About 2 minutes.} Open Notebook 17 and show the first section. It has the same company and the same table as this lecture, so nothing is new except the code.\par
+  \textbf{How to work with it:} run the cells from top to bottom. At every ``Quick exercise'' stop and try it before you open the solution. If something fails, read the last line of the error message first.\par
+  \textbf{Homework until next time:} Notebook 17 up to the end of section 3, with the four short exercises. If you want more, continue with Notebook 18.\par
+  \textbf{Outlook:} five optional notebooks (A1 to A5) lead to neural networks and to predictions with a guarantee. An overview is on appendix slide \aidaid{further}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{Then open Notebook 17 and find out which customers will leave.}{05_machine_learning}{%
+  Leave this slide on the screen during the questions. If a question goes into detail, jump to the appendix: section A belongs to Part~1, B to Part~2 and C to Part~3.\par
+  \textbf{If nobody asks anything:} ``Where in your own company or in your last job would you like to have such a prediction? And which column would you need for it?''}
+
+% ##################################################################
+%                            APPENDIX
+% ##################################################################
+\startappendix
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faGraduationCap}{Learning from examples}{seven steps, code, four models, regression}
+  \appcard{cOrange}{7.5}{0}{B}{\faBalanceScale}{Is the model any good?}{metrics, curves, threshold, calibration, tuning}
+  \appcard{cTeal}{0}{-2.6}{C}{\faTable}{Better data}{encoding, scaling, leakage, pipeline code}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions}}{%
+  \textbf{About 1 minute.} This page is the entry to the appendix. In the PDF you can click a card, and every appendix slide has a link back to the lecture slide it belongs to. You do not have to show the appendix in class. Use it for questions and for self-study.\par
+  \textbf{Where the numbers come from:} all results are the printed outputs of Notebooks 17 to 19 with the versions in \texttt{requirements.txt}. Other versions of scikit-learn can change the last digit.}
+
+% ==================================================================
+\appsection[cBlue]{\faGraduationCap}{Learning from examples}{the project in seven steps, code, models, regression}
+
+% ------------------------------------------------------------------
+\begin{frame}{The seven steps of every project}{The same order for classification and for regression}
+  \app{steps}{rules}
+  \small
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\textwidth}{@{}c@{\hspace{8pt}}L{3.4cm}YL{5.0cm}@{}}
+    \toprule
+     & \textbf{Step} & \textbf{For our customers} & \textbf{In scikit-learn} \\
+    \midrule
+    \numdot[cBlue]{1} & Load and explore & 600 rows, 30\,\% have left & \cmd{\footnotesize df["churned"].mean()} \\
+    \numdot[cBlue]{2} & Features and target & \cmd{X} = what we know, \cmd{y} = left or not & \cmd{\footnotesize X = df.drop(...)} \\
+    \numdot[cBlue]{3} & Split & 480 for training, 120 for the test & \cmd{\footnotesize train\_test\_split(X, y)} \\
+    \numdot[cBlue]{4} & Fit & learn from the 480 & \cmd{\footnotesize model.fit(X\_train, y\_train)} \\
+    \numdot[cBlue]{5} & Predict & ask about the 120 & \cmd{\footnotesize model.predict(X\_test)} \\
+    \numdot[cBlue]{6} & Evaluate & compare with the truth & \cmd{\footnotesize accuracy\_score(...)} \\
+    \numdot[cBlue]{7} & Iterate & try other models and features & \cmd{\footnotesize cross\_val\_score(...)} \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{While you still compare models, stay inside the 480. The 120 come once, at the end.}
+  \source{Notebook 17, section 1}
+  \note{\textbf{About 2 minutes, only if somebody asks.} This table is the red thread of Notebook 17. The notebook goes through it twice: first for the question ``will the customer leave?'', then for ``how satisfied is the customer?''. The second time, almost nothing changes.\par
+  \textbf{Question for the room:} ``Why does the split come before the learning and not after it?'' Because everything that touches the test data before the end makes the test worthless.\par
+  \textbf{Be strict with step 7:} the notebook evaluates its first models on the test customers, because this is easier to follow. In a project you compare models with cross-validation on the training data (\aidaid{tuning}) and open the test data only for the winner.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The first project in code}{Shortened from Notebook 17. It runs as shown, once \texttt{churn\_df} is there.}
+  \app{code}{fitpredict}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.625\textwidth}
+\begin{lstlisting}[language=Python]
+X = churn_df.drop(columns=["churned"])
+y = churn_df["churned"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y)
+
+numbers = ["mrr_eur", "months_active", "support_tickets",
+           "nps", "last_login_days"]
+prep = ColumnTransformer([
+    ("num", StandardScaler(), numbers),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), ["plan"]),
+])
+model = Pipeline([("prep", prep),
+                  ("model", LogisticRegression(max_iter=500))])
+
+model.fit(X_train, y_train)
+print(model.score(X_test, y_test))       # 0.842
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.345\textwidth}
+      \footnotesize
+      \begin{card}[cBlue]{\faCut\ \ The split}
+        \footnotesize \cmd{stratify=y} keeps the share of leavers equal in both parts.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cTeal]{\faTools\ \ The preparation}
+        \footnotesize Numbers are scaled. The plan becomes four columns.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faExchange*\ \ Another model?}
+        \footnotesize Change only the last step, for example to \cmd{RandomForestClassifier()}.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 17, sections 3.3 to 3.6, without the import lines}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Read the code from top to bottom and match it with the seven steps on appendix slide \aidaid{steps}. The first two lines separate the features from the target. Then comes the split, then the preparation, then the model.\par
+  \textbf{The one point:} the last two lines are the same for every model in scikit-learn.\par
+  \textbf{Question for the room:} ``Where would you change the code to use only 10 per cent as test data?'' \texttt{test\_size=0.10}.\par
+  \textbf{Good to know:} \texttt{handle\_unknown="ignore"} prevents a crash if a new plan appears later that was not in the training data.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four models, four borders}{Accuracy on the same 120 test customers, with all six features}
+  \app{classifiers}{borders}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabularx}{\textwidth}{@{}L{2.75cm}cL{2.95cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{Model} & \textbf{Accuracy} & \textbf{Border} & \textbf{Good} & \textbf{Watch out} \\
+    \midrule
+    Always ``stays'' & 0.700 & no border & the baseline to beat & finds nobody \\
+    Logistic regression & \textbf{0.842} & one straight line & stable, easy to explain & cannot bend \\
+    Decision tree & 0.800 & boxes along the axes & reads like questions & learns by heart \\
+    Nearest neighbours & \textbf{0.842} & ragged, very local & follows any shape & needs scaling \\
+    Random forest & 0.808 & fine staircase & many trees vote, robust & harder to explain \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{12pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{clf}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Why is the simplest model so good here?]
+        \footnotesize The data was built from a formula that is close to a straight line. On messier real data, a forest is often ahead.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A tie is a tie]
+        \footnotesize With 120 customers, one customer is 0.8 percentage points. Small differences can easily be chance.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 17, sections 3.6 and 3.7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} All four models got the same training data and the same preparation. The picture on lecture slide \aidalecno{borders} uses only two features, so its numbers are a little lower.\par
+  \textbf{The one point:} start with a simple model. A complex one has to prove that it is clearly better.\par
+  \textbf{Question for the room:} ``The bank must explain to a customer why the loan was refused. Which model would you take?'' A logistic regression or a small tree.\par
+  \textbf{Good to know:} choosing the best of four on the test data is itself a small form of cheating. The honest way is cross-validation on the training data, see \aidaid{tuning}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What a model remembers after \texttt{fit}}{A tiny example with a rule that we know: $y = 3 + 2x_1 - x_2$}
+  \app{fitinside}{fitpredict}
+  \begin{canvas}{3.55}
+    \fill[cBlue!9,rounded corners=6pt] (0,0) rectangle (4.3,-3.45);
+    \node[anchor=base west,inner sep=0pt,font=\small\bfseries,text=cBlue] at (0.3,-0.5) {Five known cases};
+    \foreach \x/\t in {0.9/$x_1$,2.1/$x_2$,3.4/$y$}{\node[anchor=base,inner sep=0pt,font=\small\bfseries] at (\x,-1.0) {\t};}
+    \draw[cBlue!50,line width=0.6pt] (0.4,-1.13) -- (3.9,-1.13);
+    \foreach \a/\b/\c [count=\i from 0] in {1/0/5,2/1/6,3/2/7,0/4/$-$1,4/1/10}{
+      \foreach \x/\v in {0.9/\a,2.1/\b,3.4/\c}{\node[anchor=base,inner sep=0pt,font=\small] at (\x,-1.5-\i*0.42) {\v};}}
+    \draw[barr] (4.55,-1.75) -- node[above,font=\small\ttfamily,text=cInk,inner sep=3pt] {fit} ++(1.0,0);
+    \fill[cBlue,rounded corners=6pt] (5.8,-0.35) rectangle (9.3,-3.1);
+    \node[text=white,align=center,font=\small] at (7.55,-1.725) {\textbf{The model stores}\\[5pt] \texttt{coef\_ = [2, -1]}\\[2pt] \texttt{intercept\_ = 3}\\[5pt] and nothing else};
+    \draw[barr] (9.55,-1.75) -- node[above,font=\small\ttfamily,text=cInk,inner sep=3pt] {predict} ++(1.35,0);
+    \fill[cTeal!11,rounded corners=6pt] (11.15,-0.35) rectangle (14.7,-3.1);
+    \node[align=center,font=\small] at (12.925,-1.725) {\textbf{\color{cTeal}A new case}\\[5pt] $x_1=5,\ x_2=2$\\[3pt] $3+2\cdot5-1\cdot2$\\[3pt] {\large\bfseries $=11$}};
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{fit}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut The underscore at the end]
+        \footnotesize In scikit-learn, names such as \cmd{coef\_} or \cmd{classes\_} mean: learned from the data. They exist only after \cmd{fit}.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Why this helps]
+        \footnotesize The training data is not needed for predictions. For a linear model, a few numbers are enough.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 17, section 3.4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The rule was used to create the five cases, but it was never given to the model. After \texttt{fit} the model has found the numbers 2, $-1$ and 3 again. \texttt{predict} puts the new values into the formula, and you can check the result by hand.\par
+  \textbf{Question for the room:} ``What does a nearest-neighbour model remember?'' It is the exception: it keeps all training cases, because it looks for the most similar ones every time. That is why it is slow with large tables.\par
+  \textbf{Good to know:} real data contains noise, so the numbers are not found again exactly.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Regression: how wrong is a number?}{Predicting the satisfaction of 120 test customers, on a scale from \minus100 to 100}
+  \app{regression}{twokinds}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.55}
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm}YL{2.4cm}L{2.0cm}@{}}
+    \toprule
+    \textbf{Measure} & \textbf{In words} & \textbf{Linear regression} & \textbf{Random forest} \\
+    \midrule
+    MAE, mean absolute error & The average distance to the truth, in points. & \textbf{10.30} & 11.59 \\
+    RMSE, root mean squared error & The same idea, but large errors count more. & \textbf{13.23} & 15.43 \\
+    $R^2$, explained variation & 1 is perfect. 0 is no better than always predicting the average. & \textbf{0.817} & 0.751 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{reg}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Which one for the report?]
+        \footnotesize MAE, because everybody understands it: ``We are off by 10 points on average.'' Use RMSE if single large errors are expensive.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What the model has learned]
+        \footnotesize With the last login alone, each day without a login lowers the predicted satisfaction by about 0.9 points.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 17, sections 4.2 and 4.3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} For numbers there is no ``right'' or ``wrong'', only ``how far away''. The three measures answer this in different ways.\par
+  \textbf{Question for the room:} ``A model for delivery times has an MAE of 10 minutes and an RMSE of 40. What does this tell you?'' Most predictions are fine, but a few are extremely wrong.\par
+  \textbf{Good to know:} $R^2$ can be negative. Then the model is worse than always predicting the average.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faBalanceScale}{Is the model any good?}{metrics, curves, threshold, calibration, tuning}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four numbers from one table}{The confusion matrix of slide \aidalecno{confusion}, with the technical names}
+  \app{metrics}{confusion}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.37\textwidth}
+      \begin{tikzpicture}[x=1cm,y=1cm]
+        \path[use as bounding box] (0,0.1) rectangle (5.4,-4.25);
+        \node[anchor=base,inner sep=0pt,font=\scriptsize\bfseries,text=cGray] at (2.35,-0.2) {says: stays};
+        \node[anchor=base,inner sep=0pt,font=\scriptsize\bfseries,text=cGray] at (4.35,-0.2) {says: leaves};
+        \node[rotate=90,inner sep=0pt,font=\scriptsize\bfseries,text=cGray] at (0.95,-1.3) {stayed};
+        \node[rotate=90,inner sep=0pt,font=\scriptsize\bfseries,text=cGray] at (0.95,-3.25) {left};
+        \foreach \x/\y/\c/\n/\t in {1.4/-0.4/cGreen/76/true negative (TN),3.4/-0.4/cOrange/8/false positive (FP),1.4/-2.35/cRed/11/false negative (FN),3.4/-2.35/cGreen/25/true positive (TP)}{
+          \fill[\c!13,rounded corners=4pt] (\x,\y) rectangle ++(1.9,-1.85);
+          \node[inner sep=0pt,font=\Large\bfseries,text=\c] at (\x+0.95,\y-0.65) {\n};
+          \node[inner sep=0pt,font=\scriptsize,align=center,text width=1.6cm] at (\x+0.95,\y-1.33) {\t};}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.75}
+      \begin{tabularx}{\textwidth}{@{}L{1.7cm}Yr@{}}
+        \toprule
+        \textbf{Measure} & \textbf{Calculation} & \textbf{Value} \\
+        \midrule
+        Accuracy & $(76+25)\,/\,120$ & 0.842 \\
+        Precision & $25\,/\,(25+8)$ & 0.758 \\
+        Recall & $25\,/\,(25+11)$ & 0.694 \\
+        F1 score & $2\cdot\dfrac{0.758\cdot0.694}{0.758+0.694}$ & 0.725 \\[4pt]
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+  \takeaway{``Positive'' does not mean good. It means: this is what we are looking for.}
+  \source{Notebook 18, sections 3 and 4}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Go through the four lines and let the students point to the fields that are used. Precision uses the right column, recall the bottom row.\par
+  \textbf{Question for the room:} ``Which value would change if the model raised no alarm at all?'' Recall would be 0, and accuracy would still be 0.70.\par
+  \textbf{Good to know:} F1 is the harmonic mean. It is close to the smaller of the two values, so a model cannot hide a very bad recall behind a perfect precision.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One curve instead of one line}{Every point on a curve is one possible threshold. Logistic regression, 120 test customers}
+  \app{curves}{precrec}
+  \begin{canvas}{4.35}
+    % ROC
+    \begin{scope}[shift={(1.0,-3.6)},x=4.2cm,y=3.2cm]
+      \draw[axis] (0,0) -- (1.06,0); \draw[axis] (0,0) -- (0,1.08); \ticks
+      \draw[cGray!70,dashed] (0,0) -- (1,1);
+      \draw[cOrange,line width=1.8pt] plot coordinates {(0,0)(0,0.333)(0.012,0.333)(0.012,0.417)(0.024,0.417)(0.024,0.472)(0.095,0.472)(0.095,0.722)(0.107,0.722)(0.107,0.75)(0.119,0.75)(0.119,0.778)(0.131,0.778)(0.131,0.806)(0.202,0.806)(0.202,0.833)(0.214,0.833)(0.214,0.917)(0.262,0.917)(0.262,0.944)(0.321,0.944)(0.321,0.972)(0.56,0.972)(0.56,1)(1,1)};
+      \fill[cNavy] (0.095,0.694) circle (2.4pt); \node[anchor=west,font=\scriptsize,inner sep=5pt] at (0.095,0.66) {threshold 0.5};
+      \node[anchor=base,inner sep=0pt,font=\scriptsize,text=cGray] at (0.72,0.3) {guessing};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.5,-0.2) {share of false alarms};
+      \node[rotate=90,anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.155,0.5) {share found (recall)};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (0.04,1.1) {ROC curve: AUC 0.909};
+    \end{scope}
+    % PR
+    \begin{scope}[shift={(6.6,-3.6)},x=4.2cm,y=3.2cm]
+      \draw[axis] (0,0) -- (1.06,0); \draw[axis] (0,0) -- (0,1.08); \ticks
+      \draw[cGray!70,dashed] (0,0.3) -- (1,0.3);
+      \draw[cPurple,line width=1.8pt] plot coordinates {(0,1)(0.333,1)(0.417,0.938)(0.472,0.85)(0.472,0.708)(0.556,0.714)(0.667,0.75)(0.75,0.75)(0.806,0.725)(0.806,0.659)(0.833,0.625)(0.917,0.635)(0.944,0.607)(0.944,0.567)(0.972,0.547)(0.972,0.438)(1,0.429)(1,0.3)};
+      \fill[cNavy] (0.694,0.758) circle (2.4pt);
+      \node[anchor=base,inner sep=0pt,font=\scriptsize,text=cGray] at (0.4,0.2) {guessing: 0.30};
+      \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.5,-0.2) {recall};
+      \node[rotate=90,anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.155,0.5) {precision};
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (0.04,1.1) {Precision and recall: AP 0.821};
+    \end{scope}
+    \node[anchor=north west,inner sep=0pt,align=left,text width=2.95cm,font=\footnotesize] at (11.75,-0.1) {\raggedright
+      \textbf{\color{cOrange}ROC} compares models when both groups are of similar size.\par\vspace{7pt}
+      \textbf{\color{cPurple}Precision and recall} is better for rare events such as fraud.\par\vspace{7pt}
+      \textbf{Random forest:}\\ AUC 0.892, AP 0.759, a little worse here.};
+  \end{canvas}
+  \takeaway{The curves compare models. They do not tell you which threshold to use. Costs do (\applink{costcurve}).}
+  \source{Notebook 18, section 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} If you lower the threshold, you move to the right on the left-hand curve: you find more leavers and raise more false alarms. A good model has a curve close to the upper left corner. The area under the curve (AUC) sums this up in one number.\par
+  \textbf{Question for the room:} ``What does an AUC of 0.5 mean?'' The model is as good as a coin. This is the dashed line.\par
+  \textbf{Good to know:} AP is the average precision, the usual summary of the right-hand curve. Its dashed line is the share of leavers, here 30 per cent. For fraud it could be 0.1 per cent, and then the right-hand curve shows much better how hard the task is.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Finding the cheapest threshold}{Suppose a missed customer costs 200 dollars and a false alarm 5 dollars}
+  \app{costcurve}{threshold}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.545\textwidth}
+      \begin{tikzpicture}[x=6.9cm,y=0.000137cm]
+        \path[use as bounding box] (-0.125,-5000) rectangle (1.03,31500);
+        \draw[axis] (0,0) -- (1.02,0); \draw[axis] (0,0) -- (0,31000);
+        \foreach \v/\l in {10000/10{,}000,20000/20{,}000}{\draw[cLine,line width=0.5pt] (0,\v) -- (1,\v);\node[anchor=east,inner sep=0pt,font=\scriptsize,text=cGray] at (-0.015,\v) {\l};}
+        \draw[cOrange,line width=2pt,line join=round] plot coordinates {(0.01,1765)(0.02,1675)(0.03,1755)(0.05,1795)(0.08,2005)(0.15,3675)(0.22,4920)(0.29,6615)(0.36,7110)(0.43,9280)(0.5,11615)(0.57,14525)(0.64,16495)(0.71,19270)(0.78,22040)(0.85,25610)(0.92,27405)(0.99,28800)};
+        \draw[cGreen,line width=0.7pt] (0.04,12300) -- (0.022,3000);
+        \fill[cGreen] (0.02,1675) circle (3pt);
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize\bfseries,text=cGreen] at (0.02,13000) {lowest point: 0.02};
+        \fill[cNavy] (0.5,11615) circle (2.6pt); \node[anchor=west,inner sep=2pt,font=\footnotesize,fill=white] at (0.525,11000) {the usual 0.5};
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.5,-4900) {threshold: alarm from this probability on};
+        \foreach \v in {0,0.25,0.5,0.75,1}{\draw[cGray!70,line width=0.6pt] (\v,0) -- ++(0,-2pt);\node[anchor=north,inner sep=3.5pt,font=\scriptsize,text=cGray] at (\v,0) {\v};}
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (0.02,29000) {total cost in dollars};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.425\textwidth}
+      \begin{infobox}[\strut The rule behind it]
+        \footnotesize best threshold $= \dfrac{\text{false alarm}}{\text{false alarm}+\text{miss}}$\\[5pt] $5\,/\,(5+200) \approx 0.02$\\[4pt]
+        It holds if the probabilities are right~(\applink{calibration}).
+      \end{infobox}
+      \begin{warnbox}[\strut Look twice]
+        \footnotesize Calling \emph{all} 480 training customers costs \$1,670, about as much as the best threshold (\$1,675). With calls this cheap, almost everybody gets one.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \takeaway{Choose with the training data, then test once: the cost falls from \$2,240 to \$355.}
+  \source{Notebook 18, section 5. The curve shows the 480 training customers}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The curve shows what each threshold would have cost with the 480 training customers. Every customer gets the probability from a round in which the model had not seen them. The curve is lowest at 2 per cent. The formula on the right gives the same value without any curve.\par
+  \textbf{Question for the room:} ``What happens to the best threshold if a call costs 50 dollars instead of 5?'' 50 divided by 250 is 0.20. The more a false alarm costs, the later you raise the alarm.\par
+  \textbf{The orange box is worth a minute:} 334 of the 480 training customers stayed. Calling everybody costs 334 times 5, that is 1,670 dollars, and nobody is missed. So with these prices the model saves almost nothing in the training data. A model pays off when the action is expensive, and when not every call succeeds. Notebook 18 checks the second point.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Can you trust the probability?}{Calibration: of all customers with ``70\,\%'', do about 70 in 100 really leave?}
+  \app{calibration}{threshold}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}[x=4.7cm,y=3.6cm]
+        \path[use as bounding box] (-0.225,-0.21) rectangle (1.12,1.09);
+        \draw[axis] (0,0) -- (1.06,0); \draw[axis] (0,0) -- (0,1.07); \ticks
+        \draw[cGray!70,dashed,line width=0.9pt] (0,0) -- (1,1);
+        \draw[cOrange,line width=1.8pt] plot coordinates {(0.02,0)(0.10,0.04)(0.27,0.21)(0.46,0.54)(0.76,0.71)};
+        \foreach \x/\y in {0.02/0,0.10/0.04,0.27/0.21,0.46/0.54,0.76/0.71}{\fill[cOrange] (\x,\y) circle (2.6pt);}
+        \node[anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (0.5,-0.19) {the model says};
+        \node[rotate=90,anchor=base,inner sep=0pt,font=\footnotesize,text=cGray] at (-0.15,0.5) {really left};
+        \node[rotate=39,anchor=base,inner sep=0pt,font=\scriptsize,text=cGray] at (0.86,0.92) {perfect};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \begin{keybox}[\strut How to read it]
+        \footnotesize The customers are sorted into five groups by their predicted risk. If the points lie on the dashed line, the probabilities are right.
+      \end{keybox}
+      \begin{warnbox}[\strut When it matters]
+        \footnotesize For a ranking (``call the top 20''), the order is enough. For a calculation with costs, the probability itself must be right.
+      \end{warnbox}
+      \vspace{4pt}
+      {\footnotesize\textbf{Brier score}: the average squared distance between probability and result. Lower is better: logistic regression 0.113, random forest 0.124.\par}
+    \end{column}
+  \end{columns}
+  \takeaway{A wrong scale can be repaired, in scikit-learn with \cmd{CalibratedClassifierCV}.}
+  \source{Notebook 18, section 7. The picture is drawn with five groups of 24 test customers instead of ten}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Take the last point: for these 24 customers the model says 76 per cent on average, and 71 per cent really left. That is close. Each point has only 24 customers, so small distances mean nothing. The notebook uses ten groups with 12 customers each.\par
+  \textbf{Question for the room:} ``A weather app says 80 per cent rain. How would you check the app?'' Collect all days with this forecast and count how often it rained.\par
+  \textbf{Good to know:} repairing the random forest lowers its Brier score only from 0.124 to 0.122. With 120 customers this is within the noise.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Cross-validation and tuning}{How to choose the settings of a model without touching the test data}
+  \app{tuning}{cv}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.475\textwidth}
+      \begin{card}[cOrange]{\faSync*\ \ Three rules for honest cross-validation}[equal height group=tune]
+        \footnotesize
+        \iconitem{\color{cOrange}\bfseries 1}{Keep the share of leavers equal in every part (\cmd{StratifiedKFold}).}\vspace{3pt}
+        \iconitem{\color{cOrange}\bfseries 2}{Test the whole pipeline, not only the model.}\vspace{3pt}
+        \iconitem{\color{cOrange}\bfseries 3}{Report average and spread: 0.864 \textpm\ 0.010.}
+      \end{card}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \begin{card}[cBlue]{\faSlidersH\ \ Two kinds of knobs}[equal height group=tune]
+        \footnotesize
+        \textbf{Parameters} are learned by \cmd{fit}, for example the weight of a column.\par\vspace{4pt}
+        \textbf{Hyperparameters} are chosen by you before the training, for example how deep a tree may grow or how many trees a forest has.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vspace{7pt}
+  {\small\bfseries\color{cNavy} Grid search: try all combinations and keep the best\par}\vspace{3pt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}L{4.6cm}Y@{}}
+    \toprule
+    Tried for the regression forest & depth 4, 8 or 16 with 100, 200 or 300 trees, 3 rounds each: 27 trainings \\
+    Best setting & depth 8 with 300 trees, but depth 16 is practically equal \\
+    Result on the test data ($R^2$) & 0.753 after tuning, 0.751 before \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{Tuning helps a little. Better data usually helps more.}
+  \source{Notebook 17, sections 4.6 and 4.7, and Notebook 18, section 8}
+  \note{\textbf{About 3 minutes, only if somebody asks.} A grid search is a simple loop: for every combination of settings, do a cross-validation on the training data and remember the average. In scikit-learn the class is \texttt{GridSearchCV}.\par
+  \textbf{The one point:} the test data plays no role in this. It is used once, at the very end.\par
+  \textbf{Question for the room:} ``The best value lies at the edge of what we tried. What do you do?'' Make the grid larger and search again, unless the scores are already flat, as here with the number of trees.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faTable}{Better data}{encoding, scaling, leakage, pipeline code}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three ways to turn a category into numbers}{Example: the plan of a customer}
+  \app{encoding}{encode}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}L{5.4cm}YY@{}}
+    \toprule
+    \textbf{Method} & \textbf{Premium becomes} & \textbf{Good for} & \textbf{Bad for} \\
+    \midrule
+    One-hot encoding & \cmd{0 0 1 0}\enspace one column per plan & few categories without an order & hundreds of categories \\
+    Ordinal encoding & \cmd{2}\enspace because Free is 0 and Standard is 1 & a real order: small, medium, large & regions, colours, names \\
+    Target encoding & \cmd{0.228}\enspace the share of leavers in this plan & many categories and a lot of data & small data: the answer leaks in \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{enc}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut If in doubt]
+        \footnotesize Take one-hot encoding. It invents no order and works with every model.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut The danger of target encoding]
+        \footnotesize With a \emph{random} ID of 200 values, sloppy encoding lifts the score from 0.53 to 0.85, out of nothing.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 19, section 2. Scores are ROC AUC, 0.5 is guessing}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Go through the second column: the same word turns into three different things.\par
+  \textbf{Question for the room:} ``Which method for the postcode?'' There are thousands of values and no order. One-hot gives thousands of columns. Better: the region, the distance to the next branch, or careful target encoding.\par
+  \textbf{Good to know:} \texttt{TargetEncoder} in scikit-learn calculates the value for each row without using the answer of this row. This removes most of the danger.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which models need scaling?}{Rule of thumb: everything that measures distances or learns step by step}
+  \app{scalingtable}{scaling}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{6.6cm}cY@{}}
+    \toprule
+    \textbf{Model} & \textbf{Scaling?} & \textbf{Why} \\
+    \midrule
+    Nearest neighbours, support vector machines, PCA & \yesmark & Large columns dominate the distance. \\
+    Logistic regression, neural networks & \yesmark & They learn faster, and all weights are treated alike. \\
+    Decision tree, random forest, gradient boosting & \nomark & They only ask ``more or less than this value?''. \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{sca}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut What StandardScaler does]
+        \footnotesize $z = \dfrac{\text{value} - \text{average}}{\text{standard deviation}}$\\[5pt] The result says how unusual a value is. 0 is the average, and most values lie between \minus2 and 2.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Only from the training data]
+        \footnotesize In the example of Notebook 19, the average is 10.4 for the training data. With the test data it would be 19.2. The scaler would have seen the exam.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 19, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A logistic regression can balance a large column with a small weight. Its score hardly changes with scaling (0.831 and 0.830), but it needs only 7 rounds of calculation instead of 62.\par
+  \textbf{Question for the room:} ``Which columns of our customers have very different scales?'' Revenue (80 to 5,100) and tickets (0 to 9).\par
+  \textbf{Good to know:} \texttt{MinMaxScaler} squeezes a column into the range from 0 to 1. It is common for pictures, where the limits are known.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Three ways the answer leaks in}{And a checklist against it}
+  \app{leaktypes}{leakage}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.317\textwidth}
+      \begin{card}[cRed]{\faUserSecret\ \ The answer in disguise}[equal height group=leak]
+        \footnotesize ``Has called to cancel'' predicts the cancellation perfectly, because it is almost the same thing.
+      \end{card}
+    \end{column}
+    \begin{column}{0.317\textwidth}
+      \begin{card}[cOrange]{\faClock\ \ A look into the future}[equal height group=leak]
+        \footnotesize ``Total revenue'' also contains payments that came after the day on which we predict.
+      \end{card}
+    \end{column}
+    \begin{column}{0.317\textwidth}
+      \begin{card}[cPurple]{\faCalculator\ \ Averages of everything}[equal height group=leak]
+        \footnotesize ``Average revenue of this plan'' was calculated with the test customers.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \vspace{11pt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.475\textwidth}
+      {\small\bfseries\color{cNavy}\strut Three questions for every column\par}\vspace{4pt}
+      \small
+      \iconitem{\color{cTeal}\faCheckSquare}{Was it known \textbf{before} the event?}\vspace{3pt}
+      \iconitem{\color{cTeal}\faCheckSquare}{Does it use only the training data?}\vspace{3pt}
+      \iconitem{\color{cTeal}\faCheckSquare}{Is it suspiciously close to the answer?}
+    \end{column}
+    \begin{column}{0.475\textwidth}
+      \begin{badbox}[\strut The leak of Notebook 19 in numbers]
+        \footnotesize
+        \begin{tabular}{@{}l@{\hspace{10pt}}r@{\hspace{10pt}}r@{}}
+          & accuracy & correlation \\
+          months as a customer & & \minus0.138 \\
+          total engagement & & \minus0.980 \\
+          all honest columns & 0.717 & \\
+          with the leaky column & \textbf{1.000} &
+        \end{tabular}
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \takeaway{A column that lifts the score by ten points or more is guilty until proven innocent.}
+  \source{Notebook 19, section 6}
+  \note{\textbf{About 3 minutes, only if somebody asks.} The first kind is easy to see, the second is the most frequent one in companies, and the third is the most hidden one.\par
+  \textbf{Question for the room:} ``We add the date of the last login, and the accuracy rises by seven to eight points. A leak?'' No. The date is known before the cancellation, and the model still makes mistakes. A useful column helps. A leaky one makes the problem disappear.\par
+  \textbf{Good to know:} a correlation of \minus0.98 with the target is a clear warning. Real single columns are far below that.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The complete pipeline without leaks}{The end of Notebook 19. Everything that learns is inside the pipeline.}
+  \app{pipelinecode}{pipeline}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+prep = ColumnTransformer([
+    ("num", StandardScaler(), NUM_FEATURES),
+    ("cat", OneHotEncoder(handle_unknown="ignore"),
+            CAT_FEATURES),
+])
+pipe = Pipeline([
+    ("prep",  prep),
+    ("model", LogisticRegression(max_iter=1000)),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True,
+                     random_state=42)
+scores = cross_val_score(pipe, dfx, dfx["churned"],
+                         cv=cv, scoring="roc_auc")
+print(scores.mean(), scores.std())     # 0.834  0.042
+pipe.fit(dfx, dfx["churned"])          # ready for use
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{keybox}[\strut What happens in each round]
+        \footnotesize The scaler and the encoder learn from four parts and are only \emph{applied} to the fifth.
+      \end{keybox}
+      \begin{infobox}[\strut Outside of the pipeline]
+        \footnotesize Dates and ratios use only their own row, so they do not leak. Calculate them again for every new customer.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{First test it, then fit it once on all data. After that \cmd{pipe.predict\_proba(new)} works.}
+  \source{Notebook 19, section 8, slightly shortened. The last line is added}
+  \note{\textbf{About 2 minutes, only if somebody asks.} \texttt{ColumnTransformer} sends the numeric columns and the categories to different steps, side by side. \texttt{Pipeline} puts the model behind them.\par
+  \textbf{The one point:} \texttt{cross\_val\_score} gets the whole pipeline. If you scale first and then cross-validate only the model, the test parts have already been seen. It works with copies of the pipeline, so \texttt{pipe} itself is still empty afterwards. That is why the last line is needed.\par
+  \textbf{Good to know:} the finished pipeline can be saved with one command (\texttt{joblib.dump}). Module 9 shows how it gets into an app.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{More columns are not always better}{Two experiments from Notebook 19}
+  \app{morefeatures}{pipeline}
+  \begin{canvas}{3.75}
+    \foreach \x/\t/\s/\a/\va/\b/\vb/\ca/\cb in {%
+      0/{Add 20 columns of pure noise}/{accuracy on a separate small table}/{5 useful columns}/0.833/{the same + 20 noise}/0.797/cTeal/cRed,
+      7.5/{Add six calculated columns}/{ROC AUC on the customer table}/{raw columns only}/0.846/{with new columns}/0.834/cTeal/cOrange}{
+      \fill[cGrayL,rounded corners=6pt] (\x,0) rectangle ++(7.2,-3.65);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+0.35,-0.6) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+0.35,-1.0) {\s};
+      \foreach \y/\l/\v/\c in {-1.35/\a/\va/\ca,-2.5/\b/\vb/\cb}{
+        \fill[\c,rounded corners=3pt] (\x+0.35,\y) rectangle ++(6.5*\v,-0.85);
+        \node[anchor=base west,inner sep=0pt,text=white,font=\small] at (\x+0.55,\y-0.52) {\l};
+        \node[anchor=base east,inner sep=0pt,text=white,font=\normalsize\bfseries] at (\x+0.2+6.5*\v,\y-0.53) {\v};}}
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{more}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Why more can hurt]
+        \footnotesize Every useless column is a chance to learn something by heart. The score on new cases can fall.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut What to do]
+        \footnotesize Always score the raw columns first. Keep a new column only if it improves the cross-validation.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 19, sections 7 and 8, both with cross-validation}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Left: 20 columns of random numbers lower the accuracy by almost four points. Right: the columns that we built with care do not help on this data. Both differences are small compared with the spread of the five rounds (about 0.04 on the right), so the honest statement is ``no improvement''.\par
+  \textbf{Why this is good news for the lecture:} it is a real result. Ideas for features have to be tested, not believed.\par
+  \textbf{Question for the room:} ``Why did the last login help so much, and the weekend of the sign-up did not?'' The first one has to do with leaving, the second one does not.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{further topics, glossary, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to go from here}{Five optional notebooks of this module, and the modules that build on it}
+  \app{further}{notebooks}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\textwidth}{@{}L{1.5cm}L{3.9cm}Yr@{}}
+    \toprule
+    \textbf{Where} & \textbf{Topic} & \textbf{What it adds} & \textbf{Time} \\
+    \midrule
+    A1 to A3 & Neural networks with PyTorch & training loop, pictures and sequences, fine-tuning & 60 to 90 min each \\
+    A4 & TabPFN & a trained model that reads your table as context & 45 to 60 min \\
+    A5 & Conformal prediction & ranges that hold in about 90 of 100 cases & 60 to 75 min \\
+    \midrule
+    Module 6 & Deep learning & neural networks, step by step & Notebooks 20 to 22 \\
+    Module 7 & Industry applications & churn, fraud, recommendations, demand & Notebooks 23 to 26 \\
+    Module 13 & Production & from the notebook to a program that runs every day & Notebooks 45 and 46 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{First finish Notebooks 17 to 19. All further topics use their ideas.}
+  \note{\textbf{About 1 minute, only if somebody asks.} The five notebooks A1 to A5 are reference material for students who want more. Module 6 is the better way into neural networks, because it goes slowly and has exercises.\par
+  \textbf{A tip for projects:} Notebook A5 is short and very useful in companies. Instead of ``the parcel takes 3 days'' the model says ``between 2 and 5 days'', and such intervals are right in about 90 per cent of the cases.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Accuracy}{Share of all predictions that are correct.}{\applink{metrics}}}
+          {\term{Overfitting}{The model learns the training cases by heart.}{\applink{tuning}}}
+  \vfill
+  \pairrow{\term{Baseline}{The simplest guess. Every model must beat it.}{\applink{classifiers}}}
+          {\term{Pipeline}{Preparation and model in one object.}{\applink{pipelinecode}}}
+  \vfill
+  \pairrow{\term{Classification}{Predicting a category, for example leaves or stays.}{\applink{classifiers}}}
+          {\term{Precision}{Share of the alarms that are right.}{\applink{metrics}}}
+  \vfill
+  \pairrow{\term{Cross-validation}{Several tests with changing parts of the data.}{\applink{tuning}}}
+          {\term{Recall}{Share of the cases we look for that are found.}{\applink{metrics}}}
+  \vfill
+  \pairrow{\term{Feature}{A column that the model may use.}{\applink{steps}}}
+          {\term{Regression}{Predicting a number.}{\applink{regression}}}
+  \vfill
+  \pairrow{\term{Leakage}{The data contains the answer by accident.}{\applink{leaktypes}}}
+          {\term{Target}{The column that we want to predict.}{\applink{steps}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} precision and recall. Precision starts from the alarms, recall starts from the customers who really left.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{selftest}{remember}
+  \footnotesize
+  \pairrow{\question{1}{What does the computer get in machine learning that it does not get in a classic program?}}
+          {\question{5}{Precision is 90 per cent, recall is 20 per cent. Describe this model in one sentence.}}
+  \pairline
+  \pairrow{\question{2}{``How many parcels arrive tomorrow?'' Is this classification or regression?}}
+          {\question{6}{A model has 100 per cent on the training data and 60 per cent on the test data. What has happened?}}
+  \pairline
+  \pairrow{\question{3}{Why do we lock away 20 per cent of the data at the beginning?}}
+          {\question{7}{We predict late payments. Is ``number of reminders sent'' a good column?}}
+  \pairline
+  \pairrow{\question{4}{A fraud model has an accuracy of 99.9 per cent. What do you ask first?}}
+          {\question{8}{Why does the scaler belong inside the pipeline?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason and an example. ``Overfitting, because the gap between the two scores is 40 points'' is better than ``overfitting''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{The known answers of past cases. It finds the rule itself.}{\applink{steps}}}
+          {\answer{5}{Its alarms are almost always right, but it overlooks most of the cases.}{\applink{metrics}}}
+  \pairline
+  \pairrow{\answer{2}{Regression, because the answer is a number.}{\applink{regression}}}
+          {\answer{6}{Overfitting. The model has learned the training cases by heart.}{\applink{tuning}}}
+  \pairline
+  \pairrow{\answer{3}{To find out how the model does with cases that it has never seen.}{\applink{steps}}}
+          {\answer{7}{No, it is a leak. Reminders are sent only when the payment is already late.}{\applink{leaktypes}}}
+  \pairline
+  \pairrow{\answer{4}{How good is a program that never raises an alarm? And how many frauds were found?}{\applink{metrics}}}
+          {\answer{8}{Otherwise it learns the average from the test data too, and the test is no longer honest.}{\applink{pipelinecode}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 7 is the best one for a discussion.} It depends on the day of the prediction. Reminders for \emph{earlier} invoices are a very good column. Reminders for \emph{this} invoice are a leak.\par
+  \textbf{A follow-up to question 5:} ``When would you accept such a model?'' When every alarm is expensive, for example when the police comes.}
+\end{frame}
+
+\end{document}

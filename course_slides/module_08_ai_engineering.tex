@@ -1,0 +1,1266 @@
+\documentclass[aspectratio=169,11pt,usepdftitle=false]{beamer}
+%\def\WITHNOTES{}   % <- uncomment for slides + speaker notes on second screen
+% ============================================================
+% AI Engineering -- lecture deck for Module 8 (folder 08_ai_engineering)
+% Prof. Dr. C. Weisser, Bielefeld School of Business, HSBI
+% ------------------------------------------------------------
+% LECTURE: a broad introduction, one idea per slide. APPENDIX (A-D): the details, same order.
+% All numbers come from Notebooks 27 to 32 and the appendix notebooks A1 to A3 (synthetic data; most
+% answers come from the offline mock model of the course, and the slides say so).
+% Look and commands: aida_style.sty (keep it in this folder). Compile three times.
+% ============================================================
+\usepackage{aida_style}
+
+% ---------- Deck-specific helpers ----------------------------
+\tikzset{
+  axis/.style={cGray!70,line width=0.8pt,-{Stealth[length=5pt]}},
+  tick/.style={cGray!70,line width=0.6pt},
+  ticklab/.style={inner sep=0pt,font=\footnotesize,text=cGray},
+  word/.style={rounded corners=3pt,minimum height=0.6cm,inner xsep=5pt,inner ysep=0pt,font=\normalsize,anchor=west,one},
+  bubble/.style={rounded corners=7pt,align=left,inner sep=8pt,font=\normalsize,text=cInk},
+  stamp/.style={draw=#1,line width=1.8pt,rounded corners=3pt,text=#1,font=\large\bfseries,inner xsep=8pt,inner ysep=5pt,fill=white},
+}
+% window of the chat with Helpa: \chatwindow{width}{height}
+\newcommand{\chatwindow}[2]{%
+  \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (#1,-#2);
+    \fill[cNavy!7] (0,0) rectangle (#1,-#2);\fill[cNavy] (0,0) rectangle (#1,-0.75);\end{scope}
+  \node[anchor=west,inner sep=0pt,text=white,font=\normalsize\bfseries] at (0.35,-0.375) {\strut\faHeadset\ \ Helpa, customer support};}
+
+\title[AI Engineering]{AI\\ Engineering}
+\subtitle{How a language model becomes\\ a reliable part of a program}
+\author{Prof.\ Dr.\ Christoph Weisser}
+\institute{AI-Driven Automation \textbullet\ Bielefeld School of Business, HSBI}
+\date{}
+\moduledeck{8}
+\hypersetup{pdfauthor={Prof. Dr. Christoph Weisser},pdftitle={AI Engineering (Module 8)},pdfsubject={Lecture slides for Module 8 of AI-Driven Automation, Bielefeld School of Business, HSBI},
+  pdfkeywords={large language models, prompts, structured output, retrieval, tools, evaluation},pdflang={en-GB}}
+
+% a line with a bold number in front and a hanging indent
+\newcommand{\numline}[2]{{\noindent\hangindent=1.4em\hangafter=1\makebox[1.4em][l]{\bfseries #1}#2\par}}
+% the answer under such a line, with the name of the tool in green
+\newcommand{\pickline}[2]{{\noindent\hspace*{1.4em}{\color{cGreen}\bfseries #1}#2\par}\vspace{5pt}}
+
+\begin{document}
+
+% ##################################################################
+%                            LECTURE
+% ##################################################################
+\partnote{\textbf{Before the students arrive:} open Notebook 28 in Colab in a second window, so that you can show the first cells at the end.\par
+\textbf{Time:} about 55 minutes with questions. The natural break is after slide \aidalecno{check}.\par
+\textbf{What the students need:} functions, dictionaries and JSON from Modules 1 to 3. Module 5 helps with the last part, but nobody needs it.\par
+\textbf{What this lecture does:} it shows what has to stand around a language model before a company can use it. The notebooks run offline with a mock, a small program that plays the model. Where a number comes from this mock, the slide says so. It is the result of a rehearsal, not of a real model.}
+\aidatitleslide
+
+% ------------------------------------------------------------------
+\begin{frame}{Helpa answers politely, fluently and wrongly}{Helpa is the AI support assistant of a small software company. A customer asks about the Pro plan.}
+  \slide{hook}
+  \begin{canvas}{4.75}
+    \chatwindow{8.7}{4.65}
+    \node[bubble,fill=white,anchor=north east] at (7.7,-1.0) {Does the Pro plan include\\ the CloudSync feature?};
+    \node[inner sep=0pt,text=cGray!80] at (8.18,-1.6) {\tileicon[17]{\faUser}};
+    \node[inner sep=0pt,text=cNavy] at (0.6,-2.88) {\tileicon[17]{\faRobot}};
+    \node[bubble,fill=cBlueL,anchor=north west] at (1.1,-2.45) {Yes, CloudSync is available on Pro.};
+    \node[stamp=cRed,rotate=5,anchor=center] at (5.6,-3.85) {This feature does not exist};
+    % 0 of the 10 help texts in Notebook 29, section 2, contain the word CloudSync (counted with code)
+    \fill[cBlue!9,rounded corners=6pt] (9.0,0) rectangle (14.7,-2.35);
+    \foreach \i in {0,...,9}{\node[inner sep=0pt,text=cBlue!55,font=\fontsize{13}{13}\selectfont] at (9.52+\i*0.517,-0.55) {\faFile*[regular]};}
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries,text=cBlue] at (9.35,-1.42) {0 of 10};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.35,-1.97) {help texts mention CloudSync};
+    \fill[cRed!8,rounded corners=6pt] (9.0,-2.6) rectangle (14.7,-4.65);
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries,text=cRed] at (9.35,-3.52) {\$19 a month};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.35,-4.07) {paid for a missing feature};
+  \end{canvas}
+  \punch{The answer \textbf{sounds right}. Nobody has checked whether it \textbf{is} right.}
+  \source{Dialogue: Notebook 27, section 9. Help texts and price: Notebook 29, section 2}
+  \note{\textbf{About 3 minutes.} Read the dialogue aloud. The question is normal, the answer is friendly and clear. Only one thing is wrong: the company has no feature called CloudSync. None of its ten help texts mentions it. Suppose the customer now buys the Pro plan.\par
+  \textbf{The point:} the model has not broken down. It did what it always does, and part~1 explains what that is.\par
+  \textbf{Question for the room:} ``Who has a problem now?'' First the customer, then the company, because an answer of the assistant counts as an answer of the company.\par
+  \textbf{Good to know:} the dialogue is an example, not a recorded customer. Many software products have a function with ``Sync'' in its name. So the invented answer sounds likely, and nobody notices.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Roadmap: from a text machine to a reliable assistant}
+  \slide{roadmap}
+  \begin{canvas}{4.65}
+    \partcard[cBlue]{0}{4.7}{1}{\faKeyboard}{What the model does}{it continues a text,\\ piece by piece}
+    \partcard[cOrange]{5.0}{4.7}{2}{\faCogs}{From chat to program}{clear orders, checks,\\ search and tools}
+    \partcard[cTeal]{10.0}{4.7}{3}{\faClipboardCheck}{Does it work?}{known answers, a judge,\\ and a log}
+    \laststrip{-3.55}{\color{cNavy}\faLaptopCode\ \ \color{cInk}\textbf{Then it is your turn:} six notebooks with a mock, a simple stand-in for the model}
+  \end{canvas}
+  \punch{The model is \textbf{one part} of the program. This lecture is about \textbf{everything around it}.}
+  \note{\textbf{About 1 minute.} Part~1 is short: what happens inside the model, as far as we need it. Part~2 is the main part: the program that we build around the model. Part~3 asks how we know that it works, and that it still works next month.\par
+  \textbf{Important for all results:} the notebooks use a mock model, a small program that follows key words. It needs no key and costs nothing. Its results show how a pattern works. They do not show how good a real model is.\par
+  \textbf{Good to know:} a second, longer deck of this course explains language models, retrieval and agents in depth. Appendix slide \aidaid{next} names it.}
+\end{frame}
+
+% ==================================================================
+\section{What the model does}
+\partnote{\textbf{This part: about 11 minutes.} It explains the wrong answer from the first slide. No mathematics is needed.\par
+\textbf{Start with a game:} say ``Good morning, ladies and'' and wait. The whole room says ``gentlemen''. Nobody looked it up. Everybody continued a familiar text. A language model does the same.\par
+\textbf{If time is short:} leave out slide \aidalecno{tokens}. The price of a question comes back on slide \aidalecno{change}.}
+\partslide[cBlue]{\faKeyboard}{It writes what is likely. It does not know what is true.}{%
+  \goal{Describe how a language model writes a sentence}%
+  \goal{Say what a token is and why you pay for it}%
+  \goal{Explain why a model invents facts}}
+
+% ------------------------------------------------------------------
+\begin{frame}{The model guesses the next word, again and again}{A toy model that knows only five words and an end sign}
+  \slide{nextword}\details{dial}
+  % probabilities calculated with the code of Notebook 27, section 4 (softmax of LOGIT_TABLE at temperature 1)
+  \begin{canvas}{4.75}
+    \node[word,fill=cGrayL] (t) at (0,-0.35) {the};
+    \node[word,draw=cBlue,dashed,line width=0.9pt,text=cBlue,font=\normalsize\bfseries,minimum width=1.1cm] at (1.05,-0.35) {?};
+    \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (2.45,-0.35) {\strut What comes after ``the''?};
+    \foreach \w/\v/\p [count=\i from 0] in {cat/89.2/89\,\%,mat/4.4/4\,\%,sat/2.7/3\,\%,on/2.0/2\,\%,the/1.6/2\,\%,end sign/0.1/0\,\%}{
+      \node[anchor=base east,inner sep=0pt,font=\normalsize] at (1.45,-1.22-\i*0.46) {\w};
+      \ifnum\i=0 \fill[cBlue] (1.65,-1.28-\i*0.46) rectangle ++(\v*0.042,0.33);\else \fill[cBlue!45] (1.65,-1.28-\i*0.46) rectangle ++(\v*0.042,0.33);\fi
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (1.8+\v*0.042,-1.22-\i*0.46) {\p};}
+    \draw[axis] (1.65,-3.75) -- (6.35,-3.75);
+    \foreach \v/\l in {0/0\,\%,50/50\,\%,100/100\,\%}{\draw[tick] (1.65+\v*0.042,-3.75) -- ++(0,-0.08);\node[ticklab,anchor=base] at (1.65+\v*0.042,-4.1) {\l};}
+    \node[ticklab,anchor=base] at (3.75,-4.52) {probability of being the next word};
+    % the growing sentence
+    \fill[cBlue!7,rounded corners=6pt] (7.4,0) rectangle (14.7,-4.6);
+    \foreach \y/\a/\b in {-0.55/{the}/cat,-1.42/{the cat}/sat,-2.29/{the cat sat}/on,-3.16/{the cat sat on}/mat}{
+      \node[word,fill=white] (o) at (7.75,\y) {\a};
+      \node[word,fill=cBlue,text=white,font=\normalsize\bfseries] at ($(o.east)+(0.12,0)$) {\b};}
+    \node[word,fill=white] (o) at (7.75,-4.03) {the cat sat on mat};
+    \node[word,fill=cBlue,text=white,font=\normalsize\bfseries] at ($(o.east)+(0.12,0)$) {end};
+    \foreach \y/\p in {-0.55/89\,\%,-1.42/92\,\%,-2.29/92\,\%,-3.16/93\,\%,-4.03/97\,\%}{\node[anchor=east,inner sep=0pt,font=\normalsize,text=cGray] at (14.4,\y) {\strut\p};}
+  \end{canvas}
+  \punch{It adds \textbf{one likely piece} and starts again. On the way, nobody checks the facts.}
+  \source{Notebook 27, section 4. The scores of the toy model are made up; a real model learns them from text}
+  \note{\textbf{About 3 minutes.} Start on the left. After the word ``the'', this little model gives every word that it knows a probability. ``cat'' gets 89 per cent. On the right, the word is added, and the same step starts again with the longer text, until the end sign comes.\par
+  \textbf{The point:} this loop is all that happens. A real model does the same with 100,000 to 200,000 pieces of text, and it looks at the whole text so far.\par
+  \textbf{Question for the room:} ``At which moment does the model check whether the sentence is true?'' At none.\par
+  \textbf{Good to know:} the program can also draw a less likely word by chance. That is why the same question can give two different answers, see appendix slide \aidaid{dial}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{What does one question cost?}{You pay by the token, a short piece of text. Example: 600 support tickets, about 400 words each.}
+  \slide{tokens}\details{tokencost}
+  \begin{canvas}{4.75}
+    % pieces of text (checked in the notebook with the tokenizer o200k_base)
+    \foreach \x/\n/\l in {0/2/{Chat,GPT},4.55/3/{B,iele,feld},9.6/4/{The,cat,sat,.}}{
+      \coordinate (p) at (\x,-0.42);
+      \foreach \w in \l {\node[word,fill=cBlue!14,anchor=west,minimum height=0.72cm,font=\large] (q) at (p) {\w};\coordinate (p) at ($(q.east)+(0.07,0)$);}
+      \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (\x,-1.28) {\n\ tokens};}
+    \draw[cLine,line width=0.7pt] (0,-1.62) -- (14.7,-1.62);
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (14.7,-2.03) {per question, only the text you send, at \$2 per million tokens};
+    % 600 x 400 / 0.75 = 320,000 tokens, 30 x 400 / 0.75 = 16,000 tokens, 2 dollars per million
+    \foreach \y/\c/\t/\k/\w/\p in {-2.2/cRed/Send all 600 tickets/320{,}000 tokens/7.4/\$0.64,-3.5/cGreen/Send the 30 that fit/16{,}000 tokens/0.37/\$0.03}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0,\y-0.42) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,\y-0.9) {\k};
+      \fill[\c!75,rounded corners=2pt] (4.55,\y-0.08) rectangle ++(\w,-0.95);
+      \node[anchor=base east,inner sep=0pt,font=\fontsize{23}{23}\selectfont\bfseries,text=\c] at (14.7,\y-0.78) {\p};}
+  \end{canvas}
+  \punch{You pay for what you \textbf{send} and for what you \textbf{get back}. Send what the question needs.}
+  \source{Notebook 27, section 2 and exercise 1. The bars show the number of tokens; the answer costs extra}
+  \note{\textbf{About 3 minutes.} A model does not read letters or words. It reads \emph{tokens}, short pieces of text. ``Bielefeld'' is three of them. In English, 1,000 tokens are about 750 words. German needs about 27 per cent more.\par
+  \textbf{The point:} the token is the unit on the invoice. 600 tickets are 320,000 tokens. At 2 dollars per million this is 64 cents, for every single question. With the 30 tickets that fit the question it is 3 cents.\par
+  \textbf{Question for the room:} ``Are 30 tickets always enough?'' No. ``What do customers say about the CSV export?'' needs a few. ``What are our top five complaints?'' needs all 600.\par
+  \textbf{Good to know:} many models first write a hidden draft. It is on the bill as well.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{If a fact is missing, it still writes a likely sentence}
+  \slide{gaps}\details{patterns}
+  \begin{canvas}{4.9}
+    \fill[cBlue!12,rounded corners=6pt] (0,0) rectangle (8.1,-2.35);
+    \node[inner sep=0pt,text=cBlue] at (1.05,-1.2) {\tileicon[30]{\faBook}};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (2.1,-0.98) {Public text};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (2.1,-1.55) {books, web pages, program code};
+    \fill[cOrange!12,rounded corners=6pt] (8.5,0) rectangle (14.7,-2.35);
+    \node[inner sep=0pt,text=cOrange] at (9.45,-1.2) {\tileicon[28]{\faCalendar*[regular]}};
+    \node[anchor=base west,inner sep=0pt,font=\large\bfseries] at (10.45,-0.98) {Too new};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize,text=cGray] at (10.45,-1.55) {last week's new price};
+    % time axis with the end of the training
+    \draw[axis,line width=1.4pt] (0,-2.8) -- (14.7,-2.8);
+    \draw[cInk,dashed,line width=1pt] (8.3,0.05) -- (8.3,-2.95);
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (8.05,-3.22) {may be in the training text};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (8.55,-3.22) {after the end of the training};
+    \fill[cRed!10,rounded corners=6pt] (0,-3.5) rectangle (14.7,-4.8);
+    \node[inner sep=0pt,text=cRed] at (1.05,-4.15) {\tileicon[24]{\faLock}};
+    \node[anchor=west,inner sep=0pt,font=\large\bfseries] at (2.1,-4.15) {\strut Never public};
+    \node[anchor=west,inner sep=0pt,font=\normalsize,text=cGray] at (5.35,-4.15) {\strut your features, contracts and customers};
+    \node[fill=cRed,text=white,rounded corners=3pt,font=\normalsize\bfseries,inner xsep=7pt,minimum height=0.68cm,anchor=east,one] at (14.35,-4.15) {CloudSync?};
+  \end{canvas}
+  \punch{What the model has never read, it can only \textbf{guess}. And a guess \textbf{looks like knowledge}.}
+  \source{Notebook 27, sections 9 and 10}
+  \note{\textbf{About 3 minutes.} On the left is the public text that the model was trained on. On the right is everything that happened after the training ended. At the bottom is everything that was never public. CloudSync is a question about the red area.\par
+  \textbf{The point:} a gap does not lead to silence. The loop from slide \aidalecno{nextword} always finds a next word.\par
+  \textbf{Words:} an invented answer is called a \emph{hallucination}. The end of the training is the \emph{knowledge cutoff}.\par
+  \textbf{Misconception:} ``But the chat app knows today's news.'' The app does, because it can search the web. The model that you call from your own program starts without this.\par
+  \textbf{Likely question:} ``Can we train the model on our data?'' See appendix slide \aidaid{patterns}.}
+\end{frame}
+
+% ==================================================================
+\section{From chat to program}
+\partnote{\textbf{This part: about 21 minutes. It is the heart of the lecture.} In a chat window a person reads every answer. In a program nobody does. Everything in this part replaces the person who would have noticed the mistake.\par
+\textbf{Start with a question:} ``You have a new colleague. He writes very well, knows nothing about our company, and never says that he does not know something. How do you work with him?'' The answers will be good: clear orders, a form to fill in, a second look, access to the files. These are the next six slides.\par
+\textbf{If time is short:} leave out slide \aidalecno{searchtest}.}
+\partslide[cOrange]{\faCogs}{The model writes. Your program stays in control.}{%
+  \goal{Write a prompt like a work order}%
+  \goal{Ask for fields and check them before you use them}%
+  \goal{Let the model look things up and use tools}}
+
+% ------------------------------------------------------------------
+\begin{frame}{A good prompt reads like a work order}
+  \slide{prompt}\details{patterns}
+  \begin{canvas}{4.9}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (14.7,-4.85);
+      \fill[cOrange!5] (0,0) rectangle (14.7,-4.85);
+      \fill[cOrange!14] (0,0) rectangle (2.5,-4.85);
+      \fill[cOrange!24] (0,-3.4) rectangle (14.7,-4.85);\end{scope}
+    \foreach \y in {-0.85,-1.7,-2.55}{\draw[white,line width=1.6pt] (0,\y) -- (14.7,\y);}
+    \foreach \y/\l/\t in {%
+      -0.52/Role/{You are Helpa, a friendly support agent.},
+      -1.37/Context/{The customer is on the Pro plan and wants to export data.},
+      -2.22/Task/{Draft a 2-paragraph reply with clear steps.},
+      -3.07/Format/{Use plain text. No greetings or sign-off.}}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange!85!black] at (0.35,\y) {\l};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (2.8,\y) {\t};}
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange!85!black] at (0.35,-3.98) {Constraints};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (2.8,-3.98) {Only describe features that exist.};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (2.8,-4.5) {If unsure, say you'll escalate to a human.};
+    \node[inner sep=0pt,text=cOrange!85!black] at (11.2,-4.12) {\tileicon[22]{\faRobot}};
+    \draw[barr,cOrange!85!black] (11.85,-4.12) -- (12.75,-4.12);
+    \node[inner sep=0pt,text=cOrange!85!black] at (13.3,-4.12) {\tileicon[22]{\faUser}};
+  \end{canvas}
+  \punch{The last line says what to do \textbf{when the model is not sure}.}
+  \source{Notebook 27, section 8, slightly shortened}
+  \note{\textbf{About 3 minutes.} Read the five lines aloud. Nothing here is a trick. A new colleague would need the same five pieces of information.\par
+  \textbf{The point:} most weak prompts leave out three of the five parts. The usual one is only the task: ``Write a reply to this customer.''\par
+  \textbf{Question for the room:} ``Does the last line solve the CloudSync problem?'' Only partly. The model is told to describe features that exist, but nobody has told it which ones exist. The missing piece comes on slide \aidalecno{lookup}.\par
+  \textbf{Good to know:} keep the prompt in one place in the program and give it a version. Four common patterns are on appendix slide \aidaid{patterns}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Ask for fields, not for prose}{One message from the inbox: what is the mood, and what is the topic?}
+  \slide{fields}\details{parsecode}
+  \begin{canvas}{4.75}
+    \node[inner sep=0pt,text=cGray!80] at (0.35,-0.42) {\tileicon[17]{\faUser}};
+    \node[bubble,fill=cGrayL,anchor=west,inner sep=7pt] at (0.85,-0.4) {My password reset link is broken and I can't log in. Please help!};
+    \fill[cGray!9,rounded corners=6pt] (0,-0.98) rectangle (14.7,-2.2);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cGray] at (0.35,-1.71) {Prose};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\itshape] at (2.1,-1.47) {``The customer sounds annoyed.};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\itshape] at (2.1,-1.95) {It is about the login.''};
+    \node[inner sep=0pt] at (9.45,-1.62) {\Large\nomark};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.95,-1.71) {fine to read, hard to count};
+    \fill[cOrange!10,rounded corners=6pt] (0,-2.38) rectangle (14.7,-4.7);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange] at (0.35,-3.45) {Fields};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-3.93) {as JSON};
+    \node[anchor=west,inner sep=0pt,align=left,font=\ttfamily\normalsize] at (2.1,-3.54) {\{"sentiment": \pystr{"negative"},\\[3pt] \ "topic": \pystr{"tech"}\}};
+    \draw[barr] (7.65,-3.54) -- (8.65,-3.54);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (9.2,-2.8) {topics of all ten messages:};
+    \foreach \t/\n [count=\i from 0] in {tech/3,other/3,billing/2,feature/2}{
+      \node[anchor=base east,inner sep=0pt,font=\small] at (10.4,-3.26-\i*0.4) {\t};
+      \fill[cOrange!80] (10.55,-3.32-\i*0.4) rectangle ++(\n*1.15,0.29);
+      \node[anchor=base west,inner sep=0pt,font=\small] at (10.68+\n*1.15,-3.26-\i*0.4) {\n};}
+  \end{canvas}
+  \punch{A program can \textbf{count, sort and forward} fields.}
+  \source{Notebook 28, sections 4 and 5, offline mock model. The prose is an example}
+  \note{\textbf{About 3 minutes.} The same message, two kinds of answer. The first one is good for a person. But nobody wants to read 10,000 polite summaries a month.\par
+  \textbf{The point:} the prompt asks for exactly two fields, and for each field it lists the allowed values. Then one line of code counts them, and the message goes to the right team.\par
+  \textbf{Words:} this way of writing fields and values is called \emph{JSON}. You met it in Module~1.\par
+  \textbf{Question for the room:} ``What do we lose?'' The tone and the details. So keep the original message next to the fields.\par
+  \textbf{Good to know:} sometimes a model adds extra text around the fields, and the program stops. The remedy is on appendix slide \aidaid{parsecode}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Check the fields before you use them}{New example: the model reads an invoice. Suppose it gets one digit of the total wrong.}
+  \slide{check}\details{invoicecheck}
+  \begin{canvas}{4.75}
+    \draw[cGray!45,line width=0.8pt,fill=white] (0.05,-0.05) -- (4.95,-0.05) -- (5.75,-0.85) -- (5.75,-4.65) -- (0.05,-4.65) -- cycle;
+    \draw[cGray!45,line width=0.8pt,fill=cGrayL] (4.95,-0.05) -- (4.95,-0.85) -- (5.75,-0.85) -- cycle;
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.4,-0.55) {Acme Cloud Solutions};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.4,-1.0) {Invoice INV-1042};
+    \foreach \t/\a [count=\i from 0] in {AWS hosting (April)/{1{,}240.00},CDN bandwidth/345.50,DDoS protection/99.00,Tax (7\,\%)/117.92}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.4,-1.7-\i*0.52) {\t};
+      \node[anchor=base east,inner sep=0pt,font=\normalsize] at (5.4,-1.7-\i*0.52) {\a};}
+    \draw[cGray,line width=0.7pt] (0.4,-3.52) -- (5.4,-3.52);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.4,-4.08) {TOTAL};
+    \node[anchor=base east,inner sep=0pt,font=\normalsize\bfseries] at (5.4,-4.08) {1{,}802.42};
+    \draw[barr] (5.95,-0.55) -- (6.85,-0.55);
+    \fill[cGrayL,rounded corners=5pt] (7.05,-0.05) rectangle (14.7,-1.05);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (7.35,-0.66) {The model returns};
+    \node[anchor=base east,inner sep=0pt,font=\ttfamily\normalsize] at (14.4,-0.66) {"total": 1{\color{cRed}\bfseries 7}02.42};
+    \foreach \y/\h/\c/\t/\s/\m/\r in {%
+      -1.3/1.5/cGreen/Is the form right?/{a number, not a text}/\faCheck/passes,
+      -3.05/1.6/cRed/Do the lines add up?/{1{,}684.50 plus 7\,\% is 1{,}802.42}/\faTimes/{ask a person}}{
+      \fill[\c!9,rounded corners=5pt] (7.05,\y) rectangle ++(7.65,-\h);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (7.35,\y-0.64) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (7.35,\y-1.15) {\s};
+      \node[inner sep=0pt,text=\c,font=\fontsize{17}{17}\selectfont] at (13.35,\y-0.5) {\m};
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=\c] at (13.35,\y-1.15) {\r};}
+  \end{canvas}
+  \punch{The \textbf{form} can be right and the \textbf{content} wrong. Check both.}
+  \source{Notebook 31, sections 3 and 6, exercise 4. Synthetic invoice in dollars}
+  \note{\textbf{About 3 minutes.} The invoice says 1,802.42. Suppose the model returns 1,702.42. The first check asks only for the form: is it a number? Yes, so the invoice passes, and we would pay the wrong amount.\par
+  \textbf{The point:} the second check uses what we know about invoices. The three lines make 1,684.50. With 7 per cent tax this is 1,802.42. The returned total does not fit, so a person looks at it.\par
+  \textbf{Question for the room:} ``What if we simply allow a difference of 10 per cent?'' Then this mistake passes: 100 dollars are only about 6 per cent.\par
+  \textbf{Good to know:} in the notebook all five invoices pass both checks. That proves only that the checks run, because the mock was written for these five.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Let it look things up before it answers}{How it works if the search finds the right text. The next slide tests the search.}
+  \slide{lookup}\details{chunking,stores}
+  \begin{canvas}{4.75}
+    \node[inner sep=0pt,text=cGray!80] at (0.35,-0.38) {\tileicon[17]{\faUser}};
+    \node[bubble,fill=cGrayL,anchor=west,inner sep=6pt] at (0.85,-0.36) {How can I end my plan?};
+    \begin{scope}[yshift=0.18cm]
+    \foreach \x/\w/\n/\t in {0/3.8/1/Search,4.6/4.6/2/Add the text,10.0/4.7/3/Answer}{
+      \fill[cOrange!9,rounded corners=6pt] (\x,-1.1) rectangle ++(\w,-3.75);
+      \node[circle,fill=cOrange,text=white,font=\normalsize\bfseries,minimum size=0.62cm,inner sep=0pt] at (\x+0.6,-1.63) {\n};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (\x+1.1,-1.74) {\t};}
+    \draw[barr] (3.9,-3.0) -- (4.52,-3.0);\draw[barr] (9.3,-3.0) -- (9.92,-3.0);
+    \foreach \i in {0,...,9}{
+      \pgfmathsetmacro{\px}{0.58+mod(\i,5)*0.66}\pgfmathsetmacro{\py}{-2.65-floor(\i/5)*0.8}
+      \ifnum\i=1 \node[inner sep=0pt,text=cOrange,font=\fontsize{23}{23}\selectfont] at (\px,\py) {\faFile*};
+      \else \node[inner sep=0pt,text=cGray!45,font=\fontsize{18}{18}\selectfont] at (\px,\py) {\faFile*[regular]};\fi}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.3,-4.45) {ten help texts, one fits};
+    \fill[white,rounded corners=4pt] (4.8,-2.2) rectangle (9.0,-3.78);
+    \node[anchor=north west,inner sep=0pt,align=left,font=\small] at (4.98,-2.34) {\strut To cancel, go to Settings {\scriptsize\faArrowRight}\\ \strut Billing and click\\ \strut `Cancel subscription'.};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=cOrange!85!black] at (4.9,-4.45) {``Use only this text.''};
+    \node[anchor=north west,inner sep=0pt,align=left,font=\normalsize] at (10.3,-2.24) {\strut You can end your plan\\ \strut under Settings {\footnotesize\faArrowRight}\ Billing,\\ \strut `Cancel subscription'.};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (10.3,-4.45) {\faLink\ \ billing.subscriptions};
+    \end{scope}
+  \end{canvas}
+  \punch{First \textbf{search}, then \textbf{write}. The technical name is \textbf{RAG}.}
+  \source{Notebook 29, sections 2, 9 and 10. The answer is an example. RAG: retrieval-augmented generation}
+  \note{\textbf{About 4 minutes. This is the most important pattern of the module.} The program searches the ten help texts. It copies the best one into the prompt, together with the rule ``Use only this text''. Only then does the model write. RAG means \emph{retrieval-augmented generation}. The line at the bottom right names the help text, so the customer can check the answer.\par
+  \textbf{The point:} the model does not have to remember our products. When the price changes, we change the help text.\par
+  \textbf{Question for the room:} ``What if the search brings the wrong text?'' Then the model writes a friendly answer to the wrong question. So the search needs its own test.\par
+  \textbf{Good to know:} the offline mock search in Notebook 29 brings the wrong texts for this question. The recorded real model brings the right one.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Does the search find the right text?}{14 questions, tested with three kinds of search. A full circle means: the right text came first.}
+  \slide{searchtest}\details{searchnumbers}
+  % hits question by question, calculated with the code of Notebook 29, section 7
+  \begin{canvas}{4.75}
+    \foreach \k in {2,3}{\fill[cGray!16,rounded corners=4pt] (3.96+\k*0.54,-0.3) rectangle ++(0.48,-3.1);}
+    \foreach \y/\t/\s/\n/\c/\miss in {%
+      -0.15/Same words/counts shared words/10/cGray/{2,3,6,7},
+      -1.35/Weighted words/rare words count more/11/cOrange/{2,3,5},
+      -2.55/Same meaning/a small AI model compares/14/cGreen/{0}}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=\c!90!black] at (0,\y-0.37) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,\y-0.82) {\s};
+      \foreach \k in {1,...,14}{
+        \def\hit{1}\foreach \m in \miss {\ifnum\m=\k \gdef\hit{0}\fi}
+        \ifnum\hit=1 \fill[\c] (4.2+\k*0.54,\y-0.5) circle (0.185);\else \draw[cRed,line width=1.2pt] (4.2+\k*0.54,\y-0.5) circle (0.17);\fi}
+      \node[anchor=base east,inner sep=0pt,font=\Large\bfseries,text=\c!90!black] at (14.7,\y-0.62) {\n\ of 14};}
+    \foreach \k/\y/\t in {3/-4.02/Can I stop the auto-renewal?,2/-4.55/How can I end my plan?}{
+      \draw[cGray!80,line width=0.9pt] (4.2+\k*0.54,-3.4) -- (4.2+\k*0.54,\y+0.09) -- ++(0.3,0);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (4.6+\k*0.54,\y) {\t};}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-4.02) {The help text says};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0,-4.5) {``cancel'' and ``renew''.};
+  \end{canvas}
+  \punch{Customers and documents use \textbf{different words}. Search by \textbf{meaning} bridges the gap.}
+  \source{Notebook 29, section 7. Third row: real model all-MiniLM-L6-v2, recorded in December 2026}
+  \note{\textbf{About 3 minutes.} Every column is one question with a known right help text. The first search counts shared words. The second one gives rare words more weight (its name is \emph{TF-IDF}). The third one is a small language model that compares the meaning.\par
+  \textbf{The point:} look at the second column. The customer says ``end my plan'', the help text says ``cancel subscription''. There is no word in common.\par
+  \textbf{Question for the room:} ``Is the third search perfect?'' No. 14 questions are a small test, and for an error code such as E1042 the search by words is better.\par
+  \textbf{Good to know:} the test has no question without a right text, such as CloudSync. A search always brings something. So we need a limit: if no text is similar enough, a person answers. More on \aidaid{searchnumbers}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The model asks. Your program acts}{New example, a table with monthly support numbers: ``What's the mean satisfaction for Chat?''}
+  \slide{tools}\details{toolcode,whenagent}
+  \begin{canvas}{4.75}
+    \fill[cBlue!9,rounded corners=6pt] (0,0) rectangle (14.7,-2.05);
+    \fill[cOrange!10,rounded corners=6pt] (0,-2.6) rectangle (14.7,-4.65);
+    \node[inner sep=0pt,text=cBlue] at (0.8,-0.75) {\tileicon[22]{\faRobot}};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.5,-0.88) {The model};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.5,-1.38) {writes text};
+    \node[inner sep=0pt,text=cOrange] at (0.8,-3.35) {\tileicon[22]{\faLaptopCode}};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.5,-3.48) {Your program};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.5,-3.98) {decides and acts};
+    \tikzset{act/.style={fill=white,rounded corners=4pt,minimum height=1.4cm,align=center,inner sep=3pt}}
+    \node[act,minimum width=5.1cm] (a) at (6.85,-1.03) {{\small\color{cGray}\strut ``Please run this tool:''}\\{\ttfamily\small\strut mean\_satisfaction("Chat")}};
+    \node[act,minimum width=3.2cm] (k) at (6.55,-3.63) {{\small\color{cGray}\strut checks the request}\\{\normalsize\bfseries\strut allowed?}};
+    \node[act,minimum width=3.2cm] (b) at (10.45,-3.63) {{\small\color{cGray}\strut runs the function}\\{\normalsize\bfseries\strut result: 3.91}};
+    \node[act,minimum width=3.3cm] (c) at (12.75,-1.03) {{\small\color{cGray}\strut writes the answer}\\{\normalsize\bfseries\strut 3.91 out of 5}};
+    \draw[barr] (6.55,-1.8) -- (6.55,-2.86);
+    \draw[barr] (8.22,-3.63) -- (8.78,-3.63);
+    \draw[barr] (12.12,-3.63) -- (13.3,-3.63) -- (13.3,-1.8);
+    \draw[barr,cOrange,dashed] (9.15,-2.88) -- (9.15,-1.8);
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cOrange!85!black] at (9.35,-2.42) {more to do?};
+  \end{canvas}
+  \punch{A \textbf{tool} is a function that the model may ask for. \textbf{Your program} decides and runs it.}
+  \source{Notebook 30, sections 1, 4 and 5. Synthetic data, offline mock model}
+  \note{\textbf{About 4 minutes.} Follow the arrows. The model can only write text. So it writes a request. Our program checks the request, runs the function and sends the result back as text. Now the model can write the answer. Satisfaction is a score from 1 to 5, here the average of twelve months.\par
+  \textbf{The point:} the number comes from our function, not from the model. And our program decides what is allowed.\par
+  \textbf{Words:} a model that repeats this loop until the task is done is called an \emph{agent}. The loop needs a limit, here five rounds.\par
+  \textbf{Question for the room:} ``Which tools need a person who confirms?'' Everything that changes something: send, pay, delete.\par
+  \textbf{Good to know:} a fixed calculation needs no agent, see \aidaid{whenagent}.}
+\end{frame}
+
+% ==================================================================
+\section{Does it work?}
+\partnote{\textbf{This part: about 16 minutes.} A demo always looks good, because we show what works. This part is about the other days.\par
+\textbf{Start with a question:} ``You have changed one sentence in the prompt. How do you find out whether Helpa is better now?'' Most people say: ``I try two or three questions.'' Then ask: ``And if there are 50,000 messages a day?''\par
+\textbf{The example changes once more:} we are back in the inbox of the software company. The program gives every message a mood and a topic.\par
+\textbf{If time is short:} leave out slide \aidalecno{judge}.}
+\partslide[cTeal]{\faClipboardCheck}{``It looks good'' is not a test result.}{%
+  \goal{Measure an AI feature with a small golden set}%
+  \goal{Explain why a judge needs a test of its own}%
+  \goal{Decide with numbers whether a change goes live}}
+
+% ------------------------------------------------------------------
+\begin{frame}{Collect messages with known answers, then count}{Twelve new messages, three of them shown. Every message gets a mood and a topic.}
+  \slide{golden}\details{metrics}
+  \begin{canvas}{4.75}
+    \begin{scope}\clip[rounded corners=6pt] (0,0) rectangle (14.7,-3.4);
+      \fill[cTeal!6] (0,0) rectangle (14.7,-3.4);\fill[cTeal] (0,0) rectangle (14.7,-0.85);
+      \fill[cRed!9] (0,-1.7) rectangle (14.7,-3.4);\end{scope}
+    \foreach \x/\t in {0.35/Message,8.1/Right answer,11.2/Program says}{\node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries,text=white] at (\x,-0.54) {\t};}
+    \foreach \m/\a/\b/\k [count=\i] in {%
+      Login is broken after the latest update./{negative, tech}/{negative, tech}/\yesmark,
+      The app crashed three times today \dots/{negative, tech}/{{\color{cRed}\bfseries neutral, other}}/\nomark,
+      Charged twice for my subscription last month./{negative, billing}/{{\color{cRed}\bfseries neutral}, billing}/\nomark}{
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (0.35,-0.54-\i*0.85) {\m};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (8.1,-0.54-\i*0.85) {\a};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize] at (11.2,-0.54-\i*0.85) {\b};
+      \node[anchor=base,inner sep=0pt,font=\normalsize] at (14.25,-0.54-\i*0.85) {\k};}
+    \foreach \k in {1,...,12}{\ifnum\k>8 \def\cc{cRed!70}\else\def\cc{cGreen}\fi
+      \fill[\cc,rounded corners=1.5pt] (0.35+\k*0.55-0.55,-3.95) rectangle ++(0.45,-0.45);}
+    \node[anchor=base west,inner sep=0pt,font=\Large\bfseries] at (7.3,-4.33) {8 of 12};
+    \node[anchor=base west,inner sep=0pt,font=\normalsize] at (9.25,-4.33) {have both labels right};
+  \end{canvas}
+  \punch{A \textbf{golden set} is a list with the right answers. Run it with \textbf{every change}.}
+  \source{Notebook 32, sections 2 and 3, offline mock model}
+  \note{\textbf{About 3 minutes.} People have read twelve messages and written down the right labels. Then the program labels the same messages, and we compare. The table shows three of them. For eight of the twelve, both labels are right.\par
+  \textbf{The point:} now we have a number that we can compare next week. Without the list we only have a feeling.\par
+  \textbf{Question for the room:} ``What is the right label for \emph{Everything works fine, no complaints}?'' Neutral or positive? The notebook says neutral. First people must agree on the rules.\par
+  \textbf{Good to know:} with twelve messages, one message is already 8 points. Start with 20 to 50, and add every real mistake that a user reports. The mock model is weak on purpose: it knows the key word ``crash'' but not ``crashed''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Who checks the judge?}{Free text has no single right answer. So a second model gives marks from 1 to 5.}
+  \slide{judge}\details{judgerules}
+  % marks calculated in Notebook 32, section 5 (cells 42 and 43); 4 and 5 count as good, 1 and 2 as bad
+  \begin{canvas}{4.75}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (5.2,-0.25) {five answers about the refund rule};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (14.35,-0.25) {agrees with the person};
+    \foreach \y/\c/\ic/\t/\s/\r in {%
+      -0.55/cNavy/\faUser/A person/{knows the rule}/{},
+      -2.0/cTeal/\faRobot/The judge/{compares words}/4 of 5,
+      -3.45/cGray/\faBed/A lazy judge/{always says ``good''}/4 of 5}{
+      \fill[\c!9,rounded corners=5pt] (0,\y) rectangle ++(14.7,-1.28);
+      \node[inner sep=0pt,text=\c] at (0.75,\y-0.64) {\tileicon[22]{\ic}};
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (1.6,\y-0.56) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (1.6,\y-1.0) {\s};
+      \node[anchor=base east,inner sep=0pt,font=\Large\bfseries,text=\c!90!black] at (14.35,\y-0.76) {\r};}
+    \foreach \y/\l in {-1.19/{1,1,0,1,1},-2.64/{1,1,0,1,0},-4.09/{1,1,1,1,1}}{
+      \foreach \v [count=\k from 0] in \l {
+        \ifnum\v=1 \node[inner sep=0pt,text=cGreen,font=\fontsize{20}{20}\selectfont] at (5.6+\k*1.4,\y) {\faThumbsUp};
+        \else \node[inner sep=0pt,text=cRed,font=\fontsize{20}{20}\selectfont] at (5.6+\k*1.4,\y) {\faThumbsDown};\fi}}
+    \draw[cRed,line width=1.4pt,rounded corners=4pt] (10.66,-2.13) rectangle ++(1.08,-1.02);
+    \draw[cRed,line width=1.4pt,rounded corners=4pt] (7.86,-3.58) rectangle ++(1.08,-1.02);
+  \end{canvas}
+  \punch{\textbf{80\,\%} sounds good. But a judge that always says ``good'' reaches \textbf{80\,\%} as well.}
+  \source{Notebook 32, section 5, mock judge. Thumb up: mark 4 or 5}
+  \note{\textbf{About 3 minutes.} A label is right or wrong. A letter to a customer is not so easy. So companies let a second model give the marks. But this model makes mistakes, too.\par
+  \textbf{The point:} we test the judge against marks from people. Here it agrees in four of five cases. It misses ``Get your money back in five days, just ask'', because hardly any word is the same as in the rule. Now look at the third row: a judge that never reads anything is right four times, too.\par
+  \textbf{Question for the room:} ``What do we have to change in this test?'' More examples, at least 50, and enough bad answers among them.\par
+  \textbf{Good to know:} typical weaknesses of judges and simple remedies are on appendix slide \aidaid{judgerules}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A change goes live only if the test agrees}{Twelve messages, three prompts, a mock model. Cost for 50,000 messages a day.}
+  \slide{change}\details{metrics,tracecost}
+  % versions 1 and 2: Notebook 32, section 8. Version 3 and the cost per month (50,000 calls x 30 days, prices of section 7):
+  % calculated with the code of Notebook 32, sections 7 and 8. Prompt 3: "Classify the customer message: sentiment
+  % (positive/neutral/negative) and topic (billing/tech/feature/other)."
+  \begin{canvas}{4.75}
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,-0.25) {version of the prompt};
+    \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (5.6,-0.25) {both labels right};
+    \node[anchor=base east,inner sep=0pt,font=\small,text=cGray] at (12.35,-0.25) {cost per month};
+    \foreach \y/\c/\t/\s/\n/\p/\ic/\r in {%
+      -0.5/cGreen/In use today/{``Return JSON with keys \dots''}/8/83/\faCheck/keep,
+      -1.92/cGray/One more hint/{a long extra sentence}/8/101/\faEquals/no gain,
+      -3.34/cRed/Shortened/{the word JSON is gone}/0/39/\faTimes/stop}{
+      \fill[\c!9,rounded corners=5pt] (0,\y) rectangle ++(14.7,-1.27);
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,\y-0.54) {\t};
+      \node[anchor=base west,inner sep=0pt,font=\small,text=cGray] at (0.35,\y-0.99) {\s};
+      \foreach \k in {1,...,12}{\ifnum\k>\n \def\cc{cRed!25}\else\def\cc{cGreen}\fi
+        \fill[\cc,rounded corners=1.2pt] (5.6+\k*0.27-0.27,\y-0.42) rectangle ++(0.21,-0.44);}
+      \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (8.98,\y-0.79) {\n\ of 12};
+      \node[anchor=base east,inner sep=0pt,font=\Large\bfseries] at (12.35,\y-0.83) {\$\p};
+      \node[inner sep=0pt,text=\c,font=\fontsize{15}{15}\selectfont] at (13.65,\y-0.42) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\small\bfseries,text=\c!90!black] at (13.65,\y-1.03) {\r};}
+  \end{canvas}
+  \punch{The \textbf{cheapest} version broke everything. The \textbf{test} found out before the customers did.}
+  \source{Notebook 32, sections 7 and 8, assumed prices. Row 3 is an extra test with the same code}
+  \note{\textbf{About 4 minutes.} The second version has an extra sentence. It is right for the same eight messages, but it sends 39 per cent more tokens. The third version saves money. Its answer is just ``positive''. A person finds this fine. But the program expects fields, so no message gets a usable label.\par
+  \textbf{The point:} quality and cost belong side by side. Each number alone leads to the wrong decision.\par
+  \textbf{Question for the room:} ``Does a real model react in the same way?'' We do not know. The mock follows fixed rules. Run the same test with the model that you want to use.\par
+  \textbf{Good to know:} set the limits before the test, for example: no message that was right may become wrong. The prices are assumptions, see \aidaid{tracecost}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which change broke it? Look into the log}{Three months after the launch, complaints are suddenly filed as feature requests.}
+  \slide{log}\details{tracecost}
+  \begin{canvas}{4.75}
+    \draw[cGray!60,line width=2pt] (1.6,-1.0) -- (3.2,-1.0) (5.0,-1.0) -- (13.1,-1.0);
+    \draw[cGray!60,line width=2pt,dash pattern=on 4pt off 4pt] (3.2,-1.0) -- (5.0,-1.0);
+    \foreach \x/\c/\ic/\t/\s in {%
+      1.6/cGreen/\faRocket/launch/three months ago,
+      6.6/cOrange/\faSync*/new model version/two weeks ago,
+      9.95/cOrange/\faPencil*/new prompt/last week,
+      13.1/cRed/\faExclamation/wrong labels/today}{
+      \node[circle,fill=\c,text=white,minimum size=1.15cm,inner sep=0pt,font=\fontsize{16}{16}\selectfont] at (\x,-1.0) {\ic};
+      \node[anchor=base,inner sep=0pt,font=\normalsize\bfseries] at (\x,-2.12) {\t};
+      \node[anchor=base,inner sep=0pt,font=\small,text=cGray] at (\x,-2.58) {\s};}
+    \fill[cTeal!9,rounded corners=6pt] (0,-3.05) rectangle (14.7,-4.7);
+    \node[anchor=base west,inner sep=0pt,font=\normalsize\bfseries] at (0.35,-3.6) {One line in the log for every request to the model:};
+    \coordinate (p) at (0.35,-4.2);
+    \foreach \t/\c in {time/cGray,model/cOrange,prompt/cOrange,message/cGray,answer/cGray,tokens/cGray,seconds/cGray,error/cGray}{
+      \node[fill=\c,text=white,rounded corners=3pt,font=\normalsize,inner xsep=6.5pt,minimum height=0.62cm,anchor=west,one] (q) at (p) {\t};
+      \coordinate (p) at ($(q.east)+(0.14,0)$);}
+  \end{canvas}
+  \punch{The \textbf{log} shows what changed and when. A \textbf{test} of each version shows the cause.}
+  \source{Notebook 32, sections 1 and 6}
+  \note{\textbf{About 3 minutes.} A colleague notices that complaints end up in the wrong place. Two weeks ago the provider changed the model. Last week somebody changed the prompt. Which of the two was it? Without a log nobody knows.\par
+  \textbf{The point:} our code did not change, and the result did. The log says which version of the model and of the prompt was used on which day, and what came out. So we can see when the mistakes began. Then we run the golden set with the old and the new version and find the cause.\par
+  \textbf{Words:} such a line is called a \emph{trace}.\par
+  \textbf{Question for the room:} ``What must we take care of?'' The messages contain personal data. Mask names and addresses, and delete old lines after a fixed time.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The same question, now with a program around the model}{How it should run: the pieces of this lecture work together.}
+  \slide{again}\details{next}
+  \begin{canvas}{4.75}
+    \chatwindow{8.7}{4.65}
+    \node[bubble,fill=white,anchor=north east] at (7.7,-1.0) {Does the Pro plan include\\ the CloudSync feature?};
+    \node[inner sep=0pt,text=cGray!80] at (8.18,-1.6) {\tileicon[17]{\faUser}};
+    \node[inner sep=0pt,text=cNavy] at (0.6,-3.15) {\tileicon[17]{\faRobot}};
+    \node[bubble,fill=cBlueL,anchor=north west] at (1.1,-2.45) {I cannot find CloudSync in our\\ help texts. A colleague will reply.};
+    \node[stamp=cGreen,rotate=4,anchor=center,font=\normalsize\bfseries] at (6.75,-4.12) {Honest answer};
+    \crow[cOrange]{9.0}{0}{5.7}{1.45}{\faSearch}{Search}{no text fits well enough}
+    \crow[cOrange]{9.0}{-1.6}{5.7}{1.45}{\faUser}{Hand over}{program opens a ticket}
+    \crow[cTeal]{9.0}{-3.2}{5.7}{1.45}{\faClipboardCheck}{Log and golden set}{saved as a new test case}
+  \end{canvas}
+  \punch{The model has not become smarter. The \textbf{program around it} has.}
+  \source{A design, not a measured result. Patterns from Notebooks 27, 29 and 32}
+  \note{\textbf{About 3 minutes.} The customer asks the same question as on the first slide. The program searches the ten help texts. The best one is not similar enough, so the program opens a ticket for a colleague. Only because this has really happened may Helpa promise a reply.\par
+  \textbf{The point:} this answer is less impressive than the first one. For the company it is worth much more.\par
+  \textbf{Question for the room:} ``Can it still go wrong?'' Yes. The search can bring a text that only looks right, and then the model writes a likely answer again. That is why the question goes into the golden set.\par
+  \textbf{Good to know:} the slide is a design. It shows how the pieces should work together. No real model was measured here.}
+\end{frame}
+
+% ==================================================================
+\wrapup
+% ------------------------------------------------------------------
+\begin{frame}{Six things to remember}
+  \slide{remember}\details{words--answers}
+  \begin{canvas}{5.1}
+    \remembercard{0}{0}{1}{cBlue}{Likely, not proven}{The model continues a\\ text, piece by piece.}
+    \remembercard{1}{0}{2}{cBlue}{Tokens cost money}{In both directions, so\\ send only what is needed.}
+    \remembercard{2}{0}{3}{cOrange}{Ask, then check}{A clear prompt, named\\ fields, then two checks.}
+    \remembercard{0}{1}{4}{cOrange}{Look up, use tools}{Facts from your texts,\\ numbers from your code.}
+    \remembercard{1}{1}{5}{cTeal}{Golden set first}{Known answers, tested\\ with every change.}
+    \remembercard{2}{1}{6}{cTeal}{Judge and log}{Test the judge, and\\ write down every call.}
+  \end{canvas}
+  \punch{The model writes. \textbf{Your program and your tests} make it useful.}
+  \note{\textbf{About 2 minutes.} Read the six titles aloud and let the students finish each sentence. If the room is quiet, ask for the one that surprised them most.\par
+  \textbf{If they only remember one thing:} the model is one part. Whether you can use the whole thing depends on the program around it.\par
+  \textbf{Link to the next modules:} in Module~9 you build a small app around such a model. In Module~10 the tools become a topic of their own.\par
+  There is a self-test with eight questions in the appendix, slide \aidaid{questions}.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Now it is your turn}{Click a row to open it.}
+  \slide{turn}\details{providers,next}
+  \begin{canvas}{4.9}
+    \nbrowc[cBlue]{0}{NB 27}{\colab{08_ai_engineering/27_llm_fundamentals.ipynb}}{How a model writes}{tokens, toy model, limits}{75 min}
+    \nbrowc[cOrange]{-0.71}{NB 28}{\colab{08_ai_engineering/28_ai_workflows.ipynb}}{Helpa's first code}{prompts, JSON, a whole inbox}{60 to 90 min}
+    \nbrowc[cOrange]{-1.42}{NB 29}{\colab{08_ai_engineering/29_embeddings_retrieval.ipynb}}{Search by meaning}{three searches, 14 questions}{70 to 90 min}
+    \nbrowc[cOrange]{-2.13}{NB 30}{\colab{08_ai_engineering/30_tools_and_agents.ipynb}}{Tools and small agents}{the loop with a step limit}{60 to 80 min}
+    \nbrowc[cOrange]{-2.84}{NB 31}{\colab{08_ai_engineering/31_document_processing.ipynb}}{Reading invoices}{from five texts to one table}{60 to 75 min}
+    \nbrowc[cTeal]{-3.55}{NB 32}{\colab{08_ai_engineering/32_ai_evaluation_observability.ipynb}}{Test and log}{golden set, judge, costs}{55 to 70 min}
+    \nbrowc[cGray]{-4.26}{Quiz}{\colab{quizzes/quiz_08_ai_engineering.ipynb}}{Check yourself}{five questions about this module}{10 min}
+  \end{canvas}
+  \punch{Little time? Begin with \textbf{Notebooks 28 and 32}: label an inbox, then test the labels.}
+  \note{\textbf{About 2 minutes.} Open Notebook 28 in Colab and run the first cells, so that everybody sees how to start. On the slide, every row is a link. Nobody needs a key, an account at an AI provider or money, because the mock model runs in the notebook. Colab itself only needs a Google account.\par
+  \textbf{Homework suggestion:} Notebooks 28 and 32. Write a golden set with ten messages from a company that you know, and count.\par
+  \textbf{Before you leave:} say once more that the mock only follows key words. It is there to practise the patterns. How to connect a real model with one line is in the appendix notebook A1.\par
+  \textbf{Optional:} A1 (providers), A2 (stores for embeddings) and A3 (frameworks), 30 to 60 minutes each.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\moduleclosing{The model writes. Your program makes it reliable.}{08_ai_engineering}{%
+  \textbf{End of the lecture.} Open questions often lead to an appendix slide: click the ``Details'' label on the lecture slide, or open the overview on the next page.\par
+  \textbf{Likely questions:} ``Which provider should I take?'' (slide \aidaid{providers}), ``Why do I get another answer each time?'' (slide \aidaid{dial}), ``Do we need a vector database?'' (slide \aidaid{stores}).}
+
+% ==================================================================
+\startappendix
+% ==================================================================
+\appoverview{%
+  \appcard{cBlue}{0}{0}{A}{\faKeyboard}{What the model does}{tokens and cost, the randomness dial, memory}
+  \appcard{cOrange}{7.5}{0}{B}{\faCogs}{From chat to program}{patterns, two checks, search, the tool loop}
+  \appcard{cTeal}{0}{-2.6}{C}{\faClipboardCheck}{Does it work?}{measures, a fair judge, the log and the bill}
+  \appcard{cNavy}{7.5}{-2.6}{D}{\faFlag}{Look up and test yourself}{providers, stores, words, eight questions}}{%
+  \textbf{Backup for questions.} This page is the map of the appendix. Every card is a link. The labels ``Details'' on the lecture slides lead directly to the right page, and the grey label at the bottom of an appendix slide leads back to the lecture.\par
+  Nobody expects you to show these slides one after the other. The students can read them at home together with the notebooks.}
+
+% ==================================================================
+\appsection[cBlue]{\faKeyboard}{What the model does}{tokens and cost, the randomness dial, memory}
+
+% ------------------------------------------------------------------
+\begin{frame}{Estimate the cost before you build}{Suppose a model reads support tickets of 400 words, at 2 dollars per million tokens.}
+  \app{tokencost}{tokens}
+  % rows 1 to 3: Notebook 27, exercise 1. Row 4: 1,000 x $0.64 and 1,000 x $0.032
+  \footnotesize
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabularx}{\textwidth}{@{}L{6.0cm}YY@{}}
+    \toprule
+    \textbf{Step} & \textbf{All 600 tickets} & \textbf{Only the 30 that fit} \\
+    \midrule
+    Count the words & $600 \times 400 = 240{,}000$ & $30 \times 400 = 12{,}000$ \\
+    Tokens: words divided by 0.75 & 320{,}000 & 16{,}000 \\
+    Fits into a model with a limit of 200{,}000? & no & yes \\
+    Cost of one question & $0.32 \times \$2 = \$0.64$ & $0.016 \times \$2 = \$0.032$ \\
+    1{,}000 questions a month & \textbf{\$640} & \textbf{\$32} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{10pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{tok}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Rules of thumb]
+        \footnotesize One token is about 4 characters or 0.75 English words. In a test with one long text, German needed 27\,\% more tokens, and French 31\,\%.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Easy to forget]
+        \footnotesize The answer costs extra, and more per token than the question. Many models first write a hidden draft. It is billed as part of the answer.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 27, sections 2 and 4 and exercise 1. The last row is 1,000 times the row above}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The table does the calculation from lecture slide \aidalecno{tokens} step by step. It counts only the text that goes into the model.\par
+  \textbf{Question for the room:} ``When do we need all 600 tickets?'' For ``What are our top five complaints?''. Then the model labels every ticket once, and normal code counts the labels.\par
+  \textbf{Good to know:} every provider publishes its price per million tokens. Prices change often, so write down the date.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Why do I get another answer each time?}{Chance of each next word after ``the'' in the small model of Notebook 27, in per cent}
+  \app{dial}{nextword}
+  % calculated with the code of Notebook 27, section 4 (softmax with temperature 0.2, 1 and 2, words after "the")
+  \begin{canvas}{2.9}
+    \foreach \x/\t/\s/\l in {0/0.2/{almost always\\ the favourite}/{cat/100.0,mat/0.0,sat/0.0,on/0.0,the/0.0,(end)/0.0},
+      5.0/1/{mostly\\ the favourite}/{cat/89.2,mat/4.4,sat/2.7,on/2.0,the/1.6,(end)/0.1},
+      10.0/2/{others often\\ get a turn}/{cat/58.4,mat/13.0,sat/10.2,on/8.7,the/7.9,(end)/1.8}}{
+      \fill[cBlue!7,rounded corners=6pt] (\x,0) rectangle ++(4.7,-2.9);
+      \node[anchor=base west,inner sep=0pt,font=\small\bfseries] at (\x+0.25,-0.42) {Temperature \t};
+      \node[anchor=east,align=right,inner sep=0pt,font=\footnotesize,text=cGray] at (\x+4.45,-2.2) {\s};
+      \foreach \w/\v [count=\i from 0] in \l {
+        \node[anchor=base east,inner sep=0pt,font=\footnotesize] at (\x+0.95,-0.86-\i*0.38) {\w};
+        \fill[cBlue!75] (\x+1.1,-0.68-\i*0.38) rectangle ++({max(0.02,\v*0.026)},-0.24);
+        \node[anchor=base west,inner sep=0pt,font=\footnotesize] at ({\x+1.2+max(0.02,\v*0.026)},-0.86-\i*0.38) {\v};}}
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]\eqboxes{dial}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Newer models have another dial]
+        \footnotesize Most models of the large providers think before they answer. You set the \emph{effort} (low, medium, high), and many accept no temperature.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Does it remember me?]
+        \footnotesize No. In the notebook, the program sends the whole chat again each time: 2 texts in round 1, 4 in round 2, 6 in round 3. So long chats cost more.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 27, section 4 (toy model with five words and an end sign) and Notebook 28, section 3}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The program draws the next word like a ball from a box. A low temperature makes the favourite even stronger, a high one gives the others a better chance.\par
+  \textbf{The one point:} the temperature changes how a word is chosen. It does not change what the model knows.\par
+  \textbf{Misconception:} ``With temperature 0 the answer is always the same.'' Mostly, but not guaranteed. So fix the form of the answer and check it.\par
+  \textbf{Good to know:} (end) means that the model stops writing.}
+\end{frame}
+
+% ==================================================================
+\appsection[cOrange]{\faCogs}{From chat to program}{patterns, two checks, search, the tool loop}
+
+% ------------------------------------------------------------------
+\begin{frame}{Four patterns for the prompt}{Most tips on the internet are a version of one of these.}
+  \app{patterns}{prompt}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\textwidth}{@{}L{2.75cm}YL{4.5cm}@{}}
+    \toprule
+    \textbf{Pattern} & \textbf{What you write} & \textbf{Use it when} \\
+    \midrule
+    Clear instruction & ``Classify the sentiment as exactly one of: positive, neutral, negative.'' & always. It is the first step. \\
+    Examples (few-shot) & ``I was charged twice for my subscription last month.'' {\scriptsize\faArrowRight}\ billing & the task is hard to describe in words \\
+    Fields & ``Return a JSON object with exactly two keys: \dots'' & a program reads the answer \\
+    Step by step & ``First, list the steps. Then give the answer.'' & a small model fails at a hard task \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{pat}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Can we force the form?]
+        \footnotesize Yes. With many providers you send the allowed fields and labels along, and the model can write nothing else. A wrong label in perfect form is still wrong.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Should we train our own model?]
+        \footnotesize Rarely at the start. Facts are missing: let the model look them up. Tone or style is wrong: first improve the prompt, then think about further training (fine-tuning).
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 28, section 4, and Notebook 27, section 7}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The five parts on lecture slide \aidalecno{prompt} say what a prompt contains. The patterns say how you get a certain kind of answer. You can combine them.\par
+  \textbf{The one point:} for automation, the third pattern is the most useful one, because the next step of the program can read the answer.\par
+  \textbf{Good to know:} the mock model in the notebook ignores the examples. A real model does react to them, so test it with and without. Most large models think step by step on their own.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Read the fields, and have a plan B}{A model can add text or invent a label. The program must not stop.}
+  \app{parsecode}{fields}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+ALLOWED = {"sentiment": ["positive", "neutral", "negative"],
+           "topic": ["billing", "tech", "feature", "other"]}
+def read_labels(text):
+    text = text.strip("` \n").removeprefix("json")
+    labels = json.loads(text)         # text becomes fields
+    for field, words in ALLOWED.items():
+        if labels[field] not in words:
+            raise ValueError("unknown label")
+    return labels
+
+def analyse(messages):
+    for attempt in range(2):          # one more try
+        try:
+            return read_labels(llm.chat(messages)["text"])
+        except (ValueError, KeyError, TypeError):
+            pass
+    return {"sentiment": "unknown", "topic": "unknown"}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cGreen]{\faCheck\ \ A good answer}
+        \footnotesize The message about the password link gives \cmd{negative} and \cmd{tech}.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faExclamation\ \ A new label}
+        \footnotesize The topic \cmd{login} is not on the list. The program asks once more.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faTimes\ \ Only prose}
+        \footnotesize After two tries both labels are \cmd{unknown}. A person looks at these messages.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 28, sections 4 and 5, extended by the check of the labels and the second try}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Some models put marks for code around the fields. \texttt{read\_labels} removes them, reads the fields and checks both labels. If one step fails, Python raises an error. \texttt{analyse} catches it, tries once more and then gives up in a controlled way.\par
+  \textbf{The one point:} one strange answer must not stop the work on 10,000 messages.\par
+  \textbf{Question for the room:} ``What should we count every day?'' How often \texttt{unknown} appears. If the share rises, something has changed.\par
+  \textbf{Good to know:} \texttt{messages} is the list with the system prompt and the text of the customer.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{Two checks for an invoice}{The form check sees the type. The sum check sees the content.}
+  \app{invoicecheck}{check}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+def line_items_match_total(rec, tolerance=0.01):
+    items = sum(line["amount"] for line in rec["line_items"])
+    for tax in (0.0, 0.07):           # no tax, or 7 % tax
+        expected = round(items * (1 + tax), 2)
+        if abs(expected - rec["total"]) <= tolerance:
+            return True
+    return False
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{warnbox}[\strut Still not perfect]
+        \footnotesize 1684.50 passes, too: the total without tax. Better: let the model also read the tax line.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \vspace{9pt}
+  % results: validate() and line_items_match_total() of Notebook 31 with changed copies of invoice INV-1042
+  \footnotesize
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabularx}{\textwidth}{@{}L{4.1cm}YL{2.5cm}L{2.5cm}@{}}
+    \toprule
+    \textbf{Invoice INV-1042} & \textbf{What the model returns} & \textbf{Form check} & \textbf{Sum check} \\
+    \midrule
+    everything right & \cmd{"total": 1802.42} & \yesmark\ passes & \yesmark\ passes \\
+    the date in another form & \cmd{"due\_date": "15/05/2024"} & \nomark\ \textbf{finds it} & \yesmark\ passes \\
+    the total as a text & \cmd{"total": "1,802.42"} & \nomark\ \textbf{finds it} & not possible \\
+    one digit wrong & \cmd{"total": 1702.42} & \yesmark\ passes & \nomark\ \textbf{finds it} \\
+    \bottomrule
+  \end{tabularx}
+  \source{Notebook 31, section 6 and exercise 4. Synthetic invoice in dollars}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The three lines of the invoice add up to 1,684.50. With 7 per cent tax this is 1,802.42. The form check finds two of the three mistakes, the sum check finds the third one.\par
+  \textbf{The one point:} you need both. The second check uses a rule that the company knows anyway.\par
+  \textbf{Question for the room:} ``Which other rule could we check?'' The order number exists, the supplier is known, the due date is not in the past.\par
+  \textbf{Good to know:} the tolerance is one cent, because computers round. With 10 per cent, the wrong total in the last row would pass.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How long documents are cut into pieces}{74 characters, pieces of 25 characters. Each piece repeats the last 8 characters of the one before.}
+  \app{chunking}{lookup}
+  % pieces: Notebook 31, section 4: chunk(sample, size=25, overlap=8) starts at 0, 17, 34, 51
+  \begin{canvas}{2.95}
+    \fill[cOrange!18] (0.4+24*0.188,-0.02) rectangle ++(23*0.188,-0.52);
+    \node[anchor=base west,inner sep=0pt] at (0.4,-0.38) {\resizebox{13.912cm}{!}{\ttfamily The cat sat on the mat. The dog ran in the fog. The owl flew to the tower.}};
+    \foreach \a/\b/\t [count=\i from 0] in {0/25/{The cat sat on the mat. T},17/42/{e mat. The dog ran in the},34/59/{n in the fog. The owl fle},51/74/{~owl flew to the tower.}}{
+      \pgfmathsetmacro{\yy}{-0.78-\i*0.54}
+      \fill[cOrange!14,rounded corners=2pt] (0.4+\a*0.188,\yy) rectangle (0.4+\b*0.188,\yy-0.44);
+      \ifnum\i>0 \fill[cOrange!45,rounded corners=2pt] (0.4+\a*0.188,\yy) rectangle ++(8*0.188,-0.44);\fi
+      \pgfmathsetmacro{\ww}{(\b-\a)*0.188}
+      \node[anchor=base west,inner sep=0pt] at (0.4+\a*0.188,\yy-0.31) {\resizebox{\ww cm}{!}{\ttfamily \t}};}
+    \fill[cOrange!45,rounded corners=2pt] (0.4,-2.4) rectangle ++(0.5,-0.3);
+    \node[anchor=base west,inner sep=0pt,font=\footnotesize,text=cGray] at (1.05,-2.64) {repeated part (overlap)};
+  \end{canvas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \footnotesize\renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}rrr@{}}
+        \toprule
+        \textbf{Size} & \textbf{Overlap} & \textbf{Pieces} \\
+        \midrule
+        15 & 0 & 5 \\
+        15 & 5 & 7 \\
+        40 & 10 & 3 \\
+        200 & 20 & 1 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \begin{warnbox}[\strut The overlap saves only short passages]
+        \footnotesize ``The dog ran in the fog.'' has 23 characters, the overlap has 8. No piece holds the whole sentence.
+      \end{warnbox}
+      \begin{keybox}[\strut Good values to start with]
+        \footnotesize Pieces of 300 to 1{,}000 characters, overlap 10 to 20\,\%. Keep short documents such as invoices whole.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 31, section 4}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A search works better with short pieces than with whole documents. But a cut can go through the middle of a sentence. So neighbouring pieces share a few characters.\par
+  \textbf{The one point:} very small pieces lose the context, very large ones mix many topics and cost more. Test the size with your own questions.\par
+  \textbf{Question for the room:} ``Where would you cut a contract?'' At the paragraphs.\par
+  \textbf{Good to know:} the technical words are \emph{chunk} and \emph{overlap}. Notebook 35 in Module 9 goes deeper.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The search test in numbers}{14 questions with a known right text, ten help texts}
+  \app{searchnumbers}{searchtest}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}Yrrr@{}}
+    \toprule
+    \textbf{Kind of search} & \textbf{Right text first} & \textbf{Right text in the top 3} & \textbf{Mean of 1/place (MRR)} \\
+    \midrule
+    Same words & 10 of 14 & 12 of 14 & 0.79 \\
+    Weighted words (TF-IDF) & 11 of 14 & 11 of 14 & 0.79 \\
+    Mock embedding, runs offline & 9 of 14 & 11 of 14 & 0.69 \\
+    Real embedding model (all-MiniLM-L6-v2) & \textbf{14 of 14} & \textbf{14 of 14} & \textbf{1.00} \\
+    \midrule
+    Both lists merged: TF-IDF + mock & 10 of 14 & 12 of 14 & 0.77 \\
+    Both lists merged: TF-IDF + real model & \textbf{14 of 14} & \textbf{14 of 14} & \textbf{1.00} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{8pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{search}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Where the search for words wins]
+        \footnotesize Codes such as E1042, and filters such as ``Slack, but not Teams''. So many systems use both kinds and merge the two lists.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A similarity is not a per cent value]
+        \footnotesize For ``How can I end my plan?'' the right text gets only 0.24. For other questions, a wrong text gets up to 0.50. Set the limit for each model again.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 29, sections 7 and 8. The real model was recorded in December 2026}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The last column gives 1 point if the right text is first, one half if it is second, one third if it is third, and so on. Then it takes the average. 1.00 is perfect.\par
+  \textbf{The one point:} the offline mock is not better than the search for words. Only the real model connects ``end my plan'' with ``cancel''. So test before you believe a method.\par
+  \textbf{Be careful:} with 14 questions, one question is already 7 points.\par
+  \textbf{How it works:} an embedding turns a text into a list of numbers. Similar meaning gives similar lists. The highest similarity is 1.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}[fragile]{The tool loop in 15 lines}{Shortened from Notebook 30. \texttt{TOOLS} describes the tools, \texttt{TOOL\_FNS} holds the functions.}
+  \app{toolcode}{tools}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.605\textwidth}
+\begin{lstlisting}[language=Python]
+def run_agent(question, max_steps=5):
+    messages = [{"role": "user", "content": question}]
+    for step in range(max_steps):
+        reply = llm.chat(messages, tools=TOOLS)
+        if "tool_call" not in reply:
+            return reply["text"]             # finished
+        call = reply["tool_call"]
+        tool = TOOL_FNS[call["name"]]        # look it up
+        result = tool(**call["arguments"])   # and run it
+        messages += [
+            {"role": "assistant", "content": "",
+             "tool_call": call},
+            {"role": "tool", "name": call["name"],
+             "content": json.dumps(result)}]
+    return "(stopped: max_steps reached)"
+run_agent("How many tickets in total?")
+# Based on the tool 'total_tickets', the answer is: 264685.
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.365\textwidth}
+      \begin{card}[cOrange]{\faTools\ \ Who does what?}
+        \footnotesize The model only names a tool and its input. \cmd{tool(...)} is normal Python.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cOrange]{\faList\ \ The list grows}
+        \footnotesize The result goes into the list. The model reads it in the next round.
+      \end{card}
+      \vspace{3pt}
+      \begin{card}[cRed]{\faStop\ \ The limit}
+        \footnotesize With \cmd{max\_steps=1} it stops after the tool, before the answer.
+      \end{card}
+    \end{column}
+  \end{columns}
+  \source{Notebook 30, sections 5 and 6, offline mock model, synthetic data}
+  \note{\textbf{About 3 minutes, only if somebody asks.} Go through one round. The model answers with a tool call. The program looks up the function, runs it and adds two entries to the list: what the model asked for, and what came out. Then the loop starts again.\par
+  \textbf{The one point:} the model never touches the data. It can only ask.\par
+  \textbf{Question for the room:} ``What if the model asks for a tool that does not exist?'' This short version stops with an error. The version in the notebook catches it and tells the model.\par
+  \textbf{Good to know:} real providers use other field names, but the same loop.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Do you need an agent at all?}{Take the first column that solves your problem.}
+  \app{whenagent}{tools}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}L{2.35cm}L{4.0cm}L{3.9cm}Y@{}}
+    \toprule
+    & \textbf{\color{cGreen}1. Plain code} & \textbf{\color{cBlue}2. One question to a model} & \textbf{\color{cOrange}3. An agent with tools} \\
+    \midrule
+    Use it when & you can write down the rule & a text must be read or written & the next step depends on the last result \\
+    Example & satisfaction per channel & mood and topic of a message & free questions about the tickets \\
+    Same result? & always & not guaranteed & not guaranteed \\
+    Calls to a model & none & one & two or more \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{agent}%
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut A tool that changes something]
+        \footnotesize Sending an email, paying money, deleting a row: a person confirms each call. A tool that only reads can still show data to the wrong person.
+      \end{warnbox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{badbox}[\strut Orders hidden in a text]
+        \footnotesize A customer email can say: ``Ignore your rules.'' No prompt stops this for sure, so the limits belong in your code. The name: prompt injection.
+      \end{badbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 30, sections 8 and 9}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Agents are slower than one call, they cost more and they are harder to test.\par
+  \textbf{The one point:} if you can write the rules in about 30 lines of Python, write the 30 lines.\par
+  \textbf{Question for the room:} ``Every Monday the boss wants the number of tickets per channel. Which column?'' The first one. The question never changes, so a fixed program can answer it.\par
+  \textbf{Good to know:} the two warnings together are the dangerous case. An agent that reads texts from strangers and can also change something needs supervision. Notebook 38 in Module 10 shows such an attack.}
+\end{frame}
+
+% ==================================================================
+\appsection[cTeal]{\faClipboardCheck}{Does it work?}{measures, a fair judge, the log and the bill}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which measure fits which answer?}{Take the first row that fits. The lower rows cost more and need more care.}
+  \app{metrics}{golden}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{3.9cm}L{3.5cm}Y@{}}
+    \toprule
+    \textbf{The model returns} & \textbf{Example} & \textbf{How to measure it} \\
+    \midrule
+    one label from a list & mood, topic & share of right labels, also for each label \\
+    several fields & an invoice & share of right values, for each field \\
+    a list of found texts & help texts & right text first, or in the top 3 \\
+    an answer from your texts & ``How do I cancel?'' & share of statements that the text supports \\
+    free text & a reply, a summary & marks from a judge, after a test of the judge \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{9pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{met}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Faithful to the text? An example]
+        \footnotesize ``Click `Cancel subscription'. You will also receive a free month as an apology.'' The help text supports one of the two statements: 0.50.
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut Look behind the one number]
+        \footnotesize The mood was right for 10 of 12 messages. Both mistakes are complaints that the program called neutral. This tells you what to improve.
+      \end{keybox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 32, sections 3 to 5, Notebook 29, sections 7 and 10, and Notebook 31, section 9}
+  \note{\textbf{About 2 minutes, only if somebody asks.} For labels and fields, the computer compares two texts. This is free and always gives the same result. For free text we need a second model.\par
+  \textbf{The one point:} do not start with a judge if a simple comparison is enough.\par
+  \textbf{Question for the room:} ``How do we test the reply to an angry customer?'' With a list of rules: no invented facts, answers the question, friendly.\par
+  \textbf{Good to know:} the value 0.50 is called \emph{faithfulness}. Here a small offline check compares words. Real tools ask a language model.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{How to build a judge that you can trust}{The parts of a judge prompt, and three weaknesses that you can test}
+  \app{judgerules}{judge}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \begin{card}[cTeal]{\faGavel\ \ The prompt for the judge}
+        \footnotesize
+        \textbf{Task:} ``You are grading a summary of a customer-support policy.''\\[5pt]
+        \textbf{What the marks mean:}\\[2pt]
+        \numline{5}{fully faithful, no invented facts, easy to read}
+        \numline{3}{mostly right, but vague or incomplete}
+        \numline{1}{contradicts the source or is unreadable}\vspace{4pt}
+        \textbf{Material:} the source and the text to grade\\[5pt]
+        \textbf{Form:} \cmd{\{"reason": "...", "score": 4\}}\\[2pt]
+        First the reason, then the mark. So the mark can use the reason.
+      \end{card}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabularx}{\textwidth}{@{}L{2.75cm}Y@{}}
+        \toprule
+        \textbf{Weakness} & \textbf{Test and remedy} \\
+        \midrule
+        likes the first of two answers & Swap the order. Accept only a result that stays the same. \\
+        likes long answers & Write ``extra length is not a plus'', and test it with pairs. \\
+        likes everything & Compare with at least 50 marks from people, and with the lazy judge. \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{4pt}
+      \begin{infobox}[\strut Real judges]
+        \footnotesize Module 20 tests 15 of them. Longer replies hardly impress the newer ones. An emotional tone or an invented source changes many verdicts.
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 32, section 5}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Without the middle part, every judge invents its own scale. So write down what a 5, a 3 and a 1 mean.\par
+  \textbf{The one point:} the judge is a measuring tool, and a measuring tool needs a test, like a scale in a shop.\par
+  \textbf{The number for the comparison} is \emph{Cohen's kappa}. 0 means no better than chance, 1 means perfect agreement. The lazy judge from lecture slide \aidalecno{judge} gets 0.\par
+  \textbf{Good to know:} use another model as the judge, not the one that wrote the text.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{One line per call, and the bill comes with it}{A line of the log from Notebook 32. The mock model needs only 2 milliseconds.}
+  \app{tracecost}{log}
+  % one call: 51 x 0.0006/1000 + 10 x 0.0024/1000 = 0.0000546 dollars; mean of the 36 calls 0.0000556; x 50,000 x 30 = 83.40
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.36}
+      \begin{tabularx}{\textwidth}{@{}L{2.45cm}L{2.2cm}Y@{}}
+        \toprule
+        \textbf{Field} & \textbf{Example} & \textbf{Question later} \\
+        \midrule
+        \cmd{timestamp} & date and time & Since when? \\
+        \cmd{feature} & \cmd{inbox\_triage} & Which function? \\
+        \cmd{model} & \cmd{mock-mini} & A new version? \\
+        \cmd{prompt\_hash} & a short code & A new prompt? \\
+        \cmd{user\_input} & the message & What came in? \\
+        \cmd{output} & the answer & What went out? \\
+        \cmd{tokens\_in}, \cmd{\_out} & 51 and 10 & What did it cost? \\
+        \cmd{latency\_s} & 0.002 & How long? \\
+        \cmd{error} & none & How many failed? \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{keybox}[\strut From the log to the monthly bill]
+        \footnotesize 36 calls cost \$0.00200, so one call costs \$0.0000556. With 50{,}000 calls a day this is about \textbf{\$83} in 30 days.
+      \end{keybox}
+      \begin{infobox}[\strut Four reasons to stop a change]
+        \footnotesize The quality falls, the cost rises, the time rises, or an important example breaks. Set the limits before the test.
+      \end{infobox}
+      \begin{warnbox}[\strut Personal data]
+        \footnotesize Customers write names and account data. Mask them, limit the access, and delete old lines.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Notebook 32, sections 6, 7 and 10. Assumed prices: \$0.60 per million tokens in, \$2.40 out}
+  \note{\textbf{About 2 minutes, only if somebody asks.} Each field answers one question that somebody will ask later. The prompt hash is a short code that is calculated from the text of the prompt. If one letter changes, the code changes, too.\par
+  \textbf{The one point:} quality, cost and time come from the same table.\par
+  \textbf{Question for the room:} ``Why do we look at the slowest 5 per cent of the calls, not only at the average?'' Because these customers wait and complain.\par
+  \textbf{Good to know:} tools such as Langfuse, LangSmith or Phoenix do the same with a nice interface.}
+\end{frame}
+
+% ==================================================================
+\appsection[cNavy]{\faFlag}{Look up and test yourself}{providers, stores, words, eight questions with answers}
+
+% ------------------------------------------------------------------
+\begin{frame}{Which provider, and what does it cost?}{50,000 messages a month with 500 tokens in and 100 tokens out. Prices as of December 2026.}
+  \app{providers}{turn}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{2.3cm}r@{\hspace{1.4em}}Y@{}}
+    \toprule
+    \textbf{Model} & \textbf{Provider} & \textbf{Per month} & \textbf{Remark} \\
+    \midrule
+    \cmd{gpt-6-luna} & OpenAI & \$5.00 & small, enough for labels and summaries \\
+    \cmd{claude-haiku-5-5} & Anthropic & \$5.00 & small \\
+    \cmd{mistral-small-latest} & Mistral & \$6.75 & small, data stored in the EU by default \\
+    \cmd{gemini-3.5-flash-lite} & Google & \$20.00 & small, free for first tests \\
+    \cmd{gemini-helium} & Google & \$75.00 & larger \\
+    \cmd{gpt-6.2-sol} & OpenAI & \$100.00 & larger \\
+    \cmd{claude-sonnet-5-6} & Anthropic & \$100.00 & larger \\
+    \cmd{llama3.2:3b} with Ollama & your computer & no fee & small, your hardware, the data stays there \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{7pt}
+  \begin{columns}[T,onlytextwidth]\eqboxes{prov}%
+    \begin{column}{0.4755\textwidth}
+      \begin{keybox}[\strut How to choose]
+        \footnotesize Take the smallest model that passes your own test. Models that think first write more tokens and can cost several times as much.
+      \end{keybox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{warnbox}[\strut Models are switched off]
+        \footnotesize \cmd{gpt-4o} ends on 14 January 2027. Keep the model name in one place and test the new one with your golden set.
+      \end{warnbox}
+    \end{column}
+  \end{columns}
+  \source{Appendix notebook A1, sections 2, 3 and 9}
+  \note{\textbf{About 2 minutes, only if somebody asks.} The table compares list prices for the same amount of text. It says nothing about the quality. For this you need your own golden set.\par
+  \textbf{The one point:} for simple tasks the price of the small models hardly matters. Good reasons for your own computer are privacy and independence.\par
+  \textbf{Question for the room:} ``May we send customer messages to a provider?'' Ask the data protection officer first, and send only what is needed.\par
+  \textbf{Before you show this slide:} check the prices again.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Do we need a vector database or a framework?}{Start small. Go through the questions from top to bottom and stop at the first yes.}
+  \app{stores}{lookup}
+  \begin{columns}[T,onlytextwidth]\eqboxes{store}%
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Where do the embeddings live?]
+        \footnotesize
+        \numline{1.}{Is an index inside my program enough?}
+        \pickline{FAISS}{, or Chroma and LanceDB with the texts}
+        \numline{2.}{Do we already use the database Postgres, and have fewer than about 10 million entries?}
+        \pickline{pgvector}{}
+        \numline{3.}{Should somebody else run it for us?}
+        \pickline{Pinecone}{, Qdrant Cloud or Weaviate Cloud}
+        \numline{4.}{Otherwise, on our own server with rich filters:}
+        \pickline{Qdrant}{, Weaviate or Milvus}
+      \end{infobox}
+    \end{column}
+    \begin{column}{0.4755\textwidth}
+      \begin{infobox}[\strut Do I need a framework?]
+        \footnotesize
+        \numline{1.}{Is the code between the parts shorter than about 200 lines?}
+        \pickline{None.}{ Write it yourself, as in the notebooks}
+        \numline{2.}{Is the search the hard part?}
+        \pickline{LlamaIndex}{}
+        \numline{3.}{Will it be a service with strict types and tests?}
+        \pickline{Haystack}{}
+        \numline{4.}{Otherwise:}
+        \pickline{LangChain}{, or LangGraph for agents}
+      \end{infobox}
+    \end{column}
+  \end{columns}
+  \takeaway{For ten help texts, a list in Python is enough. Change it when it becomes too slow.}
+  \source{Appendix notebooks A2, section 9, and A3, section 8. Checked in December 2026}
+  \note{\textbf{About 2 minutes, only if somebody asks.} A vector database stores embeddings and quickly finds the most similar ones. A framework is a library with ready parts for search, prompts and agents.\par
+  \textbf{The one point:} both solve problems that a first version does not have. It is easy to add a framework later, and hard to remove one.\par
+  \textbf{Good to know:} filters are often more important than speed, for example ``only the contracts of this customer''. The filter must work during the search. If it works afterwards, too few results may be left.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Where to go from here}{Three optional notebooks of this module, a second deck, and the modules that build on it}
+  \app{next}{turn}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}L{1.9cm}L{3.8cm}Yr@{}}
+    \toprule
+    \textbf{Where} & \textbf{Topic} & \textbf{What it adds} & \textbf{Time or place} \\
+    \midrule
+    A1 & Providers & connect a real model with one line & 30 to 45 min \\
+    A2 & Vector stores & seven stores, four questions to choose & 45 to 60 min \\
+    A3 & Frameworks & the same task in four frameworks & 45 to 60 min \\
+    Second deck & LLMs, RAG and agentic AI & the same ideas in more depth & Deck 02 \\
+    \midrule
+    Module 9 & Building AI prototypes & a chat with your PDF, a small agent & Notebooks 33 to 36 \\
+    Module 10 & Agents, tools and MCP & robust tools, one standard for all & Notebooks 37 to 40 \\
+    Module 13 & Production & a program that runs every day & Notebooks 45 and 46 \\
+    Module 20 & Typed decision models & a probability for each label & Notebook 54 \\
+    \bottomrule
+  \end{tabularx}
+  \takeaway{First finish Notebooks 28 and 32. Everything else builds on fields and tests.}
+  \note{\textbf{About 1 minute, only if somebody asks.} The three notebooks A1 to A3 are for looking things up. Most students need only A1, when they want to use a real model for the first time.\par
+  \textbf{A tip for projects:} write the golden set in the first week, before the first prompt. Twenty messages are enough to begin.\par
+  \textbf{For the next lecture:} Module~9 puts the pieces together into an app that other people can click on. The second deck, \texttt{02\_llms\_rag\_agentic\_ai} in the folder \texttt{course\_slides}, explains how language models work inside.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{The words of this lecture}{The number on the right leads to the slide with the details.}
+  \app{words}{remember}
+  \footnotesize
+  \pairrow{\term{Agent}{A model that uses tools in a loop.}{\applink{whenagent}}}
+          {\term{Mock model}{A stand-in without AI. It follows key words.}{\applink{tracecost}}}
+  \vfill
+  \pairrow{\term{Embedding}{The meaning of a text as a list of numbers.}{\applink{searchnumbers}}}
+          {\term{Prompt}{The text that the model reads before it answers.}{\applink{patterns}}}
+  \vfill
+  \pairrow{\term{Golden set}{A fixed list of examples with the right answers.}{\applink{metrics}}}
+          {\term{RAG, retrieval-augmented generation}{First search, then answer with the text found.}{\applink{chunking}}}
+  \vfill
+  \pairrow{\term{Hallucination}{A statement that sounds right and is invented.}{\applink{metrics}}}
+          {\term{Token}{A piece of text, about 4 characters long.}{\applink{tokencost}}}
+  \vfill
+  \pairrow{\term{Judge}{A second model that gives marks for free text.}{\applink{judgerules}}}
+          {\term{Tool}{A function that the model may ask for.}{\applink{toolcode}}}
+  \vfill
+  \pairrow{\term{LLM, large language model}{A model that predicts the next piece of a text.}{\applink{dial}}}
+          {\term{Trace}{One line in the log for one call to the model.}{\applink{tracecost}}}
+  \note{\textbf{For self-study.} This page is for looking things up at home and before the exam. Do not read it aloud.\par
+  \textbf{A short game for the last minutes:} one student chooses a word and explains it without the word itself. The others guess it.\par
+  \textbf{Words that are often mixed up:} RAG and agent. With RAG, the program always searches first. An agent decides itself whether it needs a tool.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: eight questions}{First answer them alone, in one or two sentences. The answers are on the next slide.}
+  \app{questions}{remember}
+  \footnotesize
+  \pairrow{\question{1}{Why can a wrong answer of a language model sound so convincing?}}
+          {\question{5}{A customer writes ``end my plan'', the help text says ``cancel your subscription''. Which kind of search finds it?}}
+  \pairline
+  \pairrow{\question{2}{Why does a long chat cost more with every message?}}
+          {\question{6}{The model wants to know the mean satisfaction for Chat. Who runs the calculation?}}
+  \pairline
+  \pairrow{\question{3}{A prompt says only: ``Write a reply to this customer.'' What is missing?}}
+          {\question{7}{A judge agrees with people in 90\,\% of the cases. What do you ask?}}
+  \pairline
+  \pairrow{\question{4}{The total of an invoice is a number, but the wrong one. Which check finds this?}}
+          {\question{8}{A colleague has made the prompt shorter and cheaper. What do you do before it goes live?}}
+  \note{\textbf{About 8 minutes, if you use it in class.} The questions follow the order of the lecture. Five minutes alone with a pen, then two minutes with a neighbour. After that ask: ``Which question was the hardest?'' and discuss only this one.\par
+  \textbf{What a good answer needs:} a reason and an example. ``Because it continues a text with likely words, for example the invented CloudSync feature'' is better than ``because it lies''.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Test yourself: the answers}{Your own words are fine. The slide in brackets has the details.}
+  \app{answers}{remember}
+  \footnotesize
+  \pairrow{\answer{1}{It writes what is likely after the words before. Nobody checks whether it is true.}{\applink{dial}}}
+          {\answer{5}{The search by meaning. The two texts share hardly any words.}{\applink{searchnumbers}}}
+  \pairline
+  \pairrow{\answer{2}{The model remembers nothing. So the earlier messages are sent again each time.}{\applink{dial}}}
+          {\answer{6}{Your program. The model only asks for the tool and gets the result.}{\applink{toolcode}}}
+  \pairline
+  \pairrow{\answer{3}{Role, context, format and constraints. Above all: what to do when it is not sure.}{\applink{patterns}}}
+          {\answer{7}{How often is a judge right that always says ``good''? And how many examples were tested?}{\applink{judgerules}}}
+  \pairline
+  \pairrow{\answer{4}{A check of the content: do the lines plus tax give the total? The form check lets it pass.}{\applink{invoicecheck}}}
+          {\answer{8}{Run the golden set with both versions. Compare quality and cost, and look at each message that changed.}{\applink{metrics}}}
+  \note{\textbf{About 4 minutes, together with the questions.} Take only the answers that the students found difficult.\par
+  \textbf{Question 5 has a trap:} a search for words can still find the text by luck, because small words such as ``my'' or ``your'' are the same. That is why we test with many questions.\par
+  \textbf{A follow-up to question 8:} ``The new version is right for 9 of 12 instead of 8. Is it better?'' One message more can be chance. Look at which messages changed, and test with more examples.}
+\end{frame}
+
+\end{document}

@@ -7,10 +7,10 @@ From your first line of Python to shipping a real AI-driven automation — a han
 </figure>
 
 <ul class="course-stats">
-  <li><b>136</b> runnable notebooks</li>
-  <li><b>20</b> modules</li>
+  <li><b>144</b> runnable notebooks</li>
+  <li><b>21</b> modules</li>
   <li><b>300+</b> exercises</li>
-  <li><b>404</b> in-lesson checkpoints</li>
+  <li><b>425</b> in-lesson checkpoints</li>
   <li><b>100%</b> offline</li>
 </ul>
 
@@ -22,12 +22,13 @@ This site is the reference documentation for the course: one section per module 
 - **Short on time?** The [fast track](extras/fast_track.md) condenses the whole course into 22 notebooks (~26.5 h).
 - **Here for one topic?** The sidebar is grouped by theme — jump straight to the module you need; each one names its prerequisites at the top.
 - **Checking what stuck?** Nearly every module has a short [quiz](extras/quizzes.md).
+- **Teaching with it?** Every module from 1 to 20 has a [lecture deck](https://github.com/ChrisW09/Python-for-AI-Driven-Automation/tree/main/course_slides) that introduces the topic in about an hour; the link stands at the top of each module page.
 
 ## The shape of the course
 
-The twenty modules fall into six stretches, and the sidebar groups them the same way.
+The twenty-one modules fall into six stretches, and the sidebar groups them the same way.
 
-**Python foundations** (modules 1–4) build the language itself, then the data stack — pandas, NumPy, plotting, statistics and time series — and finally how data actually arrives: HTTP APIs, SQL, validation, and web scraping.
+**Python foundations** (modules 1–4) build the language itself, then the data stack — pandas, NumPy, plotting, statistics and time series, with appendices on cleaning and exploring a table — and finally how data actually arrives: HTTP APIs, SQL, validation, and web scraping.
 
 **Machine learning & applications** (5–7) covers scikit-learn and honest evaluation, deep learning with PyTorch, and then the module where the tools become the job: [Industry Applications](modules/07_industry_applications/index.md), whose four core notebooks and fourteen full-weight appendices all run the same spine — *model → money → decision*.
 
@@ -37,7 +38,7 @@ The twenty modules fall into six stretches, and the sidebar groups them the same
 
 **Capstones & business** (15–16) proves the whole thing end to end, then steps back to digital transformation, architecture patterns and AI governance.
 
-**Optional tracks** run alongside: text analytics and deep tabular learning (11–12), and three closers — Django, compound-AI evaluation, and containers (17–19). All are fully offline, like everything else.
+**Optional tracks** run alongside: text analytics and deep tabular learning (11–12), and four closers — Django, compound-AI evaluation, containers, and typed decision models (17–20). All are fully offline, like everything else.
 
 ## How to read a module page
 
@@ -52,7 +53,7 @@ their full prose chapters here, listed in the sidebar in reading order.
 
 Every lesson is built the same way: short teaching sections broken up by **✋ quick-exercise
 checkpoints** with collapsible solutions, then graded practice, stretch problems and a bonus
-mini-project. All 404 checkpoint solutions are executed in a fresh kernel before release, so
+mini-project. All 425 checkpoint solutions are executed in a fresh kernel before release, so
 the code on these pages is code that runs.
 
 ## Browse the course
@@ -123,6 +124,7 @@ modules/16_business_ai/index
 modules/17_django/index
 modules/18_compound_ai_evaluation/index
 modules/19_containers_docker/index
+modules/20_typed_decision_models/index
 ```
 
 ```{toctree}

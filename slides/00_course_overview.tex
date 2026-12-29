@@ -65,7 +65,7 @@
   \note{%
     \textbf{$\sim$5 min.} Point: show the whole shape once, so everything later has somewhere to attach.\\[2pt]
     Trace the spine with a finger --- Python $\to$ data $\to$ ML $\to$ AI $\to$ shipping --- and say the one sentence that matters: \textbf{the later stages build on the earlier ones, so the order is not arbitrary.}\\[2pt]
-    Point out the starred optional modules now to defuse the intimidation: 20 modules is not 20 obligations.\\[2pt]
+    Point out the starred optional modules now to defuse the intimidation: 21 modules is not 21 obligations.\\[2pt]
     \textbf{Do not read the boxes aloud.} They will read faster than you can speak, and the detail comes three slides later.
   }
 \end{frame}
@@ -103,9 +103,9 @@
 \section{Structure}
 % ============================================================
 
-\begin{frame}{Twenty modules --- 53 lessons, 7 labs (+ 31 appendices)}
+\begin{frame}{Twenty-one modules --- 54 lessons, 8 labs (+ 36 appendices)}
   \scriptsize
-  \renewcommand{\arraystretch}{0.88}%
+  \renewcommand{\arraystretch}{0.77}%
   \begin{tabular}{rll}
     \toprule
     \textbf{\#} & \textbf{Module} & \textbf{Notebooks} \\
@@ -130,14 +130,15 @@
     17 & Django (optional)       & mini-book + 2 labs — serve a model behind a web UI \\
     18 & Compound AI eval (opt.) & NB 53 + lab — factorial designs, ANOVA attribution, CAFE \\
     19 & Containers (optional)   & mini-book + lab — images, layers, namespaces, Dockerfiles \\
+    20 & Decision models (opt.)  & NB 54 + lab — probabilities instead of text, thresholds, bias of judges \\
     \bottomrule
   \end{tabular}
-  \vspace{4pt}
+  \vspace{3pt}
 
-  {\footnotesize \textbf{Every module folder has its own README} --- goals, prerequisites, what you'll build. Read it before the module's first notebook. Module and lesson numbers follow the learning order.}
+  {\scriptsize \textbf{Every module folder has its own README}: goals, prerequisites, what you'll build. Read it before the first notebook.}
   \note{%
-    \textbf{$\sim$8 min.} Point: the full map. Let them \emph{scan} --- don't narrate 20 rows.\\[2pt]
-    Call out only the shape: modules 1--6 are the skill spine, 7--12 the applications, 13--19 the shipping and judgement half. Then name the optional ones (11, 12, 14, 17, 18, 19) explicitly --- that's the anxiety reducer.\\[2pt]
+    \textbf{$\sim$8 min.} Point: the full map. Let them \emph{scan} --- don't narrate 21 rows.\\[2pt]
+    Call out only the shape: modules 1--6 are the skill spine, 7--12 the applications, 13--20 the shipping and judgement half. Then name the optional ones (11, 12, 14, 17, 18, 19, 20) explicitly --- that's the anxiety reducer.\\[2pt]
     \textbf{The footnote is the actionable instruction:} every module has a README with goals and prerequisites. Students who skip them get lost; students who read them never wonder whether they're ready.\\[2pt]
     \textbf{Ask the room:} ``Anything here you're surprised to see in an AI course?'' Usually CI/CD or Django --- and the answer is the whole thesis: shipping is the job.\\[2pt]
     \emph{Maintainer note:} the counts on this slide and the study slide are hand-maintained. If you've added a module, re-check them against the repo README.
@@ -241,7 +242,7 @@
 
   Once you internalise the markers they become road signs, not decoration.
   \note{%
-    \textbf{$\sim$5 min.} Point: the notebooks have a consistent visual grammar --- learn it once, navigate 136 notebooks.\\[2pt]
+    \textbf{$\sim$5 min.} Point: the notebooks have a consistent visual grammar --- learn it once, navigate 144 notebooks.\\[2pt]
     The two to dwell on: \textbf{Quick exercise} (a $\sim$2-minute checkpoint with a collapsible solution --- the rhythm of every lesson) and \textbf{Debug me} (a cell that is \emph{intentionally} broken).\\[2pt]
     \textbf{Warn them explicitly about Debug me}, or someone will spend twenty minutes assuming the course has a typo. The bug is the exercise.\\[2pt]
     Tell them to resist opening solutions early --- reading a solution feels like understanding and isn't. The struggle is where the learning is.
@@ -249,10 +250,10 @@
 \end{frame}
 
 \begin{frame}{Checkpoints, quizzes, and the fast track}
-  \begin{block}{404 in-lesson checkpoints --- the rhythm of every lesson}
+  \begin{block}{425 in-lesson checkpoints --- the rhythm of every lesson}
     Roughly every $\sim$20 minutes of material: a \texttt{(Quick exercise)} with a scaffolded starter and a collapsible solution --- every solution executed in a fresh kernel. Teach $\to$ try for $\sim$2 minutes $\to$ reveal.
   \end{block}
-  \begin{exampleblock}{17 module quizzes}
+  \begin{exampleblock}{18 module quizzes}
     Five multiple-choice questions per content module ($\sim$10 minutes) in \texttt{quizzes/} --- read code, predict behaviour, pick the right tool. Score 0--2/5? Re-do the module before moving on.
   \end{exampleblock}
   \begin{block}{Short on time? The fast track}
@@ -260,7 +261,7 @@
   \end{block}
   \note{%
     \textbf{$\sim$6 min.} Point: three feedback mechanisms at three timescales --- checkpoints (minutes), quizzes (per module), fast track (an alternative route).\\[2pt]
-    \textbf{If you're teaching live, this slide is about you as much as them:} the 404 checkpoints are the built-in pause points. Teach $\sim$20 min, set the checkpoint, give them $\sim$2 min, reveal. That's the lecture rhythm, and it needs no preparation.\\[2pt]
+    \textbf{If you're teaching live, this slide is about you as much as them:} the 425 checkpoints are the built-in pause points. Teach $\sim$20 min, set the checkpoint, give them $\sim$2 min, reveal. That's the lecture rhythm, and it needs no preparation.\\[2pt]
     The quiz rule is worth stating plainly: score 0--2 out of 5 and redo the module before moving on. The dependency graph means weak foundations compound.\\[2pt]
     Mention the fast track exists but don't oversell it to a taught cohort --- it's for people with a hard time budget, and it trims depth to get there.
   }
@@ -375,7 +376,7 @@ jupyter lab
   \end{block}
   \note{%
     \textbf{$\sim$4 min.} Point: reduce the whole deck to one action --- open one file.\\[2pt]
-    The most common way to fail at this course is never starting because 136 notebooks feels like too much. One file. The rest unfolds.\\[2pt]
+    The most common way to fail at this course is never starting because 144 notebooks feels like too much. One file. The rest unfolds.\\[2pt]
     \textbf{If you have five minutes, open it on screen now} and let them watch the environment check run. Seeing it work is worth more than describing it.\\[2pt]
     If your cohort is following a fixed syllabus, say so here so nobody spends an evening on the path-picker.
   }
@@ -410,7 +411,7 @@ jupyter lab
 \begin{frame}
   \begin{center}
     {\Huge\bfseries Welcome.}\\[10pt]
-    \large 136 notebooks await you.\\[20pt]
+    \large 144 notebooks await you.\\[20pt]
     {\large \textit{Open Module 0 next.}}
   \end{center}
   \note{%
