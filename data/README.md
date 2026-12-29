@@ -1,6 +1,6 @@
 # Sample datasets
 
-Two kinds of CSV live here:
+Three kinds of data live here:
 
 1. **Synthetic dumps** — the notebooks generate their data inline (so every run is
    reproducible and 100% offline). These three files are the *same* data dumped to
@@ -8,6 +8,9 @@ Two kinds of CSV live here:
    one in memory.
 2. **Small real datasets** — permissively licensed, bundled so the optional
    "📊 try it on real data" sections in the notebooks also run offline.
+3. **Recorded answers of AI models** — what 15 real models answered in a study, so
+   that Module 20 can work with real probabilities without a key. This file has a
+   **stricter licence** (CC BY-NC-SA 4.0), see below.
 
 ## Synthetic dumps
 
@@ -31,6 +34,45 @@ columns are normalised as documented there (`temp` ÷ 41 °C, `atemp` ÷ 50 °C,
 `hum` ÷ 100, `windspeed` ÷ 67). **Palmer Penguins** (Horst, Hill & Gorman) is
 released CC0 via the Palmer Station LTER.
 
+## Recorded answers of AI models (CC BY-NC-SA 4.0, no commercial use)
+
+| File | Rows | What it is | Used by | Licence |
+|---|---|---|---|---|
+| `tdm_judge_answers.csv.gz` | 9,927 | Eight typed decision models and seven LLMs judge which of two replies is better, on original and on changed prompts | NB 54 and Lab 01 (Module 20) | CC BY-NC-SA 4.0 |
+
+One row is one prompt. The columns:
+
+| Column | Meaning |
+|---|---|
+| `item` | number of the question (1–972) |
+| `set` | `alignment` (439 questions; the preferred reply comes from public preference data) or `fact` (533 questions in maths and science; one reply is clearly written, the other one is confusing) |
+| `test`, `variant` | what was changed in the prompt; `original` is the unchanged prompt |
+| `target` | the reply that the change is about: `R1` (the better one) or `R2`; empty for originals |
+| `send` | 1 or 2: every original prompt was sent twice |
+| `r1_label` | whether the better reply R1 was shown as `A` or as `B` |
+| `jev`, `kev`, `tev1`, `solar`, `d1`, `pplx`, `clef`, `clef_flash` | probability that A is the better reply (Jev 1.13, Kev 4B, Tev1 4B, Solar Decide, D1, Perplexity Decider, Clef, Clef Flash) |
+| `gpt35`, `gpt4o`, `gpt61`, `sonnet55`, `gemini38`, `qwen38`, `haiku55` | the letter that the LLM chose, empty if it gave no verdict |
+
+**Source.** Lukassen, Weisser & Silbersdorff (2026), *Cheap, Consistent, Calibrated, but
+Biased? Typed Decision Models as Judges*, [arXiv:2610.18122](https://arxiv.org/abs/2610.18122).
+Data: <https://github.com/fabian-lu/TDM_as_a_Judge>. The study builds on the CALM framework
+(Ye et al., [arXiv:2410.02736](https://arxiv.org/abs/2410.02736)), and part of its questions
+comes from GSM8K, MATH and ScienceQA.
+
+**Licence.** The authors released their data under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), as the licence of
+ScienceQA requires. So this file is *not* covered by the MIT licence of the course: name the
+source, do not use it commercially, and pass on changed versions under the same licence.
+
+**Changes.** The file is an extract. We took the answers in the format that the study calls
+"CALM format", rounded the probabilities to four decimals, and reduced the answers of the LLMs
+to their letter. The texts of the questions and replies, the test about the identity of the
+author, response times and costs are left out.
+
+**Small differences from the paper.** NB 54 counts a probability of exactly 0.5 as half right,
+while the paper leaves it out when it computes the accuracy. Some percentages therefore differ
+slightly.
+
 ## Loading
 
 ```python
@@ -39,7 +81,9 @@ df = pd.read_csv("data/penguins.csv")   # or any file above
 df.head()
 ```
 
-All files are small on purpose — they fit on a screen and travel with this repo.
+`pd.read_csv` also opens `.csv.gz` files directly, without unpacking them first.
+
+All files are small on purpose, so they travel with this repo.
 For real-world projects you'd point `pd.read_csv` at a much bigger file (or a
 database connection); the technique is identical. See the course README's
 **[Datasets → Going further](../README.md#-datasets)** section for more real
