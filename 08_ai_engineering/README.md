@@ -115,7 +115,7 @@ You build TF-IDF and dense-embedding retrievers, run a head-to-head evaluation o
 
 So far the LLM took text and returned text. Here you give it **tools** — functions it can decide to call — and watch it do multi-step work. The mental model is **planner + hands + a `while` loop**: the model is the planner (it only ever *asks*), your code is the hands (it *acts*), and the loop is the agent. "Tool calling", "function calling", "agents", "ReAct" are all brand names for this one machine.
 
-The running example is a **support-ops data assistant**: a ~100-line program that answers business questions (*"how many tickets in total?"*, *"which channel is cheapest?"*) by running pandas queries on its own — assembled one tool at a time, with a safety budget and a debuggable trace.
+The running example is a **support-ops data assistant**: a ~100-line program that answers business questions (*"how many tickets in total?"*, *"what is the mean satisfaction for Chat?"*) by running pandas queries on its own — assembled one tool at a time, with a safety budget and a debuggable trace.
 
 **Learning objectives:**
 - Define a tool with a JSON schema the model can read.
